@@ -8,7 +8,7 @@
 
 ## Скачать
 
-- [IRIS 28 — опубликованная сборка](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28). Скачайте HTML из Assets и откройте его в Chrome или Edge.
+- [IRIS 28 — опубликованная сборка](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28). Скачайте `IRIS-28.html` из Assets и откройте **скачанный файл** в Chrome или Edge. В предпросмотре Google Диска кнопка «Далее» может не сработать.
 - [Все опубликованные релизы](https://github.com/iq11111/IRIS-acoustics/releases).
 
 ## Сообщество и разработка
