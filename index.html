@@ -3059,6 +3059,26 @@ body.app20>header .brand{display:flex;flex-flow:row nowrap;align-items:center;wi
 .iris24 details{margin:12px 0}
 .iris24 summary{cursor:pointer;font-weight:650}
 .iris24 a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+#modalContent .icSearch,#modalContent .icFilters{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+#modalContent .icSearch .entry{flex:1;margin:0;min-width:0;height:36px}
+#modalContent .icSearch button{height:36px}
+#modalContent .icFilters{flex-wrap:wrap}
+#modalContent .icFilters label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px}
+#modalContent .icFilters input{margin:0;width:16px;height:16px;accent-color:var(--good)}
+#modalContent .icFilters select{flex:1;min-width:0}
+#modalContent #found,#modalContent #icHint{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.45}
+#results button[data-row]{min-height:58px;padding:10px 8px;line-height:1.35;gap:12px}
+#results button[data-row] div{overflow-wrap:anywhere;min-width:0}
+#results button[data-row] em{max-width:29%;text-align:right;overflow-wrap:anywhere}
+#results .icWarn{color:var(--warn)}
+#results #catReset{justify-content:center;min-height:32px}
+@media(max-width:540px){
+ #modalContent .icFilters label{width:100%;min-height:26px}
+ #dialog:has(#src) #src{max-width:53%}
+ #results button[data-row]{display:block;padding:9px 3px}
+ #results button[data-row] em{display:block;text-align:left;max-width:none;margin-top:3px}
+}
 #status24{font-weight:600}#read24{margin-top:5px}
 @media(max-width:620px){.iris24 .i24grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dialog:has(.iris24){padding:12px 12px 0}.iris24 footer button{font-size:12px}}
 
@@ -8933,7 +8953,7 @@ const PR25=(()=>{
  return {dirs,names,axis,dims,pos,border,conflict,clampPoint,fault,buried,layout,best,preset,clean,model,project}
 })();
 </script>
-<script>const catalog = [{"name":"IRIS Demo 10","source":"Синтетический пример","fs":36,"qms":5,"qes":0.46,"vas":38,"re":3.4,"le":0.9,"sd":330,"xmax":13,"pe":300,"diam":265,"depth":145,"cut":228}];</script>
+<script>const catalog = [{"name":"25 гдн 3-4 2","source":"Замеры IRIS","category":"Мидбас","fs":50,"qts":0.343,"vas":6.95,"re":3.32,"sd":77,"le":0.367,"qms":7.013,"qes":0.361},{"name":"Штатка Volvo S90","source":"Замеры IRIS","category":"Мидбас","fs":72,"qts":0.644,"vas":6.95,"re":4.87,"sd":120.8,"le":0.54,"qms":3.557,"qes":0.787},{"name":"Alpine SWR-M100","source":"Замеры IRIS","category":"Сабвуфер","fs":44.4,"qts":0.464,"vas":17.58,"re":3.6,"xmax":12.54,"sd":314.2,"le":4.6,"qms":9.173,"qes":0.489},{"name":"Apocalypse Arnold AP-M67AC NEO sport","source":"Замеры IRIS","category":"СЧ","fs":185.8,"qts":0.152,"vas":2.18,"re":1.94,"sd":165.1,"le":0.071,"qms":5.691,"qes":0.157},{"name":"Audison Prima APX 6.5","source":"Замеры IRIS","category":"Коаксиальные","fs":88,"qts":0.883,"vas":7.14,"re":3,"xmax":2,"sd":126.7,"le":0.18,"qms":5.415,"qes":1.055},{"name":"Barracuda 10 Flat","source":"Замеры IRIS","category":"Сабвуфер","fs":37.4,"qts":0.824,"vas":16.66,"re":4.04,"sd":336.5,"le":3.187,"qms":5.362,"qes":0.973},{"name":"Barracuda 12 Flat","source":"Замеры IRIS","category":"Сабвуфер","fs":27.8,"qts":0.84,"vas":56.25,"re":4.27,"sd":504.7,"le":3.076,"qms":6.081,"qes":0.974,"notice":"В таблице Zmin ниже Re. Проверьте замер."},{"name":"Best Balance С6.5C C6W","source":"Замеры IRIS","category":"Мидбас","fs":55.5,"qts":0.66,"vas":14.18,"re":3.34,"sd":130.7,"le":0.188,"qms":6.77,"qes":0.734},{"name":"Best Balance E52 (Emotion Series)","source":"Замеры IRIS","category":"Коаксиальные","fs":70,"qts":0.585,"vas":6.34,"re":2.92,"sd":83.9,"le":0.213,"qms":3.972,"qes":0.686},{"name":"BLAM SR165S","source":"Замеры IRIS","category":"СЧ","fs":91.7,"qts":0.88,"vas":6.58,"re":2.76,"sd":134.7,"le":0.369,"qms":5.123,"qes":1.063},{"name":"Bowers & Wilkins CCM618","source":"Замеры IRIS","category":"Коаксиальные","fs":50,"qts":1.178,"vas":38.22,"re":4.55,"sd":213.8,"le":0.09,"qms":4.272,"qes":1.626},{"name":"DEAF BONCE HM-50S","source":"Замеры IRIS","category":"СЧ","fs":106,"qts":1.042,"vas":4.79,"re":3.09,"sd":95,"le":0.045,"qms":6.793,"qes":1.231},{"name":"DL Audio Anaconda 8","source":"Замеры IRIS","category":"Сабвуфер","fs":40,"qts":0.811,"vas":8.2,"re":4.14,"sd":213.8,"le":5.528,"qms":6.472,"qes":0.927},{"name":"DL Audio Anaconda 10","source":"Замеры IRIS","category":"Сабвуфер","fs":49.5,"qts":0.885,"vas":11.04,"re":3.92,"sd":364.4,"le":4.332,"qms":6.797,"qes":1.018,"notice":"Совпадение с SWAT SP PRO-GR88. Сверьте модель и Sd."},{"name":"DL Audio Anaconda 165 Comp","source":"Замеры IRIS","category":"СЧ","fs":87.8,"qts":1.035,"vas":8.17,"re":3.56,"sd":140,"le":0.4,"qms":8.354,"qes":1.182},{"name":"DL Audio Barracuda 12 Mesh Port","source":"Замеры IRIS","category":"Сабвуфер","fs":34.3,"qts":0.912,"vas":39.05,"re":4.36,"sd":460,"le":4.47,"qms":8.436,"qes":1.023},{"name":"DL Audio Gryphon Lite 12 V.3","source":"Замеры IRIS","category":"Сабвуфер","fs":36.3,"qts":1.032,"vas":32.34,"re":4.24,"sd":463.8,"le":4.804,"qms":7.272,"qes":1.20268,"derived22":"qes"},{"name":"DL Audio Gryphon Lite 130 V.3","source":"Замеры IRIS","category":"СЧ","fs":109,"qts":1.293,"vas":7.02,"re":3.58,"sd":129.7,"le":0.144,"qms":8.893,"qes":1.514},{"name":"DL Audio Gryphon Lite 165 V.3","source":"Замеры IRIS","category":"СЧ","fs":96.2,"qts":1.161,"vas":7.28,"re":3.73,"sd":140,"le":0.187,"qms":10.773,"qes":1.302},{"name":"DL Audio Gryphon Pro 10 V.3","source":"Замеры IRIS","category":"Сабвуфер","fs":35.4,"qts":0.6,"vas":5.17,"re":4.133,"sd":176.7,"le":5.466,"qms":6.152,"qes":0.666},{"name":"DL Audio Gryphon Pro 69 Midbass","source":"Замеры IRIS","category":"СЧ","fs":67.7,"qts":0.442,"vas":24.38,"re":2.9,"sd":220,"le":0.11,"qms":4.122,"qes":0.495},{"name":"DL Audio GRYPHON PRO 130 V.2","source":"Замеры IRIS","category":"СЧ","fs":142,"qts":0.87,"vas":2.1,"re":2.96,"sd":90.8,"le":0.068,"qms":5.155,"qes":1.046},{"name":"DL Audio Gryphon Pro 165 Midbass","source":"Замеры IRIS","category":"Мидбас","fs":85,"qts":0.577,"vas":8.36,"re":3.05,"sd":138.9,"le":0.094,"qms":4.33,"qes":0.666,"notice":"Базовые параметры совпадают с Gryphon Pro 200 Midbass. Сверьте модель."},{"name":"DL Audio Gryphon Pro 200 Midbass","source":"Замеры IRIS","category":"СЧ","fs":85,"qts":0.577,"vas":8.36,"re":3.05,"sd":138.9,"le":0.094,"qms":4.33,"qes":0.666,"notice":"Базовые параметры совпадают с Gryphon Pro 165 Midbass. Сверьте модель."},{"name":"DL Audio Gryphon Pro 200 Neo","source":"Замеры IRIS","category":"СЧ","fs":73,"qts":0.358,"vas":28.8,"re":2.81,"xmax":2,"sd":221.7,"le":0.109,"qms":5.677,"qes":0.383},{"name":"DL Audio Gryphon Pro 250","source":"Замеры IRIS","category":"СЧ","fs":67,"qts":0.913,"vas":38.14,"re":2.74,"xmax":3.5,"sd":354.7,"le":0.086,"qms":7.539,"qes":1.039},{"name":"DL Audio Gryphon Pro 250 Midbass","source":"Замеры IRIS","category":"Мидбас","fs":49.6,"qts":0.601,"vas":31.69,"re":2.9,"sd":295.6,"le":0.136,"qms":4.237,"qes":0.701},{"name":"DL Audio Legend 165 Neo","source":"Замеры IRIS","category":"СЧ","fs":84.7,"qts":0.163,"vas":7.43,"re":3.12,"sd":138.1,"le":0.069,"qms":4.144,"qes":0.17},{"name":"DL Audio Legend 200 Neo","source":"Замеры IRIS","category":"СЧ","fs":75.7,"qts":0.2,"vas":20.2,"re":2.68,"sd":240.5,"le":0.088,"qms":4.89,"qes":0.21},{"name":"DL Audio Legenda 8","source":"Замеры IRIS","category":"Сабвуфер","fs":62,"qts":0.946,"vas":2.32,"re":1.98,"sd":186.1,"le":2.168,"qms":6.548,"qes":1.106},{"name":"DL Audio Phoenix Bass Machine 8","source":"Замеры IRIS","category":"Сабвуфер","fs":47,"qts":0.878,"vas":3.72,"re":4.585,"sd":191.1,"le":4.769,"qms":6.464,"qes":1.016},{"name":"DL Audio Phoenix Black Bass 10","source":"Замеры IRIS","category":"Сабвуфер","fs":46.3,"qts":0.813,"vas":4.23,"re":4.13,"sd":283.5,"le":7.865,"qms":5.286,"qes":0.96},{"name":"DL Audio Phoenix Black Bass 12 (замер в 1 Ом)","source":"Замеры IRIS","category":"Сабвуфер","fs":35.8,"qts":0.851,"vas":15.01,"re":1.237,"sd":433.7,"le":2.219,"qms":6.823,"qes":0.972},{"name":"DL Audio Phoenix Black Bass 15","source":"Замеры IRIS","category":"Сабвуфер","fs":33.5,"qts":0.873,"vas":45.69,"re":3.89,"xmax":13.35,"sd":754.8,"le":9.96,"qms":6.215,"qes":1.016},{"name":"DL Audio Phoenix Punch Machine 200","source":"Замеры IRIS","category":"СЧ","fs":74.7,"qts":0.392,"vas":27.84,"re":2.58,"sd":250.2,"le":0.092,"qms":4.615,"qes":0.429},{"name":"DL Audio Phoenix Sport 200","source":"Замеры IRIS","category":"СЧ","fs":125.7,"qts":0.431,"vas":7.55,"re":3.3,"sd":233.67,"le":0.134,"qms":5.259,"qes":0.47,"notice":"Сверьте Sd с эффективным диаметром."},{"name":"DL Audio Phoenix Sport 300","source":"Замеры IRIS","category":"Сабвуфер","fs":45.8,"qts":0.545,"vas":90.7,"re":3.8,"sd":516.7,"le":0.604,"qms":5.428,"qes":0.561,"notice":"В таблице Qts 0,545. По Qes и Qms получается 0,508. Сверьте добротности."},{"name":"DL Audio Phoenix SQL 130 Neo","source":"Замеры IRIS","category":"СЧ","fs":120,"qts":0.565,"vas":5.99,"re":3.27,"sd":88.2,"le":0.063,"qms":5.048,"qes":0.636,"notice":"Сверьте Vas, Sd и Mms перед расчётом."},{"name":"DL Audio Phoenix SQL 165","source":"Замеры IRIS","category":"СЧ","fs":80,"qts":0.269,"vas":8.53,"re":3.27,"sd":137.9,"le":0.391,"qms":2.094,"qes":0.308},{"name":"DL Audio Phoenix SQL 200","source":"Замеры IRIS","category":"СЧ","fs":67,"qts":0.337,"vas":21.78,"re":2.99,"sd":213.8,"le":0.394,"qms":2.822,"qes":0.382},{"name":"DL Audio Phoenix SQL 200 Neo","source":"Замеры IRIS","category":"СЧ","fs":68.5,"qts":0.488,"vas":27.96,"re":3.01,"xmax":1.5,"sd":221.7,"le":0.099,"qms":5.472,"qes":0.536},{"name":"DL Audio Piranha 6.5A","source":"Замеры IRIS","category":"Сабвуфер","fs":47.5,"qts":0.586,"vas":7.13,"re":3.52,"sd":127.7,"le":1.611,"qms":4.62595,"qes":0.671,"derived22":"qms"},{"name":"DL Audio Python 165 Coax","source":"Замеры IRIS","category":"Коаксиальные","fs":77.4,"qts":1.066,"vas":12.2,"re":3.89,"sd":138.9,"le":0.298,"qms":7.589,"qes":1.24},{"name":"DL Audio Raven 8 V.2","source":"Замеры IRIS","category":"Сабвуфер","fs":46,"qts":0.627,"vas":4.75,"re":4,"sd":186.1,"le":3.72,"qms":5.89,"qes":0.7},{"name":"DL Audio Raven 10 V.2","source":"Замеры IRIS","category":"Сабвуфер","fs":35,"qts":0.53,"vas":15.8,"re":4.26,"sd":339.8,"le":5.449,"qms":6.327,"qes":0.578},{"name":"DL Audio Raven 130 V.3","source":"Замеры IRIS","category":"СЧ","fs":108.7,"qts":0.348,"vas":2.95,"re":2.77,"sd":89.1,"le":0.057,"qms":2.794,"qes":0.397},{"name":"DL Audio Raven 165 V.3","source":"Замеры IRIS","category":"СЧ","fs":89.6,"qts":0.314,"vas":9.71,"re":2.8,"sd":137.9,"le":0.058,"qms":3.186,"qes":0.349},{"name":"DL Audio Raven 200 V.2","source":"Замеры IRIS","category":"СЧ","fs":84,"qts":0.573,"vas":22.96,"re":3.1,"sd":223,"le":0.07,"qms":5.22,"qes":0.644},{"name":"DL Audio Raven 250 V.2","source":"Замеры IRIS","category":"СЧ","fs":81,"qts":0.468,"vas":27.97,"re":3,"xmax":1.5,"sd":354.7,"le":0.131,"qms":3.635,"qes":0.537},{"name":"DL Audio Raven 250 V.3","source":"Замеры IRIS","category":"СЧ","fs":46,"qts":0.287,"vas":69.77,"re":3.03,"sd":354.7,"le":0.177,"qms":3.204,"qes":0.316},{"name":"Dynamic State CUSTOM CM-20.3","source":"Замеры IRIS","category":"СЧ","fs":85.8,"qts":0.809,"vas":15.55,"re":3.23,"xmax":1.5,"sd":213.8,"le":0.128,"qms":14.076,"qes":0.858},{"name":"Focal P25FSE","source":"Замеры IRIS","category":"Сабвуфер","fs":42.4,"qts":1.108,"vas":13.71,"re":3.11,"sd":356.3,"le":2.836,"qms":6.311,"qes":1.345},{"name":"Gorilla Bass GBL65","source":"Замеры IRIS","category":"СЧ","fs":99.5,"qts":1,"vas":5.92,"re":2.68,"sd":133.3,"le":0.11,"qms":5.42478,"qes":1.226,"derived22":"qms"},{"name":"Hannibal HS-1200 12 D2","source":"Замеры IRIS","category":"Сабвуфер","fs":42,"qts":0.6,"vas":35.56,"re":3.84,"sd":506.7,"le":4.032,"qms":5.15,"qes":0.678},{"name":"Heptz HCX 165","source":"Замеры IRIS","category":"Коаксиальные","fs":74.5,"qts":0.637,"vas":10.7,"re":3.12,"sd":128.7,"le":0.385,"qms":8.593,"qes":0.688},{"name":"KRK 10.4S","source":"Замеры IRIS","category":"Сабвуфер","fs":40,"qts":0.407,"vas":16.57,"re":5.98,"sd":257.3,"le":3.924,"qms":3.174,"qes":0.467},{"name":"KRK Rokit 8","source":"Замеры IRIS","category":"Мидбас","fs":56.3,"qts":0.568,"vas":17.07,"re":3.465,"sd":183.9,"le":0.478,"qms":3.276,"qes":0.687},{"name":"Loud Sound LS-65","source":"Замеры IRIS","category":"СЧ","fs":120.2,"qts":0.426,"vas":5.85,"re":2.81,"xmax":0.5,"sd":148.5,"le":0.049,"qms":3.315,"qes":0.488},{"name":"Machete MF-12R D2","source":"Замеры IRIS","category":"Сабвуфер","fs":37.9,"qts":0.778,"vas":23.56,"re":3.8,"xmax":15,"sd":490.9,"le":4.559,"qms":5.481,"qes":0.907},{"name":"MOREL TEMPO ULTRA 602 MKII","source":"Замеры IRIS","category":"Мидбас","fs":64.5,"qts":0.827,"vas":10.14,"re":2.83,"sd":137,"le":0.342,"qms":7.912,"qes":0.924},{"name":"Motive SM-602C challender","source":"Замеры IRIS","category":"Коаксиальные","fs":63.7,"qts":1.35,"vas":11.52,"re":3.9,"sd":127.7,"le":0.511,"qms":7.42,"qes":1.65},{"name":"Phoenix SQL 165 Neo","source":"Замеры IRIS","category":"СЧ","fs":97.8,"qts":0.48,"vas":6.92,"re":3.18,"sd":134.9,"le":0.075,"qms":5.381,"qes":0.527},{"name":"Pioneer Carrozzeria TS-C017A","source":"Замеры IRIS","category":"СЧ","fs":72,"qts":0.61,"vas":6.84,"re":3.51,"sd":125.2,"le":0.185,"qms":5.474,"qes":0.686,"pe":50},{"name":"Pioneer Carrozzeria TS-J1000A","source":"Замеры IRIS","category":"Коаксиальные","fs":113,"qts":0.793,"vas":1.68,"re":3.13,"sd":53.2,"le":0.165,"qms":5.349,"qes":0.93,"pe":25},{"name":"Pioneer Carrozzeria TS-W2010","source":"Замеры IRIS","category":"Сабвуфер","fs":60,"vas":3.76,"re":3.55,"sd":198.6,"le":2.024,"qms":5.773,"qes":1.848},{"name":"Piranha 200 V.2","source":"Замеры IRIS","category":"СЧ","fs":76,"qts":1.041,"vas":24.34,"re":3.71,"sd":219,"le":1.32,"qms":12.385,"qes":1.136},{"name":"Range Rover Sport L320","source":"Замеры IRIS","category":"Сабвуфер","fs":47,"qts":0.94,"vas":20.88,"re":1.838,"sd":361.4,"le":0.058,"qms":1.627,"qes":2.229},{"name":"Russian Bass BOAR 10 CARBON SERIES","source":"Замеры IRIS","category":"Мидбас","fs":75.2,"qts":0.412,"vas":18.77,"re":5.28,"sd":346.4,"le":0.988,"qms":7.999,"qes":0.434},{"name":"SWAT SP PRO-GR88","source":"Замеры IRIS","category":"СЧ","fs":49.5,"qts":0.885,"vas":11.04,"re":3.92,"sd":364.4,"le":4.332,"qms":6.797,"qes":1.018,"notice":"Совпадение с Anaconda 10. Сверьте модель и Sd."},{"name":"DL Audio Barracuda 130 V.2","source":"Замеры IRIS","category":"СЧ","notice":"Нет параметров T/S. Введите их вручную."},{"name":"DL Audio Phoenix Neo Tweeter V.2 до 2025","source":"Замеры IRIS","category":"ВЧ","re":3.26,"le":0.021,"notice":"Fs 3001 Гц выше предела ввода 2000 Гц. Данных для расчёта НЧ нет."},{"name":"DL Audio Phoenix Neo Tweeter V.2 с 2026","source":"Замеры IRIS","category":"ВЧ","re":3.12,"le":0.022,"notice":"Fs 4459 Гц выше предела ввода 2000 Гц. Данных для расчёта НЧ нет."},{"name":"IRIS Demo 10","source":"Синтетический пример","fs":36,"qms":5,"qes":0.46,"vas":38,"re":3.4,"le":0.9,"sd":330,"xmax":13,"pe":300,"diam":265,"depth":145,"cut":228}];</script>
 <script>/* Driver import for RIS Box. Text only. No database or application dependency.
    Input files may be UTF-8 or legacy Windows text, decoded by the caller.
    Blank/unknown parameters are omitted; the UI validates each property. */
@@ -31104,13 +31124,19 @@ function tune(){
  }
  $('modalContent').oninput=()=>{if(vent)$('optMessage').textContent='';update()};update()
 }
+function catalogReady(d){
+ if(!core.every(k=>valid(k,d[k])))return false;
+ const qt=d.qes*d.qms/(d.qes+d.qms);
+ return (!d.qts || Math.abs(d.qts-qt)<=Math.max(.0015,qt*.01));
+}
 function catalogStatus22(d){
+ if(d.source==='Замеры IRIS')return d.derived22?' · '+esc(d.derived22.replace('q','Q'))+' по двум добротностям':'';
  if(d.source!=='Мои замеры')return '';
  return (d.check22?' · '+esc(d.check22)+' · только базовые T/S':'')+(d.derived22?' · '+d.derived22.replace('q','Q')+' по двум добротностям':'')+
  (d.skipped22?' · проверьте '+esc(d.skipped22.join(', ')):'')+(!d.pe||!d.xmax?' · уточните '+[!d.xmax?'Xmax':'',!d.pe?'Pe':''].filter(Boolean).join(' и '):'')
 }
 function applyCatalog22(q,d){
- if((!d.extra24&&d.source!=='Мои замеры')||!TsBench.core.every(k=>q[k]===d[k]))return;
+ if((!d.extra24&&d.source!=='Мои замеры'&&d.source!=='Замеры IRIS')||!TsBench.core.every(k=>q[k]===d[k]))return;
  const raw=Object.fromEntries(Object.keys(TsBench.fields).filter(k=>Number.isFinite(d[k])).map(k=>[k,d[k]]));
  if(d.derived22)delete raw[d.derived22];
  try{
@@ -31124,15 +31150,40 @@ function applyCatalog22(q,d){
 }
 function choose(){openCatalog22()}
 function openCatalog22(onPick){
- modal('Каталог динамиков','<div class="row"><div class="entry" style="flex:1;margin:0"><input type="search" id="query" placeholder="Модель, старый код, источник"></div><select id="src"><option value="">Все источники</option><option>Синтетический пример</option></select><button id="catText24" class="outline" type="button">Из текста</button></div><button class="primary full" id="tsChoose">Ввести замер импеданса · REW</button><p id="found"></p><div id="results"></div><button class="outline full" id="import">Импорт WDR, WPR, BDS, BB6 или TXT</button><button class="full" id="manual">Ввести параметры вручную</button>');
+ modal('Каталог динамиков','<div class="icSearch"><div class="entry"><input type="search" id="query" aria-label="Поиск по каталогу" placeholder="Марка или модель"></div><button id="catText24" class="outline" type="button">Из текста</button></div><div class="icFilters"><select id="catKind" aria-label="Тип динамика"><option value="">Все типы</option></select><select id="src" aria-label="Источник"><option value="">Все источники</option></select><label><input id="catReady" type="checkbox"> Можно перейти к расчёту</label></div><button class="primary full" id="tsChoose">Ввести замер импеданса · REW</button><p id="found" role="status"></p><div id="results"></div><p id="icHint">Параметры зависят от экземпляра. Проверьте монтажные размеры и пределы Xmax и Pe по паспорту.</p><button class="outline full" id="import">Импорт WDR, WPR, BDS, BB6 или TXT</button><button class="full" id="manual">Ввести параметры вручную</button>');
  $('catText24').onclick=()=>review24(null,onPick);
- function search(){
- const words=$('query').value.toLowerCase().trim().split(/\s+/),src=$('src').value;
-  const list=catalog.concat(extra24).filter(d=>(!src||d.source===src)&&match24(d,words));
-  $('found').textContent='Найдено '+list.length+' из '+(catalog.length+extra24.length)+' · разные источники одной модели показаны отдельно.';
- $('results').innerHTML=list.map((d,i)=>'<button data-row="'+i+'"><div>'+esc(d.name)+'<small>'+(d.extra24?info24(d):core.every(k=>valid(k,d[k]))?'Fs '+fmt(d.fs)+' Гц  ·  Qts '+fmt(1/(1/d.qms+1/d.qes),3)+'  ·  Vas '+fmt(d.vas)+' л':'Дополните параметры')+catalogStatus22(d)+'</small></div><em>'+esc(d.source)+'</em></button>').join('');
- $('results').scrollTop=0;all('[data-row]').forEach(b=>b.onclick=()=>{const d=list[+b.dataset.row];if(d.extra24)return review24(d,onPick);if(onPick){$('dialog').close();onPick({...d})}else loadDriver(d)})
+ const cards=catalog.concat(extra24);
+ const items=(key)=>[...new Set(cards.map(d=>d[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+ const kinds=items('category');
+ for(const k of kinds)$('catKind').add(new Option(k,k));
+ $('catKind').hidden=!kinds.length;
+ for(const v of items('source'))$('src').add(new Option(v,v));
+ let list=[];
+ function card(d,i){
+  const validTS=core.every(k=>valid(k,d[k]));
+  const params=validTS?['Fs '+fmt(d.fs)+' Гц','Qts '+fmt(1/(1/d.qms+1/d.qes),3),'Vas '+fmt(d.vas,2)+' л'].join(' · '):'Неполные данные';
+  const notice=d.notice?'<small class="icWarn">'+esc(d.notice)+'</small>':'';
+  const desc=(d.extra24?info24(d):params)+catalogStatus22(d);
+  return '<button type="button" data-row="'+i+'"><div>'+esc(d.name)+'<small>'+desc+'</small>'+notice+'</div><em>'+esc(d.category||d.source)+'</em></button>'
  }
+ function search(){
+  const words=$('query').value.toLowerCase().trim().split(/\s+/),src=$('src').value,kind=$('catKind').value;
+  list=cards.filter(d=>(!src||d.source===src)&&(!kind||d.category===kind)&&
+   (!$('catReady').checked||catalogReady(d))&&match24(d,words));
+  $('found').textContent='Найдено '+list.length+' из '+cards.length;
+  $('results').innerHTML=list.length?list.map(card).join(''):'<p>Совпадений нет. Измените запрос или сбросьте фильтры.</p><button type="button" id="catReset" class="outline">Сбросить фильтры</button>';
+  $('results').scrollTop=0
+ }
+ $('results').onclick=e=>{
+  if(e.target.closest('#catReset')){
+   $('query').value=$('src').value=$('catKind').value='';$('catReady').checked=false;search();$('query').focus();return
+  }
+  const b=e.target.closest('button[data-row]');if(!b)return;
+  const d=list[+b.dataset.row];if(!d)return;
+  if(d.extra24)return review24(d,onPick);
+  if(onPick){$('dialog').close();onPick({...d})}else loadDriver(d)
+ };
+ $('catKind').onchange=$('catReady').onchange=search;
  if(onPick)for(const id of ['manual','import','tsChoose'])$(id).hidden=true;
  $('src').onchange=search;$('query').oninput=search;search();$('query').focus();
  $('import').onclick=()=>{$('dialog').close();$('file').click()};$('tsChoose').onclick=()=>openMeter(p,null,{});$('manual').onclick=()=>loadDriver({name:'Мой динамик',source:'Вручную'})
@@ -31146,6 +31197,7 @@ function loadDriver(d,asUpper29=false){
  const de=Math.sqrt((d.sd||0)*400/Math.PI);
  const guess={diam:Math.ceil(de*1.22)||null,depth:Math.ceil(de*.62)||null,disp:0};
  modal(asUpper29?'Верхний короб · другой динамик':'Динамик в текущем коробе','<div class="entry"><input id="driverTitle" maxlength="150" value="'+esc(d.name)+'"></div><p>'+esc(d.source)+' · Проверьте данные перед расчётом. Ноль для Xmax и Pe отключает соответствующую проверку.</p>'+
+ (d.notice?'<p class="warn">'+esc(d.notice)+'</p>':'')+
  (m.length?'<p class="bad">Нужны данные: '+m.map(k=>fields[k][0]).join(', ')+'</p>':'')+
  (req.length?'<p class="warn">Расчётная оценка по Sd или ноль вместо отсутствующих данных: '+req.map(k=>fields[k][0]).join(', ')+'. Уточните по чертежу.</p>':'')+
  (d.est?'<p class="warn">'+esc(d.est)+'</p>':'')+
@@ -43529,7 +43581,7 @@ function startPi25(d,grams){
  const btn=(id,text,c='')=>'<button type="button" class="'+c+'" id="iw'+id+'">'+text+'</button>';
  const fresh=()=>({...structuredClone(base),ports20:null,side22:null,foam20:null,qw19:null,volts:2.83,rs:0,measureTemp:20,coilTemp:20,est:'',source:state.origin,le:0,pe:0,xmax:0});
  function loadDriver(d){
-  state=blank();state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
+  state=blank();state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';if(d.notice)state.origin+=' · '+d.notice;state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
   const w=state.v;w.name=d.name;
   for(const k of tKeys.concat(['volts']))if(Number.isFinite(d[k]))w[k]=String(d[k]).replace('.',',');
   state.tsData=structuredClone(d.tsData?.inactive?null:d.tsData||null);
@@ -43553,7 +43605,10 @@ function startPi25(d,grams){
    }
   }
   if(d.diam&&d.mount!=='rear'&&d.mount!=='flush'&&!isPair(d)){
-   for(const k of mountKeys)if(Number.isFinite(d[k])&&(d[k]>0||k==='disp'))w[k]=String(d[k]).replace('.',',');
+   for(const k of mountKeys){
+    const value=k==='driverDepth'?d.driverDepth??d.depth:d[k];
+    if(Number.isFinite(value)&&(value>0||k==='disp'))w[k]=String(value).replace('.',',')
+   }
    state.dims=structuredClone(d.dims||null);state.profile=structuredClone(d.profile15||null);state.surround=d.surround;
    for(const k of coneKeys)if(Number.isFinite(d.profile15?.[k]))w[k]=String(d.profile15[k]).replace('.',',');
    state.mountEst=d.est||''
