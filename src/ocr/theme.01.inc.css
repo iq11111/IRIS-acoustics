@@ -1,0 +1,9 @@
+#drop24{display:flex;flex-flow:column;justify-content:center;align-items:center;gap:5px;width:100%;padding:16px;border:1.5px dashed #269a95;border-radius:12px;background:rgba(38,154,149,.06);white-space:normal}
+#drop24 svg{width:26px;height:26px;color:#0ba798}
+#drop24.over24{background:rgba(38,154,149,.23)}
+#card24 #preview24{position:relative;contain:paint;isolation:isolate;width:100%;margin:7px 0;max-height:136px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+ #card24 .scanStatus27{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+ #card24 #status24{flex:1 1 200px;overflow-wrap:anywhere}
+ #card24 #thumb27{font-size:12px;min-height:32px}
+ #card24 #preview24[hidden],#card24 #thumb27[hidden]{display:none!important}
+#card24 #preview24 canvas{position:static;inset:auto;z-index:auto;display:block;width:auto;height:auto;min-width:0;min-height:0;max-width:100%;max-height:min(132px,19vh);object-fit:contain;touch-action:auto;pointer-events:none;margin:auto;transform:none}

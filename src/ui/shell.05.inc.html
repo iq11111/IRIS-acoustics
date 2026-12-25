@@ -1,0 +1,96 @@
+   <div class="i19modes" id="a19modes">
+    <button data-a19="dry">Оригинал</button><button data-a19="live" aria-pressed="true">Текущий короб</button><button data-a19="sealed">ЗЯ</button><button data-a19="vent">ФИ</button><button data-a19="lt">ЗЯ + LT</button><button data-a19="qw">ЧВ</button><button data-a19="horn">Рупор</button><button data-a19="bh">Складной</button><button data-a19="hr" hidden>Рупор из опыта</button>
+   </div>
+   <label><input id="a19match" type="checkbox">Сравнять бас</label>
+   <select id="a19space" aria-label="Акустическое окружение"><option value="no">На оси · 1 м</option><option value="room">В комнате</option><option value="furn">С мебелью</option></select>
+   <button id="a19settings" title="Петля, экспорт, выбранное усиление и границы расчёта">Настройки</button>
+  </div>
+  <details id="motion29">
+   <summary>Ход и поток по записи</summary>
+   <div class="m29row">
+    <label>Уровень 0 дБFS <input id="cal29" aria-label="Напряжение полного уровня, В RMS" inputmode="decimal" autocomplete="off" placeholder="В RMS"> В RMS</label>
+    <button id="projectU29" type="button">Из «Сигнала»</button>
+    <button id="run29" type="button">Рассчитать</button>
+    <button id="slow29" type="button" disabled>Замедлить ×20</button>
+    <span id="motionRead29"></span>
+   </div>
+   <details id="mouth29" hidden><summary>Проба круглого раструба</summary>
+   <div class="m29row"><label>Радиус входа, мм <input id="inR29" inputmode="decimal" value="0"></label><label>Радиус выхода, мм <input id="outR29" inputmode="decimal" value="0"></label></div>
+   <p>Проба меняет только оценку хода, скорости и меток. Файл и геометрия проекта останутся прежними. Для обычной трубы укажите нули.</p></details>
+   <p role="status" id="summary29">Выберите файл с устройства и укажите напряжение для синусоиды полного уровня до фильтров.</p>
+   <div id="events29" aria-label="Метки на записи"></div>
+   <details><summary>Как читать оценку</summary>
+    <p>Укажите напряжение на выходе усилителя для синусоиды с цифровым пиком 0 дБFS. Кнопка «Из сигнала» принимает заданное в проекте напряжение за этот уровень. Без известной калибровки результат условный. Регулятор громкости прослушивания, комната и защита плеера на расчёт не влияют.</p>
+    <p>Для стерео используется полусумма L и R. Учитываются фильтры проекта, фаза хода и фаза потока. Плюс означает движение наружу. При замедлении курсор и 3D движутся без звука. На обычной скорости видны только отдельные положения из-за частоты обновления экрана.</p>
+    <p>Красные метки показывают расчётный выход за односторонний Xmax. Жёлтые указывают на риск шума при превышении заданной скорости. Соседние события с паузой до 80 мс объединены. Нажмите метку для перехода к пику. Модель линейная, за пределами Xmax точность снижается. Свист не измеряется.</p>
+    <p id="motion29info"></p>
+   </details>
+  </details>
+  <div id="pi25_playerBox" class="i19line" hidden><b>Груз ПИ</b><span id="pi25_audMass"></span><input id="pi25_player" class="prSlider25" aria-label="Груз на каждый ПИ, г" type="range" min="0" max="200" step="0.1"><b id="pi25_audFb"></b><button id="pi25_return" hidden>Слушать ПИ проекта</button></div>
+  <div class="i19line i19desc"><span id="a19info" role="status">Перенесите сюда аудиофайл. Он обрабатывается локально.</span><button id="a19a">Запомнить A</button><button id="a19b">Запомнить B</button><button id="a19abx" disabled>Слепой тест ABX</button></div>
+  <div class="i19line" id="a19blind" hidden><strong>ABX</strong><span>Слушайте A, B и X в любом порядке.</span><button id="a19refA">A</button><button id="a19refB">B</button><button id="a19refX">X</button><span>Какой вариант скрыт за X?</span><button id="a19isA">X = A</button><button id="a19isB">X = B</button><b id="a19score"></b><button id="a19stoptest">Завершить</button></div>
+  <div id="a19more" hidden>
+   <div class="i19line"><button id="a19lo">Начало здесь</button><label>От, с <input type="number" step=".01" min="0" id="a19from" value="0"></label><button id="a19hi">Конец здесь</button><label>До, с <input type="number" step=".01" min="0" id="a19to" value="0"></label><label><input type="checkbox" id="a19cycle">Повторять отрезок</label><button id="a19wav">Сохранить отрезок WAV</button><button id="a19full">Весь трек WAV</button><button id="a19room">Комната и мебель</button><button id="a19lt">Настроить LT</button><button id="a19hr">Экспо</button><button id="a19remove">Выгрузить музыку</button></div>
+   <div id="a19meta"></div>
+   <details><summary>Как устроено прослушивание и что сравнивает ABX</summary>
+   <p>Оценка в малом сигнале. Передача включает амплитуду и фазу IRIS, задержки определяются фазой. За общую опору принят уровень 90 дБ SPL при 2,83 В на 1 м. «Сравнять бас» выравнивает энергию отклика в полосе по розовому шуму. Без галочки сравниваем одинаковое входное напряжение. Громкость воспроизведения регулируется отдельно. Начните тихо. Показания мощности и хода основного проекта рассчитаны для заданного синуса.</p>
+   <p>В режимах короба и при экспорте WAV музыка проходит через ФВЧ и ФНЧ из раздела «Сигнал», затем через расчётный отклик динамика и оформления. Срез Баттерворта даёт около −3 дБ для каждого фильтра, дальше уровень плавно снижается на 12 дБ/окт. Ноль отключает соответствующий фильтр. За пределами достоверной полосы модели звук плавно затухает. Полная запись звучит только в «Оригинале». Снимки A и B сохраняют настройки фильтров на момент записи. В комнате используется комплексное поле в точке слушателя для заданных синфазных или задержанных источников, пересчитанное относительно ближайшего пути. Одна передача применяется к обоим каналам стерео. Сохраняются настройки расчётной комнаты. Если комната не сохранена, будет отмечен пример.</p>
+   <p>В «Текущем коробе» тяните за кромку или длину порта. Другие кнопки дают прослушивание без замены открытого проекта. Для ЧВ и складного рупора берётся последняя открытая геометрия соответствующего типа или расчётный пример. Для ЗЯ и ФИ используются те же габариты, при переходе из лабиринта берётся последний обычный короб. Проверяйте монтаж в редакторе. LT использует параметры опыта вместе с выбранным в нём LR4.</p>
+   <p>ПИ. Выберите «Текущий короб». Груз меняет АЧХ и фазу на ходу. Без комнаты используется точка проекта. Смена положения меняет акустические пути, влияние затенения коробом не моделируется. Для точного сравнения уровней выключите «Сравнять бас». Снимки A/B остаются неизменными.</p>
+   <p>Сохраните два варианта в A и B. Во время ABX условия зафиксированы. После ответа X выбирается заново с равной вероятностью. Результат показывает число правильных ответов. Файлы музыки и снимки A/B живут только в открытой вкладке.</p>
+   <p>На результат влияют наушники, комната и качество параметров. Длинное затухание мод ограничено длительностью импульсной характеристики. Не синтезируются перегрузка усилителя, шум и свист порта, температурная динамика, нелинейный ход и собственное излучение стенок. Финальную систему проверяйте измерением.</p></details>
+  </div>
+ </div>
+</section>
+<section id="quickStart" hidden></section>
+<main>
+<aside class="card"><div class="row configTitle"><h2>Настройки</h2><div class="push"></div><button id="findTools14" class="outline" aria-haspopup="dialog"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M12 12L18 18"/></svg>Инструменты <kbd>Ctrl K</kbd></button></div>
+<div class="cap">Активный динамик</div>
+<div class="speakerBadge9"><button id="openDriver9" title="Открыть настройки динамика" aria-label="Параметры динамика"><div class="tinycone"></div></button><button id="choose" title="Заменить динамик"><div><b id="make"></b><span id="model"></span></div><i data-i="swap"></i></button></div>
+<nav id="tabs" class="seg"><button data-tab="speaker">Динамик</button><button data-tab="box" class="active">Короб</button><button data-tab="signal">Сигнал</button><button data-tab="measure" id="s9_rew">Замеры</button></nav>
+<section id="editor"></section><section id="measurePanel14" hidden></section><section id="wallPanel" hidden></section>
+</aside>
+<div id="workspace">
+<div id="top">
+<section class="card scene">
+<div class="row sheetNav"><button id="modelTab" class="active"><i data-i="cube"></i>3D-модель</button><button id="wallsTab"><i data-i="layers"></i>Рёбра и вибрации</button><button id="drawingTab"><i data-i="front"></i>Чертёж</button><button id="partsTab">Детали</button><div class="push"></div><button id="magnet" aria-pressed="true" title="Привязка динамика и рёбер к центру"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v8a7 7 0 0 0 14 0V3h-4v8a3 3 0 0 1-6 0V3Z M3 7h4m6 0h4"/></svg><span>Магнит</span></button><button id="coolBtn">Керн</button><button id="saveSvg" class="icon" title="Скачать чертёж SVG"><i data-i="download"></i></button></div>
+<div class="row sceneControls" id="ribbon">
+<button id="viewOptions">Материал ▾</button><button id="dims" aria-pressed="true">Размеры</button><button id="resizeBox" aria-pressed="false" title="Тяните за грани, чтобы изменить ширину, высоту или глубину">Габариты</button><button id="explode" aria-pressed="false">Разобрать</button><button id="path" aria-pressed="true">Путь</button><div class="push"></div><button id="topCam" title="Вид сверху">Сверху</button>
+<button type="button" id="riskToggle17" title="Оценка риска срыва потока на кромках порта" aria-pressed="false" aria-controls="riskStrip17" hidden>Срыв</button>
+<button id="xray" class="outline" aria-pressed="false"><i data-i="layers"></i>Разрез</button>
+<button id="front" class="icon" title="Вид спереди" aria-label="Вид спереди"><i data-i="front"></i></button>
+<button id="resetCam" class="icon" title="Сбросить вид (Home)" aria-label="Сбросить вид"><i data-i="reset"></i></button></div>
+<div id="riskStrip17" role="group" aria-label="Оценка риска срыва на кромках порта" hidden>
+<span id="riskHz17"></span><span id="riskOuter17" data-lip="outer"></span><span id="riskInner17" data-lip="inner"></span>
+<button type="button" id="riskMore17" title="Открыть подробный расчёт потока и вихрей">Вихри ↗</button><div class="field17bar"><button id="flowAim17" title="Повернуть модель вдоль среза и приблизить порт">К порту</button><select id="flowType17" aria-label="Поле в модели"><option value="swirl">Вихри</option><option value="eddy">Турбулентность</option><option value="u">Скорость</option></select><button id="flowPlay17" aria-label="Показать цикл потока">▶</button><input id="flowPhase17" type="range" min="0" max="23" value="0" step="1" aria-label="Фаза потока в 3D"><span id="flowInfo17"></span></div></div>
+<section id="wallStudio" hidden>
+<div class="row sceneControls" id="wallControls"><button id="wallOrbit">Общий вид</button><button id="wallFace">К стенке</button><button id="wallFlex13" title="Открыть расчёт совместных колебаний и влияния швов на АЧХ">Сборка и АЧХ</button><button id="wallBare" aria-pressed="false">Без рёбер</button><div class="push"></div><button id="wallHelp">Как рассчитано</button></div>
+<div class="wallStage"><canvas id="wall3d" aria-label="Карта пикового прогиба стенок. Выберите стенку, затем проведите линию ребра"></canvas><div id="wallOverlay"></div></div><div id="wallLegend"></div>
+<div class="row sceneFoot" id="wallFoot"></div>
+</section>
+<div id="blueprint" hidden></div><div class="render" id="stage"><canvas id="fold3d" hidden aria-label="Лабиринт с подвижными перегородками"></canvas><canvas id="model3d" aria-label="Короб в 3D. Тяните за динамик для перемещения или за корпус для вращения"></canvas></div>
+</section>
+<section class="card monitor">
+<div class="row"><h2>Параметры</h2><div class="push"></div><button id="check" title="Проверки геометрии и режима работы"></button></div>
+<div id="metrics"></div>
+<div class="row tone"><span>Частота анализа</span><div class="push"></div><label><input id="freq" aria-label="Частота анализа" type="number" step="0.1" min="10" max="1000" value="40"> Гц</label></div>
+<input type="range" id="slider" aria-label="Частота анализа" min="0" max="1000" step="1">
+<div class="row" id="live"></div>
+<div id="bars"></div>
+</section>
+</div>
+<section class="card plot">
+<div class="row plotHead"><h2>Графики</h2><div class="lab15" role="group" aria-label="Эксперименты"><button id="environment15" title="Сравнить АЧХ одного короба на улице, в комнате и в машине" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3v14h16M4 12c4-12 7 7 13-8M4 8c4 10 7-8 13 4"/></svg>Среда</button><button id="airLab16" title="Открыть поле скоростей воздуха перед динамиком и портом" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h8a2.3 2.3 0 1 0-2.3-2.3M2 10h14a2.3 2.3 0 1 0-2.3-2.3M2 13h8a2.3 2.3 0 1 1-2.3 2.3"/></svg>Воздух</button><button id="vortex17" title="Оценить риск срыва и свиста, проверить вихри и запись WAV" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 14a8 8 0 1 1 0-9C20 11 15 16 10 15S5 7 11 7a2.9 2.9 0 1 1-2 4"/></svg>Вихри</button><button id="phasor15" title="Вклады источников, разность фаз и сумма давлений" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16 13 3m-4 1 4-1 .2 4M3 16h14m-3-3 3 3-3 3M11 16a8 8 0 0 0-3-6"/></svg>Фаза</button></div><button id="flex13" class="outline" title="Совместные колебания всех панелей, швы и изменение АЧХ"><i data-i="layers"></i>Сборка и АЧХ</button><button id="compare" class="outline" title="Зафиксировать текущую кривую для сравнения"><i data-i="copy"></i>Сравнить</button><button id="checkModel" class="outline" title="Проверить расчёты и сверить динамик с файлом">Сверка</button><div class="push"></div><select id="band" aria-label="Полоса графика"><option value="200">10 – 200 Гц</option><option value="500">10 – 500 Гц</option><option value="1000">10 – 1 000 Гц</option><option value="20000">10 Гц – 20 кГц</option></select><button id="csv" class="icon" title="Скачать все графики в CSV" aria-label="Экспорт CSV"><i data-i="download"></i></button></div>
+<nav id="curves"></nav><div id="wideNote29" hidden></div>
+<div class="chart"><canvas id="graph" tabindex="0" role="slider" aria-label="График. Щёлкните для выбора частоты или используйте стрелки"></canvas></div>
+<div class="row legend"><span class="key" id="keyNow"></span><span class="key old" id="keyOld" hidden></span><div class="push"></div><span id="graphValue"></span></div>
+<div id="labNote15"><div id="labWhy15" hidden></div><details><summary id="labBasis15">Расчётная модель</summary><p id="labLimits15"></p></details></div>
+</section>
+<section class="card analysis">
+<nav id="detailTabs"><button class="active" data-page="report">Проверки</button><button data-page="layout">Раскрой</button><button data-page="limits">Нагрузка</button><button data-page="port">Порт</button><button data-page="stiff" hidden>Жёсткость</button><button data-page="modes">Моды корпуса</button><button data-page="technical">Модель</button></nav>
+<div id="detail"></div>
+</section>
+</div>
+</main>
+<dialog id="dialog"><div class="row"><h2 id="modalTitle"></h2><div class="push"></div><button id="close" class="icon" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="modalContent"></div></dialog>
+<div id="toast" role="status" hidden></div>

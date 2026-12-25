@@ -1,0 +1,1 @@
+ '<div class="tsTools"><input id="tsName" maxlength="150" aria-label="Имя динамика" placeholder="Мой динамик"><button id="tsText">Вставить текст</button><button id="tsFile">TXT из REW</button><input id="tsRead" type="file" accept=".txt,.csv" hidden><button class="outline" id="tsExample">Пример 36 Гц</button><button id="tsEmpty">Очистить</button></div>'+

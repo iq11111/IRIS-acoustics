@@ -1,0 +1,171 @@
+const activeScene=()=>p.fold?foldedScene:scene;
+const foldTitle=q=>q.fold==='bh'?'Складной рупор':'ЧВ';
+const shapeKeys=['shape29','w','h','d','t','x','y','walls','free','boards','exitSide','exitZ','exitW','goal','ratio','flare','loss','brace','stiffeners'];
+function switchType(fold,vent=false,horn=false,pi=false){
+ if(horn&&isPair(p)){openDriver9('size');return notify('Для переднего рупора выберите один динамик.')}
+ if(!!p.activePR25===pi&&!p.bp22&&fold===p.fold&&vent===p.vent&&horn===p.horn)return;
+ if(p.fold)lastMaze[p.fold]=p;else if(!p.bp22)plainShape=p;
+ let q={...p,activePR25:pi,fold,vent,horn,free:false,bp22:null};
+ const prior=fold?lastMaze[fold]:p.fold?plainShape:null;
+ if(prior)for(let k of shapeKeys)q[k]=prior[k];
+ else if(p.bp22&&!fold){q.x=q.w*.45;q.y=q.h/2;q.py=q.h*.71;q.px=Dock26.width(q)*.82;q.pl=Math.min(Dock26.length(q)-q.t-10,q.pl);if(Dock26.active(q))fitPort(q,true)}
+ else if(fold){
+  q.stiffeners=[];try{q=freeFrom(Maze.preset({...q,goal:38,ratio:1.5,flare:'flat'},3))}catch(err){notify(err.message);return}
+ }
+ if(pi){q.pr25=PR25.preset(q);prIndex25=0;view.resize=false;view.cool=false;boxTab10='size';curve='db'}
+ view.selected=0;view.lid=false;view.exploded=false;view.wire=false;
+ if(isElbow(q)&&!fitElbow(q,true))return notify('Увеличьте высоту или глубину для Г-порта.');
+ xray=false;scene.xray(false);sheet='model';page='report';showPage('report');
+ replace(q);activeScene().reset()
+ if(pi)prPost25();else if(Dock26.active(p))cameraPR25(p.portWall26);
+}
+function adjust(q){
+ if(!q.fold)return fitPort(q);if(q.free)return freeAdjust(q);
+ const a=(q.d-2*q.t)/(p.d-2*p.t),b=(q.w-2*q.t)/(p.w-2*p.t);
+ q.walls=p.walls.map(w=>({z:round(q.t+(w.z-p.t)*a),gap:round(w.gap*b)}));
+ try{Maze.structure(q);return q}catch{return null}
+}
+function wallMove(i,z,gap){
+ if(!p.fold||!p.walls[i])return;
+ if(view.selected!==i){view.selected=i;if(tab==='box')wallFields()}
+ const l=Maze.bounds(p,i);
+ if(!Number.isFinite(z)||!Number.isFinite(gap)){schedule();return}
+ const a={z:round(clamp(z,l.min,l.max)),gap:round(clamp(gap,10,l.gap))};
+ if(a.gap!==p.walls[i].gap||a.z!==p.walls[i].z){
+ if(!wallChanging)remember();wallChanging=true;
+ const walls=p.walls.slice();walls[i]=a;p={...p,walls}
+ }
+ syncWalls();schedule()
+}
+$('fold3d').addEventListener('pointerdown',()=>{wallChanging=false;dragging=false},true);
+function syncWalls(){
+ if(!$('boardZ')||!p.fold)return;
+ const i=view.selected,w=p.walls[i];if(!w)return;
+ if(document.activeElement!==$('boardZ'))$('boardZ').value=round(w.z);
+ if(document.activeElement!==$('boardGap'))$('boardGap').value=round(w.gap);
+ $('boardSize').textContent='Деталь '+(i+1)+' · '+fmt(p.w-2*p.t-w.gap,1)+' × '+fmt(p.h-2*p.t,1)+' мм';
+ all('#wallList button').forEach((el,j)=>el.classList.toggle('active',j===i))
+}
+function wallFields(){
+ if(!$('wallEditor')||!p.fold)return;
+ view.selected=clamp(view.selected,0,p.walls.length-1);
+ $('wallEditor').innerHTML='<div class="row"><h3>Перегородки</h3><div class="push"></div><button id="minusWall" title="Убрать выбранную панель" class="outline" '+(p.walls.length<=1?'disabled':'')+'>−</button><button id="addWall" title="Добавить панель" class="outline" '+(p.walls.length>=7?'disabled':'')+'>+ Добавить</button></div><nav id="wallList" class="seg">'+p.walls.map((_,i)=>'<button data-idx="'+i+'">'+(i+1)+'</button>').join('')+'</nav><div class="grid"><label class="field">Ось от фасада<div class="entry"><input type="number" step="any" id="boardZ">мм</div></label><label class="field">Зазор у торца<div class="entry"><input type="number" step="any" id="boardGap">мм</div></label></div><p id="boardSize"></p>';
+ syncWalls();
+ all('#wallList button').forEach((el,i)=>el.onclick=()=>{view.selected=i;syncWalls();schedule()});
+ for(let id of ['boardZ','boardGap']){
+ const el=$(id);
+ el.onfocus=()=>{wallChanging=false;el.select()};
+ el.oninput=()=>{
+ const v=el.valueAsNumber,i=view.selected,b=Maze.bounds(p,i),w=p.walls[i];
+ if(!Number.isFinite(v))return;
+ if(id==='boardZ'&&v>=b.min&&v<=b.max)wallMove(i,v,w.gap);
+ if(id==='boardGap'&&v>=10&&v<=b.gap)wallMove(i,w.z,v)
+ };
+ el.onblur=()=>{let before=el.valueAsNumber;syncWalls();if(before!==el.valueAsNumber)notify('Значение вне границ. Оставлена последняя допустимая позиция.')}
+ }
+ $('minusWall').onclick=()=>{
+ const walls=p.walls.filter((_,i)=>i!==view.selected).map(a=>({...a}));
+ for(let i=1;i<walls.length;i++)walls[i].gap=Math.min(walls[i].gap,p.w-2*p.t-walls[i-1].gap-5);
+ view.selected=Math.max(view.selected-1,0);replace({...p,walls})
+ };
+ $('addWall').onclick=()=>{
+ const g=Maze.structure(p);
+ let i=g.lanes.length-1;
+ if(g.lanes[i].width<p.t+40)i=g.lanes.reduce((j,v,k)=>v.width>g.lanes[j].width?k:j,0);
+ const lane=g.lanes[i],W=p.w-2*p.t;
+ if(lane.width<p.t+20)return notify('Увеличьте глубину для новой перегородки.');
+ const gap=Math.min((lane.width-p.t)/2,W/3,W-5-(p.walls[i-1]?.gap||0),W-5-(p.walls[i]?.gap||0));
+ if(gap<10)return notify('Уменьшите соседний зазор.');
+ const walls=p.walls.slice();walls.splice(i,0,{z:round(lane.mid),gap:round(gap)});view.selected=i;replace({...p,walls})
+ }
+}
+
+
+function qwSet26(q,n){
+ if(q.fold!=='qw'||!Number.isInteger(n)||n<1||n>6)throw Error('Выберите от одного до шести ходов ЧВ.');
+ const {w,t,h}=q,W=w-2*t,H=h-2*t,old=qwLayout26(q);
+ if(W<40||H<20)throw Error('Увеличьте высоту и ширину корпуса.');
+ const target=Maze.target(q),step=round(old?.step||Math.max(20,target.outlet*100/H));
+ const safe=(q.depth||0)-t+Math.max(15,q.ventMin||0,(q.ventDia||0)/4);
+ const first=round(Math.max(safe,old?.first||target.inlet*100/H,20));
+ const o={...q,free:true,boards:[],walls:[],exitSide:'right',exitW:n===1?first:step};
+ if(n===1){o.d=round(first+2*t);o.exitZ=o.d/2}
+ else if(n===2){
+  // L shaped line in a rectangular enclosure. A full-height sealed corner
+  // is intentional; both panels finish flush, with no overlapping wood.
+  const R=q.x<=w/2,margin=(q.diam||0)/2+4,span=round((R?q.x-t:w-t-q.x)+margin);
+  if(W-span-t<12||span<20)throw Error('Для Г-образного хода сдвиньте динамик к краю или увеличьте ширину короба.');
+  const x=R?t+span+t/2:w-t-span-t/2,z=first+2*t;
+  o.boards=[{x1:x,z1:t,x2:x,z2:z},{x1:x+(R?1:-1)*t/2,z1:z-t/2,x2:R?w-t:t,z2:z-t/2}];
+  o.exitSide=R?'right':'left';o.exitZ=z+step/2;o.d=round(z+step+t)
+ }else{
+  let z=t;
+  for(let i=0;i<n-1;i++){
+   const depth=i===0?first:old?.lanes?.[i]??step,next=old?.lanes?.[i+1]??step;
+   const gap=round(old?.gaps?.[i]??(depth+next)/2);
+   if(gap<10||gap>W-10||i&&gap+o.walls[i-1].gap>W-5)throw Error('Увеличьте ширину короба, чтобы соседние перегородки перекрывались.');
+   z+=depth;
+   const mid=round(z+t/2);
+   o.walls.push({z:mid,gap});
+   o.boards.push({x1:round(t+(i%2?gap:0)),z1:mid,x2:round(w-t-(i%2?0:gap)),z2:mid});
+   z+=t
+  }
+  o.exitW=old?.lanes?.[n-1]??step;
+  o.d=round(z+o.exitW+t);o.exitZ=round(z+o.exitW/2);o.exitSide=n%2?'right':'left'
+ }
+ if(o.d>3000||o.d<60||o.exitW<20)throw Error('Проверьте глубину до 3000 мм и ширину выхода от 20 мм.');
+ return o
+}
+function qwSync26(){
+ if(!$('qwRuns26')||p.fold!=='qw')return;
+ const a=qwLayout26(p);
+ all('#qwRuns26 button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.runs===a?.n&&(a.n!==2||!!a.L))));
+ const label=!a?'Свой план':a.L?'Г-образный ход':a.n===1?'Прямой канал':a.n+' ход'+(a.n>=5?'ов':a.n===2?'а · возврат':'а');
+ $('qwInfo26').textContent=label+' · глубина '+fmt(p.d,1)+' мм';
+ if($('qwBoards26'))$('qwBoards26').hidden=!p.boards.length
+}
+function qwPick26(n){
+ const old=qwLayout26(p);
+ if(old?.n===n&&(n!==2||old.L))return;
+ try{
+  const q=validate(qwSet26(p,n));
+  for(let k=0;k<q.stiffeners.length;k++)if(ribProblem(q,k))throw Error('Ребро '+(k+1)+' мешает новой раскладке. Проверьте раздел «Наполнение».');
+  const g=projectLine(q);
+  if(g.error)throw Error(g.error);
+  const r=solveModel(working(q),g);
+  if(!r?.rows?.length)throw Error('Не удалось посчитать выбранную линию.');
+  const apply=()=>{
+   view.selected=0;view.draw=false;view.resize=false;view.lid=false;view.exploded=false;
+   sheet='model';boxTab10='line';replace(q);foldedScene.top();
+   notify('Глубина '+fmt(q.d,1)+' мм · длина '+fmt(g.length/1000,3)+' м · ¼ волны '+fmt(r.quarter,1)+' Гц. Ctrl+Z — отмена.')
+  };
+  if(!old||!p.free&&p.boards.length){
+   modal('Изменить раскладку ЧВ','<p>Ручные перегородки и выход заменятся новой раскладкой. Глубина составит '+fmt(q.d,1)+' мм. Ctrl+Z вернёт предыдущий план.</p><button class="full primary" id="qwConfirm26">Построить</button>');
+   $('qwConfirm26').onclick=()=>{$('dialog').close();apply()}
+  }else apply()
+ }catch(e){notify(e.message)}
+}
+function qwBind26(){
+ if(p.fold!=='qw'||!$('pane10_line'))return;
+ $('pane10_line').insertAdjacentHTML('afterbegin','<section class="group" id="qwBox26"><h3>Число ходов ЧВ</h3>'+
+ '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
+ '<p id="qwInfo26"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
+ '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>');
+ all('#qwRuns26 button').forEach(b=>b.onclick=()=>qwPick26(+b.dataset.runs));
+ qwSync26()
+}
+
+function mazeFields(){
+ return '<div class="row"><button id="freePlan" class="full primary">Свободный план</button>'+(p.boards.length?'<button id="myPlan" class="full outline">Мой план</button>':'')+'</div><div class="group" id="wallEditor"></div>'+group('Расчёт канала',grid('goal ratio')+
+ (p.fold==='qw'?'<select id="flare" class="full"><option value="flat">Прямой · постоянное сечение</option><option value="wide">Расширение · 1 → 2</option><option value="narrow">Сужение · 2 → 1</option></select>':'<p>Задняя камера и ступенчатое раскрытие от ½ до 2 базовых сечений.</p>')+
+ '<p id="estimate"></p><button class="outline full" id="design">Построить по цели</button><button class="full" id="peakFit">Подстроить пик по ширине</button>')+
+ group('Внешние размеры',grid('w h d',true)+'<div style="height:10px"></div>'+grid('t brace'))+
+ group('Динамик на фасаде',grid('x y'))+group('Среда и потери',grid('loss speed')+'<p>Затухание в дБ/м на 100 Гц. Масштабируется по квадратному корню из частоты.</p>')
+}
+function proposal(){
+ try{
+ const q=Maze.preset(p,p.walls.length),g=projectLine(q),r=simulateLine(working(q),g);
+ modal('Новая раскладка','<p>Раскладка заменит ручные позиции и размеры. Число перегородок останется прежним. Изменения можно отменить.</p>'+table(['Параметр','Расчёт'],[['Короб, мм',[q.w,q.h,q.d].join(' × ')],['Длина по оси',fmt(g.length/1000,3)+' м'],['Четверть волны',fmt(r.quarter,2)+' Гц'],['Первый пик нагрузки',fmt(r.lineHz,2)+' Гц'],['Чистый объём',fmt(r.net)+' л']])+'<p>Целевая частота задаёт исходную длину. Сечение, повороты и нагрузка устья сдвигают резонанс. Размеры ограничены местом для динамика и поворотов.</p><button id="buildMaze" class="primary full">Применить раскладку</button>');
+ $('buildMaze').onclick=()=>{replace(q);$('dialog').close();foldedScene.reset()}
+ }catch(e){notify(e.message)}
+}

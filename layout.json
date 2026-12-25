@@ -1,0 +1,710 @@
+{
+  "version": 1,
+  "order": [
+    "src/ui/head.01.inc.html",
+    {
+      "standard": [
+        "src/ui/head.02.inc.html"
+      ],
+      "ocr": [
+        "src/ocr/head.01.inc.html"
+      ]
+    },
+    "src/ui/head.03.inc.html",
+    "src/ui/theme.01.inc.css",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/theme.01.inc.css"
+      ]
+    },
+    "src/ui/theme.02.inc.css",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/theme.02.inc.css"
+      ]
+    },
+    "src/ui/theme.03.inc.css",
+    "src/ui/theme.04.inc.css",
+    "src/ui/theme.05.inc.css",
+    {
+      "standard": [
+        "src/ui/theme.06.inc.css"
+      ],
+      "ocr": [
+        "src/ocr/theme.03.inc.css"
+      ]
+    },
+    "src/ui/theme.07.inc.css",
+    "src/ui/shell.01.inc.html",
+    "src/ui/shell.02.inc.html",
+    "src/ui/shell.03.inc.html",
+    "src/ui/shell.04.inc.html",
+    "src/ui/shell.05.inc.html",
+    "src/core/line-worker.01.inc.js",
+    "src/core/line-worker.02.inc.js",
+    "src/core/line-worker.03.inc.js",
+    "src/geometry/maze.01.inc.js",
+    "src/core/line-worker.04.inc.js",
+    "src/core/line.01.inc.js",
+    "src/core/line-worker.05.inc.js",
+    "src/ui/application.01.inc.js",
+    "src/core/line-worker.06.inc.js",
+    "src/room/solver-worker.01.inc.js",
+    "src/room/profile.01.inc.js",
+    "src/room/wave.01.inc.js",
+    "src/room/solver-worker.02.inc.js",
+    "src/room/wave.02.inc.js",
+    "src/room/solver-worker.03.inc.js",
+    "src/room/wave.03.inc.js",
+    "src/room/solver-worker.04.inc.js",
+    "src/room/wave.04.inc.js",
+    "src/room/wave.05.inc.js",
+    "src/room/plot.01.inc.js",
+    "src/room/plot.02.inc.js",
+    "src/room/plot.03.inc.js",
+    "src/room/floor.01.inc.js",
+    "src/room/floor.02.inc.js",
+    "src/room/floor.03.inc.js",
+    "src/room/solver-worker.05.inc.js",
+    "src/core/flex-worker.01.inc.js",
+    "src/geometry/driver-wall.01.inc.js",
+    "src/geometry/dock.01.inc.js",
+    "src/core/radiator.01.inc.js",
+    "src/core/flex-worker.02.inc.js",
+    "src/core/coil-fit.01.inc.js",
+    "src/core/thiele-small.01.inc.js",
+    "src/core/thiele-small.02.inc.js",
+    "src/core/thiele-small.03.inc.js",
+    "src/core/flex-worker.03.inc.js",
+    "src/core/port.01.inc.js",
+    "src/core/box.01.inc.js",
+    "src/core/response.01.inc.js",
+    "src/core/flex-worker.04.inc.js",
+    "src/core/line.02.inc.js",
+    "src/core/line.01.inc.js",
+    "src/core/line.03.inc.js",
+    "src/core/flex-worker.05.inc.js",
+    "src/core/horn.01.inc.js",
+    "src/geometry/flex-view.01.inc.js",
+    "src/geometry/mesh.01.inc.js",
+    "src/core/flex-worker.06.inc.js",
+    "src/geometry/mesh.02.inc.js",
+    "src/core/flex.01.inc.js",
+    "src/core/flex-worker.07.inc.js",
+    "src/geometry/driver-wall.02.inc.js",
+    "src/geometry/driver-wall.01.inc.js",
+    "src/geometry/dock.01.inc.js",
+    "src/core/radiator.01.inc.js",
+    "src/core/radiator.02.inc.js",
+    "src/catalog/records.01.inc.js",
+    "src/catalog/import.01.inc.js",
+    "src/core/port.02.inc.js",
+    "src/core/port.01.inc.js",
+    "src/core/box.01.inc.js",
+    "src/core/response.01.inc.js",
+    "src/core/horn.02.inc.js",
+    "src/core/horn.01.inc.js",
+    "src/core/hornresp.01.inc.js",
+    "src/geometry/scene.01.inc.js",
+    "src/geometry/maze.02.inc.js",
+    "src/geometry/maze.01.inc.js",
+    "src/geometry/maze.03.inc.js",
+    "src/core/line.04.inc.js",
+    "src/core/line.02.inc.js",
+    "src/core/line.01.inc.js",
+    "src/core/line.03.inc.js",
+    "src/geometry/mount.01.inc.js",
+    "src/geometry/mount.02.inc.js",
+    "src/geometry/mount.03.inc.js",
+    "src/geometry/fold.01.inc.js",
+    "src/core/impedance.01.inc.js",
+    "src/core/curve-fit.01.inc.js",
+    "src/core/curve-record.01.inc.js",
+    "src/room/images.01.inc.js",
+    "src/room/field.01.inc.js",
+    "src/room/modes.01.inc.js",
+    "src/room/mode-view.01.inc.js",
+    "src/room/mode-ui.01.inc.js",
+    "src/core/coil-fit.01.inc.js",
+    "src/core/thiele-small.01.inc.js",
+    "src/core/thiele-small.02.inc.js",
+    "src/core/thiele-small.03.inc.js",
+    "src/core/thiele-small.04.inc.js",
+    "src/core/measurement.01.inc.js",
+    "src/geometry/brace.01.inc.js",
+    "src/core/duct.01.inc.js",
+    "src/geometry/flex-view.02.inc.js",
+    "src/geometry/flex-view.01.inc.js",
+    "src/geometry/mesh.01.inc.js",
+    "src/geometry/mesh.02.inc.js",
+    "src/core/flex.01.inc.js",
+    "src/core/flex.02.inc.js",
+    "src/core/port-advice.01.inc.js",
+    "src/core/coil.01.inc.js",
+    "src/room/shape.01.inc.js",
+    "src/room/plot.04.inc.js",
+    "src/room/plot.05.inc.js",
+    "src/room/plot.06.inc.js",
+    "src/room/plot.02.inc.js",
+    "src/room/plot.03.inc.js",
+    "src/room/floor.01.inc.js",
+    "src/room/floor.02.inc.js",
+    "src/room/floor.03.inc.js",
+    "src/room/floor.04.inc.js",
+    "src/room/floor-ui.01.inc.js",
+    "src/room/floor-ui.02.inc.js",
+    "src/room/floor-ui.03.inc.js",
+    "src/room/floor-ui.04.inc.js",
+    "src/room/floor-ui.05.inc.js",
+    "src/room/floor-ui.06.inc.js",
+    "src/room/floor-ui.07.inc.js",
+    "src/room/profile.02.inc.js",
+    "src/room/profile.01.inc.js",
+    "src/room/wave.01.inc.js",
+    "src/room/wave.06.inc.js",
+    "src/room/wave.02.inc.js",
+    "src/room/wave.07.inc.js",
+    "src/room/wave.03.inc.js",
+    "src/room/wave.08.inc.js",
+    "src/room/wave.04.inc.js",
+    "src/room/wave.09.inc.js",
+    "src/room/wave.10.inc.js",
+    "src/room/environment.01.inc.js",
+    "src/core/phasor.01.inc.js",
+    "src/ui/application.02.inc.js",
+    "src/ui/application.03.inc.js",
+    "src/ui/application.04.inc.js",
+    "src/ui/application.01.inc.js",
+    "src/ui/application.05.inc.js",
+    "src/ui/application.06.inc.js",
+    "src/ui/listen.01.inc.js",
+    "src/ui/listen.02.inc.js",
+    "src/ui/listen.03.inc.js",
+    "src/ui/listen.04.inc.js",
+    "src/ui/listen.05.inc.js",
+    "src/ui/listen.06.inc.js",
+    "src/ui/listen.07.inc.js",
+    "src/ui/session.01.inc.js",
+    "src/ui/session.02.inc.js",
+    "src/ui/session.03.inc.js",
+    "src/ui/session.04.inc.js",
+    "src/ui/session.05.inc.js",
+    "src/ui/project.01.inc.js",
+    "src/geometry/shapes.01.inc.js",
+    "src/geometry/shape-editor.01.inc.js",
+    "src/ui/history.01.inc.js",
+    "src/ui/history.02.inc.js",
+    "src/ui/history.03.inc.js",
+    "src/ui/history.04.inc.js",
+    "src/ui/history.05.inc.js",
+    {
+      "standard": [
+        "src/catalog/search.01.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/search.01.inc.js"
+      ]
+    },
+    "src/catalog/search.02.inc.js",
+    "src/ui/view.01.inc.js",
+    "src/ui/view.02.inc.js",
+    "src/ui/view.03.inc.js",
+    "src/core/model.01.inc.js",
+    "src/core/model.02.inc.js",
+    "src/core/model.03.inc.js",
+    "src/ui/enclosure.01.inc.js",
+    "src/ui/enclosure.02.inc.js",
+    "src/ui/compare.01.inc.js",
+    "src/ui/compare.02.inc.js",
+    "src/ui/compare.03.inc.js",
+    "src/ui/compare.04.inc.js",
+    "src/ui/compare.05.inc.js",
+    "src/ui/compare.06.inc.js",
+    "src/ui/compare.07.inc.js",
+    "src/ui/compare.08.inc.js",
+    "src/ui/compare.09.inc.js",
+    "src/ui/compare.10.inc.js",
+    "src/ui/compare.11.inc.js",
+    "src/ui/compare.12.inc.js",
+    "src/ui/compare.13.inc.js",
+    "src/ui/compare.14.inc.js",
+    "src/ui/compare.15.inc.js",
+    "src/ui/driver-input.01.inc.js",
+    "src/ui/driver-input.02.inc.js",
+    "src/ui/driver-input.03.inc.js",
+    "src/ui/driver-input.04.inc.js",
+    "src/ui/driver-input.05.inc.js",
+    "src/ui/driver-input.06.inc.js",
+    "src/ui/driver-input.07.inc.js",
+    "src/ui/flex.01.inc.js",
+    {
+      "standard": [
+        "src/ui/flex.02.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/flex.01.inc.js"
+      ]
+    },
+    "src/ui/flex.03.inc.js",
+    "src/ui/air.01.inc.js",
+    "src/ui/preview.01.inc.js",
+    "src/ui/plot.01.inc.js",
+    "src/ui/plot.02.inc.js",
+    "src/ui/plot.03.inc.js",
+    "src/geometry/drawings.01.inc.js",
+    "src/geometry/drawings.02.inc.js",
+    "src/geometry/drawings.03.inc.js",
+    "src/core/bandpass.01.inc.js",
+    "src/ui/desktop.01.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/desktop.01.inc.js"
+      ]
+    },
+    "src/ui/desktop.02.inc.js",
+    {
+      "standard": [
+        "src/ui/desktop.03.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/desktop.02.inc.js"
+      ]
+    },
+    "src/ui/desktop.04.inc.js",
+    "src/ui/desktop.05.inc.js",
+    "src/ui/desktop.06.inc.js",
+    {
+      "standard": [
+        "src/ui/desktop.07.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/desktop.03.inc.js"
+      ]
+    },
+    "src/ui/desktop.08.inc.js",
+    "src/ui/desktop.09.inc.js",
+    "src/ui/desktop.10.inc.js",
+    "src/ui/drivers.01.inc.js",
+    "src/ui/wizard.01.inc.js",
+    {
+      "standard": [
+        "src/ui/wizard.02.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/wizard.01.inc.js"
+      ]
+    },
+    "src/ui/wizard.03.inc.js",
+    "src/ui/wizard.04.inc.js",
+    "src/ui/wizard.05.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/wizard.02.inc.js"
+      ]
+    },
+    "src/ui/wizard.06.inc.js",
+    "src/core/adapters.01.inc.js",
+    "src/core/adapters.02.inc.js",
+    "src/core/adapters.03.inc.js",
+    "src/ui/comparison.01.inc.js",
+    "src/ui/comparison.02.inc.js",
+    "src/ui/comparison.03.inc.js",
+    "src/ui/comparison.04.inc.js",
+    "src/ui/comparison.05.inc.js",
+    "src/ui/comparison.06.inc.js",
+    "src/ui/comparison.07.inc.js",
+    "src/ui/comparison.08.inc.js",
+    "src/ui/comparison.09.inc.js",
+    "src/catalog/index.01.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/text.01.inc.js"
+      ]
+    },
+    "src/catalog/text.01.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.01.inc.js"
+      ],
+      "ocr": [
+        "@ocr-engine",
+        "src/ocr/review.01.inc.js"
+      ]
+    },
+    "src/catalog/review.02.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.03.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.02.inc.js"
+      ]
+    },
+    "src/catalog/review.04.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.05.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.03.inc.js"
+      ]
+    },
+    "src/catalog/review.06.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.07.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.04.inc.js"
+      ]
+    },
+    "src/catalog/review.08.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.09.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.05.inc.js"
+      ]
+    },
+    "src/catalog/review.10.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.11.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.06.inc.js"
+      ]
+    },
+    "src/catalog/review.12.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.13.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.07.inc.js"
+      ]
+    },
+    "src/catalog/review.14.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/review.08.inc.js"
+      ]
+    },
+    "src/catalog/review.15.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.16.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.09.inc.js"
+      ]
+    },
+    "src/catalog/review.17.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/review.10.inc.js"
+      ]
+    },
+    "src/catalog/review.18.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.19.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.11.inc.js"
+      ]
+    },
+    "src/catalog/review.20.inc.js",
+    {
+      "standard": [
+        "src/catalog/review.21.inc.js"
+      ],
+      "ocr": [
+        "src/ocr/review.12.inc.js"
+      ]
+    },
+    "src/catalog/review.22.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/review.13.inc.js"
+      ]
+    },
+    "src/catalog/review.23.inc.js",
+    {
+      "standard": [],
+      "ocr": [
+        "src/ocr/radiator.01.inc.js"
+      ]
+    },
+    "src/ui/radiator.01.inc.js",
+    "src/core/ortho.01.inc.js",
+    "src/catalog/extra.01.inc.js",
+    "src/ui/system.01.inc.js"
+  ],
+  "compatibility": {
+    "src/ui/head.02.inc.html": [
+      0,
+      2,
+      2
+    ],
+    "src/ocr/head.01.inc.html": [
+      1,
+      2,
+      2
+    ],
+    "src/ui/theme.04.inc.css": [
+      0,
+      3158,
+      3158
+    ],
+    "src/ui/shell.02.inc.html": [
+      0,
+      3428,
+      3428
+    ],
+    "src/ui/shell.04.inc.html": [
+      0,
+      3458,
+      3458
+    ],
+    "src/core/line-worker.02.inc.js": [
+      0,
+      3560,
+      3560
+    ],
+    "src/room/plot.02.inc.js": [
+      0,
+      4892,
+      4893
+    ],
+    "src/room/floor.02.inc.js": [
+      0,
+      4905,
+      4908
+    ],
+    "src/core/thiele-small.02.inc.js": [
+      0,
+      5676,
+      5676
+    ],
+    "src/catalog/records.01.inc.js": [
+      0,
+      8930,
+      8930
+    ],
+    "src/geometry/mount.02.inc.js": [
+      0,
+      15239,
+      15239
+    ],
+    "src/room/floor-ui.02.inc.js": [
+      0,
+      24006,
+      24006
+    ],
+    "src/room/floor-ui.04.inc.js": [
+      0,
+      24008,
+      24008
+    ],
+    "src/room/floor-ui.06.inc.js": [
+      0,
+      24064,
+      24064
+    ],
+    "src/ui/application.03.inc.js": [
+      0,
+      25262,
+      25262
+    ],
+    "src/ui/application.06.inc.js": [
+      0,
+      26396,
+      26413
+    ],
+    "src/ui/listen.02.inc.js": [
+      0,
+      26746,
+      26746
+    ],
+    "src/ui/listen.04.inc.js": [
+      0,
+      26812,
+      26812
+    ],
+    "src/ui/listen.06.inc.js": [
+      0,
+      26943,
+      26943
+    ],
+    "src/ui/session.02.inc.js": [
+      0,
+      26987,
+      26987
+    ],
+    "src/ui/session.04.inc.js": [
+      0,
+      27011,
+      27011
+    ],
+    "src/ui/history.02.inc.js": [
+      0,
+      31049,
+      31049
+    ],
+    "src/ui/history.04.inc.js": [
+      0,
+      31115,
+      31115
+    ],
+    "src/catalog/search.01.inc.js": [
+      0,
+      31139,
+      31140
+    ],
+    "src/ocr/search.01.inc.js": [
+      1,
+      31151,
+      31152
+    ],
+    "src/ui/view.02.inc.js": [
+      0,
+      31638,
+      31646
+    ],
+    "src/core/model.02.inc.js": [
+      0,
+      32552,
+      32552
+    ],
+    "src/ui/enclosure.02.inc.js": [
+      0,
+      34993,
+      34994
+    ],
+    "src/ui/compare.01.inc.js": [
+      0,
+      34995,
+      34995
+    ],
+    "src/ui/compare.03.inc.js": [
+      0,
+      34997,
+      35004
+    ],
+    "src/ui/compare.05.inc.js": [
+      0,
+      35006,
+      35006
+    ],
+    "src/ui/compare.06.inc.js": [
+      0,
+      35007,
+      35007
+    ],
+    "src/ui/compare.08.inc.js": [
+      0,
+      35009,
+      35009
+    ],
+    "src/ui/compare.10.inc.js": [
+      0,
+      35020,
+      35056
+    ],
+    "src/ui/compare.12.inc.js": [
+      0,
+      35067,
+      35067
+    ],
+    "src/ui/compare.14.inc.js": [
+      0,
+      35070,
+      35070
+    ],
+    "src/ui/driver-input.02.inc.js": [
+      0,
+      35554,
+      35554
+    ],
+    "src/ui/driver-input.04.inc.js": [
+      0,
+      35642,
+      35642
+    ],
+    "src/ui/driver-input.06.inc.js": [
+      0,
+      36039,
+      36039
+    ],
+    "src/ui/plot.02.inc.js": [
+      0,
+      41748,
+      41748
+    ],
+    "src/geometry/drawings.02.inc.js": [
+      0,
+      42122,
+      42122
+    ],
+    "src/ui/desktop.05.inc.js": [
+      0,
+      43061,
+      43061
+    ],
+    "src/ui/desktop.09.inc.js": [
+      0,
+      43257,
+      43257
+    ],
+    "src/ui/wizard.04.inc.js": [
+      0,
+      43981,
+      43981
+    ],
+    "src/core/adapters.02.inc.js": [
+      0,
+      44115,
+      44135
+    ],
+    "src/ui/comparison.02.inc.js": [
+      0,
+      44751,
+      44751
+    ],
+    "src/ui/comparison.04.inc.js": [
+      0,
+      44771,
+      44778
+    ],
+    "src/ui/comparison.06.inc.js": [
+      0,
+      44964,
+      44964
+    ],
+    "src/ui/comparison.08.inc.js": [
+      0,
+      44967,
+      44967
+    ],
+    "src/catalog/extra.01.inc.js": [
+      0,
+      46157,
+      46157
+    ]
+  },
+  "engine": [
+    1,
+    45158,
+    45579
+  ]
+}

@@ -1,0 +1,5 @@
+ modal(scan?'Сканер параметров':'Карточка динамика',
+ '<section class="iris24" id="card24">'+(scan?
+ '<button type="button" class="drop24" id="drop24">'+cam24+'<b>Вставьте скриншот через Ctrl+V</b><span>Перетащите снимок сюда или выберите файл</span></button><input id="pic24" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>'+
+ '<p>Оставьте в кадре одну модель. Распознавание идёт в браузере. Языковые файлы и Tesseract.js встроены. Подключение к сети не требуется. Снимок на распознавание не отправляется.</p>'+
+ '<div class="scanStatus27"><div id="status24" role="status"></div><button hidden id="thumb27" class="outline" type="button" aria-controls="preview24" aria-expanded="false">Показать миниатюру</button></div><div id="preview24" hidden></div><details id="rawBox24"><summary>Распознанный текст · можно исправить или вставить свой</summary><textarea id="raw24" rows="5" aria-label="Текст параметров" maxlength="60000" placeholder="Fs 35 Гц&#10;Vas 60 л&#10;Qts 0,38"></textarea><button class="outline" type="button" id="read24">Заполнить из текста</button></details><p class="warn" id="parseHints24"></p>':

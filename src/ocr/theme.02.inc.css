@@ -1,0 +1,3 @@
+#iw20 #iwCam24{display:inline-flex;align-items:center;gap:6px}
+#iwCam24 svg{flex-shrink:0}
+#local20 button[data-do=scan24] svg{color:#0fae9d}
