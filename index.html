@@ -6764,7 +6764,10 @@ function simulate(p) {
   // exclude the baffle thickness already excluded from gross volume.
   if(geo.bend&&!geo.fitBend)throw new RangeError('Проверьте длину полки, высоту подъёма Г-порта и зазор над выходом.');
   const portLitres = geo.dispMm3/1e6;
-  const foamCalc20=p.foam20?foamGeometry20(p):null;
+  // Workers receive the same compact layer model as the interactive preview.
+  const lining=p.foam20&&p.shape29&&(globalThis.irisShape29?.active(p)?foamShape29.layout(p):
+    !globalThis.irisShape29&&p.liningAir29);
+  const foamCalc20=p.foam20?(lining||foamGeometry20(p)):null;
   const prLitres=pr?pr.n*pr.disp:0;
   const net = gross-disp-brace-prLitres-portLitres-(foamCalc20?.solid||0);
   const S = p.sd/1e4, Sp=vent?(geo.sumArea20||geo.a)/1e6:0;
@@ -10027,7 +10030,10 @@ function simulate(p) {
   // exclude the baffle thickness already excluded from gross volume.
   if(geo.bend&&!geo.fitBend)throw new RangeError('Проверьте длину полки, высоту подъёма Г-порта и зазор над выходом.');
   const portLitres = geo.dispMm3/1e6;
-  const foamCalc20=p.foam20?foamGeometry20(p):null;
+  // Workers receive the same compact layer model as the interactive preview.
+  const lining=p.foam20&&p.shape29&&(globalThis.irisShape29?.active(p)?foamShape29.layout(p):
+    !globalThis.irisShape29&&p.liningAir29);
+  const foamCalc20=p.foam20?(lining||foamGeometry20(p)):null;
   const prLitres=pr?pr.n*pr.disp:0;
   const net = gross-disp-brace-prLitres-portLitres-(foamCalc20?.solid||0);
   const S = p.sd/1e4, Sp=vent?(geo.sumArea20||geo.a)/1e6:0;
@@ -11906,10 +11912,241 @@ const RISSceneSolids=(()=>{
   }
   return {braces,motor,square,mounting,frame,assembly,hit,pairDims,boxHandles,boxValue,boxFrame,elbow,portDetail};
 })();
+// The shaped enclosure has its own air boundary. A vertical section is
+// indexed by [Z,Y], a plan by [X,Z]. Rounded models use the same inner mesh
+// as the volume / wave solver, including the flat mounting cut.
+const foamShape29=(()=>{
+ const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+ const walls=[['left','right'],['top','bottom'],['front','back']];
+ function region(n){
+  const k=[0,1,2].reduce((i,j)=>Math.abs(n[i])>Math.abs(n[j])?i:j);
+  return walls[k][+(n[k]>0)]
+ }
+ function shell(a,q){
+  if(a.liningShell)return a.liningShell;
+  const {t,w,h}=q,{m,sec,W,H,D}=a,faces=[];
+  const add=(pts,n,wall=region(n))=>faces.push({pts,n,wall});
+  if(sec){
+   const {plan,inner,front,rear,norm}=sec,M=plan?h:w;
+   const at=plan?((x,[u,v])=>[u,x,v]):((x,[u,v])=>[x,v,u]);
+   const lo=inner.map(v=>at(t,v)),hi=inner.map(v=>at(M-t,v));
+   add(lo,plan?[0,-1,0]:[-1,0,0]);add(hi,plan?[0,1,0]:[1,0,0]);
+   norm.forEach(([u,v],i)=>{
+    const j=(i+1)%inner.length,n=plan?[u,0,v]:[0,v,u];
+    const id=i===front?'front':i===rear||(!plan&&u>1e-8)?'back':region(n);
+    add([lo[i],hi[i],hi[j],lo[j]],n,id)
+   })
+  }else{
+   const [sx,sy,sz]=m.span;
+   const verts=m.v.map(([x,y,z])=>[t+W*x/sx,t+H*(1-y/sy),t+D*z/sz]);
+   let signed=0;
+   for(const [i,j,k] of m.f){
+    const u=verts[i],v=verts[j],w=verts[k],n=cross(sub(v,u),sub(w,u)),mag=Math.hypot(...n);
+    if(mag<1e-9)continue;
+    signed+=dot(u,n);
+    add([u,v,w],n.map(x=>x/mag))
+   }
+   for(const f of faces){
+    if(signed<0)f.n=f.n.map(x=>-x);
+    const [x,y,z]=f.n;
+    // On a cut shell the front is the actual flat board.
+    f.wall=region(m.pad&&z<0&&!f.pts.every(p=>Math.abs(p[2]-t)<1e-6)?[x,y,0]:f.n)
+   }
+  }
+  return a.liningShell=faces
+ }
+ // The clearance boxes are defined along the actual mounting axes. Transform
+ // their six half spaces, not their axis-aligned bounding boxes.
+ function obstacles(q){
+  const api=globalThis.irisShape29,driver=api.mount(q),pipe=api.mount(q,true);
+  const number=(q.ventDia>0?2:1)*(q.twin21&&q.isobaric==='single'?2:1);
+  return foamCuts20(q).map((b,j)=>{
+   const mount=j<number?driver:j===number&&q.vent?pipe:null;
+   const basis=mount?[mount.u,mount.v,mount.n]:[[1,0,0],[0,1,0],[0,0,1]];
+   const ctr=b.slice(0,3).map((x,i)=>(x+b[i+3])/2),p=mount?mount.point(...ctr):ctr;
+   return basis.flatMap((v,i)=>{
+    const r=(b[i+3]-b[i])/2,c=dot(v,p);
+    return [[v,c+r],[v.map(x=>-x),r-c]]
+   })
+  })
+ }
+ function split(pts,n,h){
+  const pos=[],neg=[];
+  let a=pts.at(-1),s=dot(n,a)-h;
+  for(const b of pts){
+   const t=dot(n,b)-h;
+   if(s*t<0){
+    const c=a.map((x,i)=>x+(b[i]-x)*s/(s-t));
+    pos.push(c);neg.push(c)
+   }
+   (t>0?pos:neg).push(b);a=b;s=t
+  }
+  return [pos,neg]
+ }
+ function outside(pts,planes){
+  if(planes.some(([n,h])=>pts.every(v=>dot(n,v)>h+1e-7)))return [pts];
+  const out=[];
+  for(const [n,h] of planes){
+   const [p,r]=split(pts,n,h+1e-7);
+   if(p.length>=3)out.push(p);
+   if(r.length<3)break;
+   pts=r
+  }
+  return out
+ }
+ const order=['back','front','top','bottom','left','right'];
+ function area(pts){
+  let sum=0;
+  for(let i=2;i<pts.length;i++)sum+=Math.hypot(...cross(sub(pts[i-1],pts[0]),sub(pts[i],pts[0])));
+  return sum/2e6
+ }
+ function prepare(q,a,cloud=false){
+  const layers=q.foam20||{},cuts=obstacles(q),level=cloud?+q.fill:0;
+  const key=JSON.stringify([cuts,layers,level,q.shape29.rear]),slot=cloud?'looseProfile':'liningProfile';
+  if(a[slot]?.key===key)return a[slot];
+  const base=shell(a,q),faces={},slabs=[],parts=[];
+  const span=[a.W,a.H,a.D];
+  for(let i=0;i<3;i++){
+   const [lo,hi]=walls[i];
+   if((layers[lo]?.mm||0)+(layers[hi]?.mm||0)>=span[i])throw Error('Оклейка перекрывает короб. Уменьшите толщину слоя.')
+  }
+  const minimum=[q.shape29.rear?'front':'back','left','top'];
+  const depth=Math.min(level===2?14:30,Math.min(...span)/4);
+  const placed=new Map();
+  if(cloud)for(const f of base)if(layers[f.wall])placed.set(f,layers[f.wall].mm);
+  let volume=0,solid=0,pores=0,total=0;
+  for(const wall of order){
+   const coating=layers[wall],mm=coating?.mm||(level===3||level===2&&minimum.includes(wall)?depth:0);
+   if(!mm&&level!==4)continue;
+   let A=0;
+   for(const f of base){
+    if(f.wall!==wall)continue;
+    const {n}=f;
+    let pts=f.pts;
+    if(a.sec&&mm){
+     // Both edges of the sheet must remain inside every other plane.
+     // Keep only full thickness pieces, in the same order as the straight box.
+     for(const g of base){
+      if(f===g)continue;
+      const prior=coating?(order.indexOf(g.wall)<order.indexOf(wall)?layers[g.wall]?.mm:0):placed.get(g);
+      const limit=dot(g.pts[0],g.n)-(prior||0)+Math.min(0,dot(n,g.n)*mm);
+      pts=split(pts,g.n,limit+1e-8)[1];
+      if(pts.length<3)break
+     }
+     if(pts.length<3)continue;
+     placed.set(f,mm)
+    }
+    let pieces=[pts];
+    for(const cut of cuts){
+     const through=mm?cut.map(([v,h])=>[v,h+Math.max(0,dot(v,n)*mm)]):cut;
+     pieces=pieces.flatMap(p=>outside(p,through))
+    }
+    for(const piece of pieces){
+     const add=pts=>parts.push({pts,n,wall,foam:!!coating});
+     add(piece);
+     if(a.sec&&mm){
+      const offset=piece.map(p=>p.map((x,i)=>x-mm*n[i]));
+      add(offset);
+      for(let i=0;i<piece.length;i++){
+       const j=(i+1)%piece.length;
+       add([piece[i],piece[j],offset[j],offset[i]])
+      }
+     }
+     if(!coating)continue;
+     let value=area(piece);
+     if(!a.sec){
+      // A triangle and the cavity centre define a pyramid. Integrate its
+      // taper over the layer; the equivalent area is volume / thickness.
+      const centre=span.map(x=>q.t+x/2),h=dot(n,sub(piece[0],centre));
+      if(h>0){
+       const r=Math.min(1,mm/h);
+       value*=Math.min(1,h/mm)*(1-r+r*r/3)
+      }
+     }
+     A+=value
+    }
+   }
+   if(!coating)continue;
+   const phi=coating.phi/100,V=A*mm;
+   faces[wall]=A;total+=A;volume+=V;solid+=V*(1-phi);pores+=V*phi;
+   if(A>0)slabs.push({a:A,l:mm*.001,phi,sigma:coating.sigma})
+  }
+  if(volume>=a.L)throw Error('Оклейка перекрывает внутреннюю полость.');
+  // Only compact acoustic quantities cross the worker boundary.
+  return a[slot]={key,parts,layout:{faces,slabs,solid,area:total,volume,pores}}
+ }
+ function layout(q){
+  const a=globalThis.irisShape29.calc(q);
+  if(!a)throw Error('Проверьте габариты полости.');
+  return prepare(q,a).layout
+ }
+ // One path per material and orientation. Merging neighbouring triangles
+ // before applying transparency avoids white lines on a round surface.
+ function paint(q,g,P,view,pat){
+  const a=globalThis.irisShape29.calc(q);if(!a)return;
+  const level=+q.fill,groups=new Map();
+  let pieces;
+  try{pieces=prepare(q,a,true).parts}catch{return}
+  for(const {pts,n,wall,foam} of pieces){
+   const near=dot(n,view)>0,side=wall==='left'||wall==='right'?2:wall==='back'||wall==='front'?1:0;
+   const key=6*near+3*foam+side;
+   if(!groups.has(key))groups.set(key,{near,side,foam,path:new Path2D()});
+   const {path}=groups.get(key),v=pts.map(p=>P(...p));
+   if(v.reduce((sum,[x,y],i)=>{const [w,h]=v[(i+1)%v.length];return sum+x*h-y*w},0)<0)v.reverse();
+   path.moveTo(...v[0]);
+   for(let j=1;j<v.length;j++)path.lineTo(...v[j]);
+   path.closePath()
+  }
+  g.save();
+  if(!a.sec){
+   // The preview scales the outer mesh independently on the three axes.
+   // Protect sharp tips and shallow flares even at extreme aspect ratios.
+   const mask=new Path2D(),v=globalThis.irisShape29.model(q).verts.map(p=>P(...p));
+   for(const [i,j,k] of a.m.f){
+    const [x,y]=v[i],[u,r]=v[j],[w,h]=v[k];
+    if((u-x)*(h-y)<=(w-x)*(r-y))continue;
+    mask.moveTo(x,y);mask.lineTo(u,r);mask.lineTo(w,h);mask.closePath()
+   }
+   g.clip(mask)
+  }
+  for(const [,group] of [...groups].sort(([x],[y])=>x-y)){
+   const {near,side,foam,path}=group;
+   g.globalAlpha=foam?(near?.50:.89):level===4?(near?.56:.66):level===3?(near?.3:.56):(near?.26:.48);
+   g.fillStyle=pat[+foam];g.fill(path);
+   g.globalAlpha*=[.06,.17,.34][side];g.fillStyle=foam?'#0f3f53':'#325975';g.fill(path)
+  }
+  g.restore()
+ }
+ return {paint,layout,shell}
+})();
+function foamTiles20(g){
+ if(!foamPaint20.tiles){
+  const make=foam=>{
+   const c=document.createElement('canvas');c.width=c.height=120;
+   const a=c.getContext('2d');let seed=1752;
+   function rnd(){return ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)/16777216}
+   a.fillStyle=foam?'#388e94':'#ccdeeb';a.fillRect(0,0,120,120);
+   if(foam)for(let i=0;i<980;i++){
+    a.fillStyle=i%2?'#0c4c58ad':'#87d8caba';a.beginPath();a.arc(120*rnd(),120*rnd(),.35+rnd()*1.27,0,Math.PI*2);a.fill()
+   }else for(let i=0;i<930;i++){
+    const x=rnd()*150-15,y=rnd()*150-15;
+    a.strokeStyle=i%3?'#ffffffba':'#769ab37d';a.beginPath();a.moveTo(x,y);
+    a.bezierCurveTo(x-15+rnd()*32,y-17+rnd()*36,x+rnd()*29-14,y+rnd()*31-17,x+rnd()*30-14,y+rnd()*29-16);
+    a.lineWidth=.25+rnd()*1.2;a.stroke()
+   }
+   return c
+  };
+  foamPaint20.tiles=[make(false),make(true)]
+ }
+ return foamPaint20.tiles.map(v=>g.createPattern(v,'repeat'));
+}
 // Orthographic cross-section. Clip against actual material pads and keep
 // the channel, basket, cooling path and structural members free of fibres.
 function foamPaint20(q,g,P,scale,sa,se,ca,ce,sep){
  if(q.fold||q.horn||(!q.foam20&&!(+q.fill>1)))return;
+ if(globalThis.irisShape29?.active(q))return foamShape29.paint(q,g,P,[sa*ce,-se,-ca*ce],foamTiles20(g));
  const {t,w,h,d}=q;
  let mat;
  try{mat=foamGeometry20(q)}catch{return}
@@ -11938,25 +12175,7 @@ function foamPaint20(q,g,P,scale,sa,se,ca,ce,sep){
   }
  }
  if(!paints.length)return;
- if(!foamPaint20.tiles){
-  const make=foam=>{
-   const c=document.createElement('canvas');c.width=c.height=120;
-   const a=c.getContext('2d');let seed=1752;
-   function rnd(){return ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)/16777216}
-   a.fillStyle=foam?'#388e94':'#ccdeeb';a.fillRect(0,0,120,120);
-   if(foam)for(let i=0;i<980;i++){
-    a.fillStyle=i%2?'#0c4c58ad':'#87d8caba';a.beginPath();a.arc(120*rnd(),120*rnd(),.35+rnd()*1.27,0,Math.PI*2);a.fill()
-   }else for(let i=0;i<930;i++){
-    const x=rnd()*150-15,y=rnd()*150-15;
-    a.strokeStyle=i%3?'#ffffffba':'#769ab37d';a.beginPath();a.moveTo(x,y);
-    a.bezierCurveTo(x-15+rnd()*32,y-17+rnd()*36,x+rnd()*29-14,y+rnd()*31-17,x+rnd()*30-14,y+rnd()*29-16);
-    a.lineWidth=.25+rnd()*1.2;a.stroke()
-   }
-   return c
-  };
-  foamPaint20.tiles=[make(false),make(true)]
- }
- const pat=foamPaint20.tiles.map(v=>g.createPattern(v,'repeat'));
+ const pat=foamTiles20(g);
  g.save();g.lineWidth=.65;g.lineJoin='round';
  for(const {box,n,shift,foam} of paints.sort((a,b)=>a.z-b.z)){
   for(let k=0;k<3;k++){
@@ -28333,6 +28552,10 @@ function solidTools18(){
   const out={};
   check(s&&Object.hasOwn(catalog,s.kind)&&typeof s.kind==='string'&&typeof s.vent==='boolean','Проверьте тип корпуса.');
   out.kind=s.kind;out.vent=s.vent;
+  if(s.segments!=null&&(padKinds.has(s.kind)||['semi','barrel'].includes(s.kind))){
+   check([8,12,16,20,24].includes(s.segments),'Выберите число секторов от 8 до 24 с шагом 4.');
+   out.segments=s.segments
+  }
   if(s.pad!=null){
    check(padKinds.has(s.kind)&&Number.isFinite(s.pad)&&s.pad>=1&&s.pad<=49,'Срез площадки должен составлять 1…49 % глубины полости.');
    out.pad=s.pad
@@ -29133,7 +29356,7 @@ const shape29=(()=>{
    const a=calc(q),m=model(q);if(!a||!m)return;
    const eye=[sa*ce,-se,-ca*ce],exposed=cut||wire||sep;
    if(a.m.pad||!m.faces.length||['barrel','semi'].includes(a.kind)){
-     if(exposed)hardware('inside');
+     if(exposed){foam();hardware('inside')}
      const projected=m.verts.map(v=>[...P(...v),dot(v,eye)*scale]);
      g.save();g.globalAlpha=wire?.28:cut?.33:1;
      raster(g,projected,sep&&a.m.pad?a.m.f.slice(0,a.m.pad.capStart):a.m.f,true,!['ply','mdf'].includes(view.material));g.restore();
@@ -29235,12 +29458,360 @@ const shape29=(()=>{
    const a=calc(q),reason=fit({...q});
    if(reason)add(reason+' Показана оболочка. До проверки монтажа АЧХ и вычеты объёма ориентировочные.');
    if(q.vent&&!a?.m.pad)add('Поправка настройки порта на близость стенки оценена по габаритам. Для скоса проверьте настройку по замеру.','warn');
-   if(!a?.exact)add(a?.m.pad?'Наружный контур приближённый. Шаблон вставки доступен в редакторе формы. Раскрой оболочки вручную.'+(q.vent?' Поправка на стенку оценена по габаритам, проверьте настройку по замеру.':''):'Наружный контур показан по габаритам. Для раскроя нужен чертёж в САПР.','warn');
+   if(!a?.exact)add(curved(q)?'Раскрой на плоские детали доступен в «Финиш → Чертёж» после проверки монтажа. АЧХ рассчитана для гладкой формы.'+(q.vent?' Поправка на стенку оценена по габаритам, проверьте настройку по замеру.':''):'Наружный контур показан по габаритам. Для раскроя нужен чертёж в САПР.','warn');
    else if(!reason&&q.vent&&!portFits({...q,pl:q.pl+(q.slot?q.sh:q.pd)}))add('Зазор между выходом порта и стенкой мал. Уточните настройку по замеру.','warn')
  }
+ // IR-123..126. The finished shell is a separate, circumscribed polyhedron.
+ // Coordinates in mm inside the smooth box, Y down, Z towards the rear.
+ const curved=q=>active(q)&&(T.padKinds.has(q.shape29.kind)||['semi','barrel'].includes(q.shape29.kind));
+ const segmentCases=[8,12,16,20,24];
+ function segmentPlanes(q,a,N){
+   const {W,H,D,kind:k}=a,s=q.shape29,p=(s.pad||0)/100,rawD=D/(1-p),planes=[],pi=Math.PI;
+   function add(normal,h,name,band=0){
+     const n=unit(normal),u=Math.hypot(n[0],n[2])<1e-12?[1,0,0]:unit([-n[2],0,n[0]]);
+     planes.push({n,h:h/Math.hypot(...normal),u,v:T.cross(u,n),name,band})
+   }
+   if(s.pad||k==='semi'||k==='barrel')add([0,0,-1],0,'Фасад');
+   if(k==='barrel'){
+     add([0,0,1],D,'Тыл');
+     for(let i=0;i<N;i++){
+       const t=2*pi*i/N,c=Math.cos(t),d=Math.sin(t);
+       add([2*c/W,2*d/H,0],1+c+d,'Пояс 1 · '+(i+1),1)
+     }
+     return planes
+   }
+   add([0,1,0],H,'Дно');
+   if(k==='angled'){
+     const slope=1-s.a/100;
+     add([0,-1,slope*H/(rawD*(1-slope*p))],0,'Крышка')
+   }else if(k!=='cone')add([0,-1,0],0,'Крышка');
+   const lines=[];
+   if(['tube','oval','angled','semi'].includes(k))lines.push([0,1]);
+   else if(k==='cone'||k==='frustum')lines.push([k==='cone'?-1:s.a/100-1,1]);
+   else {
+     // Tangent to the meridian at each latitude. For a strongly asymmetric
+     // drop the profile may have an inflection. Support the whole meridian,
+     // including either endpoint, to keep a convex, buildable envelope.
+     const r=y=>T.padRadius(s,y),quarter=N/4,b=s.w/(2*s.h);
+     function support(y){
+       const eps=Math.min(1e-6,y/4,(1-y)/4);
+       const m=y===0?0:(r(y+eps)-r(y-eps))/(2*eps);
+       let h=r(y)-m*y;
+       if(k==='drop'){
+         const f=x=>r(x)-m*x;
+         h=Math.max(h,f(0),f(1));
+         for(let j=1;j<128;j++){
+           let l=(j-1)/128,u=(j+1)/128;
+           if(f(j/128)<Math.max(f(l),f(u)))continue;
+           for(let t=0;t<45;t++){
+             const x=(2*l+u)/3,z=(l+2*u)/3;
+             if(f(x)<f(z))l=x;else u=z
+           }
+           h=Math.max(h,f((l+u)/2))
+         }
+       }
+       if(!lines.some(([l])=>Math.abs(l-m)<1e-7))lines.push([m,h])
+     }
+     if(k==='capsule'||k==='vaulted'){
+       if(k==='capsule')for(let j=1;j<quarter;j++)support(b*(1-Math.cos(2*pi*j/N)));
+       lines.push([0,1]);
+       for(let j=1;j<quarter;j++)support(1-b*(1-Math.sin(2*pi*j/N)))
+     }else if(k==='dome'){
+       for(let j=0;j<quarter;j++)support(Math.sin(2*pi*j/N))
+     }else for(let j=1;j<N/2;j++)support((1-Math.cos(2*pi*j/N))/2)
+   }
+   lines.forEach(([m,b],j)=>{
+     for(let i=0;i<(k==='semi'?N/2+1:N);i++){
+       const theta=2*pi*i/N,c=Math.cos(theta),z=Math.sin(theta);
+       add([2*c/W,m/H,(k==='semi'?1:2)*z/rawD],b+m+c+(k==='semi'?0:z*(1-2*p)),'Пояс '+(j+1)+' · '+(i+1),j+1)
+     }
+   });
+   return planes
+ }
+ // Solve each face by half-plane clipping in its own orthonormal chart.
+ // A thickness offset is made along every normal, including the flat insert.
+ // The difference between the two normalized support functions gives the
+ // common bisector of the joint, including corners shared by 4+ faces.
+ function segmentPolygon(face,all,t){
+   const {n,u,v,h}=face,R=1e5;
+   let pts=[[-R,-R],[R,-R],[R,R],[-R,R]];
+   for(const g of all){
+     if(g===face)continue;
+     const x=dot(g.n,u),y=dot(g.n,v),d=g.h+t-dot(g.n,n)*(h+t);
+     const clip=[];
+     let a=pts.at(-1),da=x*a[0]+y*a[1]-d;
+     for(const b of pts){
+       const db=x*b[0]+y*b[1]-d;
+       if((da>1e-8)!==(db>1e-8)){
+         const f=Math.max(0,Math.min(1,da/(da-db)));
+         clip.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])])
+       }
+       if(db<=1e-8)clip.push(b);
+       a=b;da=db
+     }
+     if(clip.length<3)return [];
+     pts=clip
+   }
+   pts=pts.filter((p,i)=>Math.hypot(...minus(p,pts[(i+1)%pts.length]))>1e-6);
+   // Stable edge numbering, from the leftmost of the top vertices.
+   const i=pts.reduce((a,b,i)=>b[1]<pts[a][1]-1e-6||Math.abs(b[1]-pts[a][1])<1e-6&&b[0]<pts[a][0]?i:a,0);
+   return pts.slice(i).concat(pts.slice(0,i))
+ }
+ function segmentArea(pts){
+   return .5*pts.reduce((s,[x,y],i)=>{
+     const [a,b]=pts[(i+1)%pts.length];return s+x*b-y*a
+   },0)
+ }
+ function segmentPlan(q){
+   const a=calc(q),s=q.shape29,N=s.segments||12,{t}=q;
+   if(!a||!curved(q)||!(t>0)||!segmentCases.includes(N))throw Error('Проверьте габариты, толщину и число секторов.');
+   const holes=s.pad||a.kind==='semi'||a.kind==='barrel'?padHoles(q):[];
+   const key=JSON.stringify([N,t,holes]);
+   if(a.segmentCache?.key===key)return a.segmentCache;
+   const planes=segmentPlanes(q,a,N);
+   const parts=planes.filter(f=>{
+     f.inner=segmentPolygon(f,planes,0);
+     return segmentArea(f.inner)>1e-6
+   });
+   parts.forEach((f,i)=>f.id=i+1);
+   const low=[Infinity,Infinity,Infinity],high=low.map(()=>-Infinity),residual=[0,0,0];
+   let volume=0,area=0,maxAngle=0,minEdge=Infinity,change=false;
+   for(const f of parts){
+     const {n,u,v,h,inner}=f,A=segmentArea(inner);
+     area+=A;volume+=A*h/3e6;
+     for(let j=0;j<3;j++)residual[j]+=n[j]*A;
+     const outer=segmentPolygon(f,parts,t);
+     if(outer.length<3||segmentArea(outer)<A-1e-4)throw Error('Не удалось построить наружную грань. Измените число секторов.');
+     const x=Math.min(...outer.map(p=>p[0])),y=Math.min(...outer.map(p=>p[1]));
+     f.w=Math.max(...outer.map(p=>p[0]))-x;f.hgt=Math.max(...outer.map(p=>p[1]))-y;
+     f.holes=f.name==='Фасад'?holes.map(g=>({x:g.x-t-x,y:g.y-t-y,d:g.d,rim:g.rim})):[];
+     const world=([X,Y],off)=>n.map((c,i)=>c*(h+off)+u[i]*X+v[i]*Y);
+     f.xyz=outer.map(pt=>world(pt,t));
+     f.origin=world([x,y],t);
+     for(const p of f.xyz)p.forEach((z,i)=>{low[i]=Math.min(low[i],z);high[i]=Math.max(high[i],z)});
+     function contour(pts,off){
+       return pts.map((p,i)=>{
+         const b=pts[(i+1)%pts.length],mid=world([(p[0]+b[0])/2,(p[1]+b[1])/2],off);
+         let other,gap=Infinity;
+         for(const g of parts)if(g!==f){
+           const dist=Math.abs(dot(g.n,mid)-g.h-off);
+           if(dist<gap){gap=dist;other=g}
+         }
+         if(!(gap<1e-5))throw Error('Есть незамкнутый стык. Измените число секторов.');
+         const angle=90/Math.PI*Math.acos(Math.max(-1,Math.min(1,dot(n,other.n))));
+         const length=Math.hypot(...minus(p,b));
+         minEdge=Math.min(minEdge,length);maxAngle=Math.max(maxAngle,angle);
+         return {x:p[0]-x,y:p[1]-y,length,angle,to:other.id}
+       })
+     }
+     f.outer=contour(outer,t);f.inner=contour(inner,0);
+     f.trim=f.inner.filter(e=>!f.outer.some(g=>g.to===e.to));
+     change=change||f.trim.length>0||f.outer.length!==f.inner.length
+   }
+   if(!(volume>0&&Math.hypot(...residual)<1e-7*area&&parts.length>=4))throw Error('Оболочка не замкнулась. Измените разбиение.');
+   for(const f of parts)for(const side of ['inner','outer'])for(const e of f[side]){
+     const mate=parts[e.to-1][side].find(g=>g.to===f.id);
+     if(!mate||Math.abs(mate.length-e.length)>1e-4)throw Error('Не совпали парные кромки. Измените число секторов или срез.')
+   }
+   return a.segmentCache={key,N,parts,volume,smooth:a.L,span:minus(high,low),t,maxAngle,minEdge,change,kind:a.kind}
+ }
+ function segmentError(q){
+   const why=fit({...q});
+   if(why)return why;
+   if(q.stiffeners?.length||q.fins18?.length)return 'Для рёбер и пластин нужна отдельная разметка стыков.';
+   if(q.vent&&q.slot)return 'Для сегментированного раскроя выберите круглую трубу на фасаде.';
+   if(!(q.cut>0&&q.cut<=q.diam))return 'Укажите диаметр выреза динамика.';
+   try{
+     const plan=segmentPlan(q),front=plan.parts[0];
+     if(!front.holes.length)return 'Для разметки отверстий выберите монтажную площадку.';
+     for(const hole of front.holes){
+       if(![hole.x,hole.y,hole.d].every(Number.isFinite))return 'Проверьте координаты отверстий.';
+       for(let i=0;i<front.inner.length;i++){
+         const a=front.inner[i],b=front.inner[(i+1)%front.inner.length];
+         if(((hole.x-a.x)*(a.y-b.y)+(hole.y-a.y)*(b.x-a.x))/a.length<hole.d/2-.0001)return 'Отверстие заходит на стык фасада. Увеличьте площадку.'
+       }
+     }
+   }catch(e){return e.message}
+   return ''
+ }
+ const segNum=x=>+x.toFixed(5),segDim=x=>fmt(x,2),segPt=({x,y})=>segNum(x)+','+segNum(y);
+ function segInfo(z){
+   return 'Деталей '+z.parts.length+' · толщина '+segDim(z.t)+' мм · габариты сборки '+z.span.map(segDim).join(' × ')+' мм. '+
+     'Объём до вычетов — гладкая форма '+segDim(z.smooth)+' л, по сегментам '+segDim(z.volume)+' л ('+
+     (z.volume>=z.smooth?'+':'')+segDim(100*(z.volume/z.smooth-1))+' %).'
+ }
+ function segWarnings(z){
+   return [
+     'Плоские панели касаются гладкой полости снаружи. АЧХ остаётся для исходного объёма. Для гранёного фасада используйте шаблон из чертежа.',
+     z.kind==='drop'?'Капля огибается выпуклой оболочкой. При сильной асимметрии проверьте форму вершины.':'',
+     z.maxAngle>45.00001?'Запил до '+segDim(z.maxAngle)+'°. Проверьте диапазон пилы и способ крепления детали.':'',
+     z.minEdge<5?'Есть кромки короче 5 мм. Проверьте возможность обработки углов или измените разбиение.':'',
+     z.change?'Есть переходы между кромками по толщине. Проверьте угловые подрезки по обоим контурам.':''
+   ].filter(Boolean).join(' ')
+ }
+ const segGuide='Размеры в мм. Вид снаружи. Начало X, Y в левом верхнем углу заготовки, X вправо, Y вниз. Нумерация кромок идёт по часовой стрелке от верхней точки. Если их две, начните с левой. Цифра у ребра обозначает его номер. Угол запила от прямого реза, 0° — без наклона. Наклон внутрь, наружная поверхность шире. Перед сборкой проверьте парный стык на обрезках.';
+ function segBlanks(z,q,only){
+   if(only)return z.parts.map(f=>[f.name,1,f.w,f.hgt]);
+   const rows=z.parts.map(f=>[f.id,f.name,[f.w,f.hgt].map(segDim).join(' × '),
+    f.outer.map(e=>segDim(e.angle)+'°').join(' / '),f.outer.map(e=>e.to).join(' / ')]);
+   const extra=z.parts.flatMap(f=>f.trim.map(e=>[f.id,e.to,segDim(e.length),segDim(e.angle)+'°']));
+   const holes=z.parts[0].holes.map((g,i)=>[q.vent&&i===z.parts[0].holes.length-1?'Порт':'Динамик '+(i+1),segDim(g.d),segDim(g.x),segDim(g.y)]);
+   return '<h3>Фасад · № 1</h3>'+table(['Отверстие','Ø выреза','X центра','Y центра'],holes)+
+     (q.vent?'<p>Труба Ø внутри '+segDim(q.pd)+' мм, длина с фасадом '+segDim(q.pl)+' мм. Сверьте вырез с наружным диаметром.</p>':'')+
+     (q.mount==='flush'?'<p>Выборка под фланец Ø '+segDim(q.diam)+' мм, глубина '+segDim(q.flange)+' мм.</p>':'')+
+     '<h3>Кромки · '+z.N+' секторов до среза</h3><p>'+segInfo(z)+'</p><p>'+segGuide+'</p><p>'+segWarnings(z)+'</p>'+
+     table(['№','Деталь','Заготовка','Углы по внешнему контуру','Соседние №'],rows)+
+     (extra.length?'<h3>Дополнительные подрезки с внутренней стороны</h3>'+table(['Деталь','Сосед','Кромка, мм','Запил'],extra):'')+
+     '<p>Точные координаты и длины всех кромок доступны в CSV. Для разметки выгрузите SVG 1:1 нужной детали. Печатный лист A4 служит для сверки.</p>'
+ }
+ function segOutline(f,k,labels){
+   let body='<polygon points="'+f.outer.map(segPt).join(' ')+'" fill="'+(labels?'#e7f6f3':'none')+'" stroke="#105560" stroke-width="'+(labels?1.8/k:.22)+'"/>'+
+     '<polygon points="'+f.inner.map(segPt).join(' ')+'" fill="none" stroke="#71878c" stroke-dasharray="'+(labels?5/k+' '+3/k:'4 2')+'" stroke-width="'+(labels?1.2/k:.18)+'"/>';
+   for(const g of f.holes){
+     const x=segNum(g.x),y=segNum(g.y);
+     body+='<circle cx="'+x+'" cy="'+y+'" r="'+segNum(g.d/2)+'" fill="white" stroke="#17334b" stroke-width="'+(labels?1.6/k:.22)+'"/>'+
+       '<path d="M'+(x-3)+' '+y+'h6M'+x+' '+(y-3)+'v6" stroke="#17334b" stroke-width="'+(labels?1.2/k:.2)+'"/>';
+     if(labels&&g.d*k>68)body+='<text x="'+x+'" y="'+(y-9/k)+'" text-anchor="middle" fill="#18455a" font-size="'+13/k+'">Ø '+segDim(g.d)+'</text>'
+   }
+   if(labels){
+     const placed=[];
+     f.outer.forEach(({x,y,length},i)=>{
+       const b=f.outer[(i+1)%f.outer.length],dx=(b.y-y)/length,dy=(x-b.x)/length;
+       let X,Y;
+       for(const gap of [14,34,53]){
+         X=(x+b.x)/2+dx*gap/k;Y=(y+b.y)/2+dy*gap/k;
+         if(placed.every(p=>Math.hypot(X-p[0],Y-p[1])*k>19))break
+       }
+       placed.push([X,Y]);
+       body+='<path stroke="#74a6a4" stroke-width="'+.85/k+'" d="M'+(x+b.x)/2+' '+(y+b.y)/2+' L'+X+' '+Y+'"/>'+
+         '<circle cx="'+X+'" cy="'+Y+'" r="'+9.6/k+'" fill="#126c71"/><text x="'+X+'" y="'+(Y+4/k)+'" text-anchor="middle" font-weight="600" font-size="'+12/k+'" fill="white">'+(i+1)+'</text>'
+     })
+   }
+   return body
+ }
+ function segTemplate(f){
+   const w=Math.max(120,segNum(f.w+20)),h=segNum(f.hgt+37);
+   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="0 0 '+w+' '+h+'">'+
+     '<title>IRIS · № '+f.id+' · '+f.name+' · наружная сторона</title><g transform="translate(10 10)">'+segOutline(f,1,false)+'</g>'+
+     '<g font-size="3.3" font-family="sans-serif" fill="#163245"><text x="10" y="'+(h-17)+'">№ '+f.id+' · '+f.name+' · '+segNum(f.w)+' × '+segNum(f.hgt)+' мм</text>'+
+     '<text x="10" y="'+(h-11)+'">Снаружи · пунктир внутри · сверить 100 мм</text>'+
+     '<path stroke="#163245" stroke-width="0.2" d="M10 '+(h-8)+'v4m0 -2h100m0 -2v4"/></g></svg>'
+ }
+ function segCSV(z){
+   const lines=['№;Деталь;Сторона;Кромка;X1;Y1;X2;Y2;Длина;Угол;Сосед;Толщина;Ширина;Высота;Отверстия'];
+   for(const f of z.parts)for(const side of ['outer','inner'])f[side].forEach((a,i)=>{
+     const b=f[side][(i+1)%f[side].length];
+     const holes=f.holes.map(g=>'X '+segNum(g.x)+' Y '+segNum(g.y)+' D '+segNum(g.d)).join(' / ');
+     lines.push([f.id,f.name,side==='outer'?'наружная':'внутренняя',i+1,...[a.x,a.y,b.x,b.y,a.length,a.angle,a.to,z.t,f.w,f.hgt].map(segNum),holes].join(';'))
+   });
+   return '\ufeff'+lines.join('\r\n')+'\r\n'
+ }
+ function segSvg(w,h,body){
+   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="min-width:0!important;max-width:100%;height:auto" role="img" aria-label="Сегменты корпуса" font-family="Arial,sans-serif">'+body+'</svg>'
+ }
+ function segDrawing(f,w,h){
+   const k=Math.min((w-130)/f.w,(h-126)/f.hgt);
+   return '<g transform="translate('+((w-f.w*k)/2)+' '+((h-f.hgt*k)/2)+') scale('+k+')">'+segOutline(f,k,true)+'</g>'
+ }
+ function segProjection(z,rear,chosen,w,h){
+   const sa=rear?-.59:.59,ca=(rear?-1:1)*Math.sqrt(1-sa*sa),se=rear?-.37:.37,ce=Math.sqrt(1-se*se);
+   const eye=[sa*ce,-se,-ca*ce],axisX=[ca,0,sa],axisY=[sa*se,ce,-ca*se];
+   const project=v=>[dot(v,axisX),dot(v,axisY)];
+   const visible=z.parts.filter(f=>dot(f.n,eye)>1e-5);
+   const all=visible.flatMap(f=>f.xyz.map(project));
+   const [[x0,x1],[y0,y1]]=[0,1].map(i=>[Math.min(...all.map(v=>v[i])),Math.max(...all.map(v=>v[i]))]);
+   const k=Math.min((w-24)/(x1-x0),(h-26)/(y1-y0));
+   const P=v=>{const [x,y]=project(v);return [w/2+k*(x-(x0+x1)/2),h/2+k*(y-(y0+y1)/2)]};
+   let body='';
+   for(const f of visible){
+     const [x,y]=P(centre(f.xyz)),pts=f.xyz.map(P),shade=dot(f.n,eye);
+     const color=f.id===chosen?'#f8aa58':f.name==='Фасад'?'#9ddcd4':'hsl(187,30%,'+(51+shade*29)+'%)';
+     body+=(chosen?'<g data-face29="'+f.id+'" style="cursor:pointer"><title>№ '+f.id+' · '+f.name+'</title>':'')+'<polygon points="'+pts.map(v=>v.map(segNum).join(',')).join(' ')+'" fill="'+color+'" stroke="#275666" stroke-width=".85"/>';
+     for(const g of f.holes){
+       const circle=Array.from({length:64},(_,i)=>{
+         const phi=i*Math.PI/32;
+         return P(plus(plus(f.origin,f.u,g.x+g.d*Math.cos(phi)/2),f.v,g.y+g.d*Math.sin(phi)/2)).map(segNum).join(',')
+       });
+       body+='<polygon points="'+circle.join(' ')+'" fill="#f7fcfc" stroke="#31747a"/>'
+     }
+     const labelW=(String(f.id).length*3.5+1),room=pts.every(([a,b],i)=>{
+       const [c,d]=pts[(i+1)%pts.length],dx=c-a,dy=d-b;
+       return Math.abs(dx*(y-b)-dy*(x-a))>labelW*Math.abs(dy)+6*Math.abs(dx)
+     });
+     if(room&&shade>.18)body+='<text text-anchor="middle" fill="#103948" font-size="12" font-weight="bold" x="'+x+'" y="'+(y+4)+'">'+f.id+'</text>';
+     if(chosen)body+='</g>'
+   }
+   return body
+ }
+ function segAxon(z){
+   return segSvg(960,404,'<rect width="960" height="404" fill="#f7fbfc"/>'+[false,true].map((rear,i)=>
+     '<g transform="translate('+(480*i)+' 0)"><text x="14" y="24" font-size="16" fill="#124b58">'+(rear?'Сзади и снизу':'Фасад и крышка')+'</text><g transform="translate(0 26)">'+segProjection(z,rear,0,480,370)+'</g></g>').join(''))
+ }
+ function segSheet(z){
+   const front=z.parts[0],sample=z.parts.find(f=>f.band);
+   return segSvg(960,416,[front,sample].map((f,i)=>'<g transform="translate('+(480*i)+' 0)">'+
+     '<rect x="1" y="1" width="478" height="411" fill="white" stroke="#d6e5ea"/>'+
+     '<text x="15" y="26" font-size="17" fill="#104654">№ '+f.id+' · '+f.name+' · '+segDim(f.w)+' × '+segDim(f.hgt)+' мм</text>'+
+     '<g transform="translate(0 30)">'+segDrawing(f,480,372)+'</g></g>').join(''))
+ }
+ function segMark(f,a,w,fill){
+   const point=({x,y})=>a.x===a.w?[a.left+x,a.top+y]:[a.left+a.w-y,a.top+x];
+   const pts=f.outer.map(point),size=Math.min(w/52,Math.min(a.w,a.h)*.23);
+   const mid=[0,1].map(k=>pts.reduce((s,v)=>s+v[k],0)/pts.length);
+   return '<g><title>№ '+f.id+' · '+f.name+'</title><rect x="'+a.left+'" y="'+a.top+'" width="'+a.w+'" height="'+a.h+'" stroke="#a2aeb4" stroke-width="0.6" fill="#c6d1d6"/>'+
+    '<polygon points="'+pts.map(v=>v.map(segNum).join(',')).join(' ')+'" stroke="#fff" stroke-width=".8" fill="'+fill+'"/>'+
+    f.holes.map(g=>{const [x,y]=point(g);return '<circle cx="'+x+'" cy="'+y+'" r="'+g.d/2+'" fill="#fff" fill-opacity=".72"/>'}).join('')+
+    '<text fill="white" stroke="#153941" stroke-width="'+size*.15+'" paint-order="stroke" text-anchor="middle" dominant-baseline="middle" x="'+mid[0]+'" y="'+mid[1]+'" font-size="'+size+'">'+f.id+'</text></g>'
+ }
+ function segmentUI(bp,q){
+   if(!curved(q))return;
+   const why=cuttingError(q),N=q.shape29.segments||12;
+   const row='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+   const styles='display:block;width:min(100%,210mm);margin:12px auto 16px;line-height:1.55;border:1px solid var(--border20);border-radius:10px;padding:14px;font-size:13px';
+   bp.insertAdjacentHTML('afterbegin','<section id="seg29" style="'+styles+'">'+
+    '<div style="'+row+';justify-content:space-between"><strong style="font-size:17px">Раскрой по сегментам</strong>'+
+    '<label style="'+row+'">Секторов по окружности <select id="segCount29" style="width:auto">'+segmentCases.map(n=>'<option value="'+n+'" '+(n===N?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+    (why?'<p class="cuts20warn">'+esc(why)+'</p>':'<p id="segInfo29" role="status" style="margin:8px 0"></p>'+
+      '<div style="'+row+'"><button id="segPrev29" class="outline" aria-label="Предыдущая деталь">Назад</button><select id="segPart29" aria-label="Деталь" style="max-width:48%;width:auto"></select>'+
+      '<button id="segNext29" class="outline" aria-label="Следующая деталь">Далее</button><button id="segSvg29" class="outline" style="margin-left:auto">Деталь SVG · 1:1</button><button id="segCsv29" class="outline">Все кромки CSV</button></div>'+
+      '<div id="segDetail29"></div><details><summary style="cursor:pointer">Как читать чертёж</summary>Нажмите на грань модели или выберите её по номеру. '+segGuide+' Сплошная линия — наружная сторона, пунктир — внутренняя. На шаблоне проверьте контрольные 100 мм.</details>'+
+      '<p id="segWarn29" style="margin:7px 0 0;font-size:12px"></p>')+'</section>');
+   $('segCount29').onchange=e=>{
+     const n=Number(e.target.value);
+     if(!segmentCases.includes(n)||n===N)return;
+     remember();p={...p,shape29:{...p.shape29,segments:n}};d21LastKey=null;render();
+     if($('blueprint')&&sheet==='drawing')d21Render()
+   };
+   if(why)return;
+   const z=segmentPlan(q),select=$('segPart29');
+   $('segInfo29').textContent=segInfo(z);$('segWarn29').textContent=segWarnings(z);
+   select.innerHTML=z.parts.map(f=>'<option value="'+f.id+'">№ '+f.id+' · '+f.name+'</option>').join('');
+   const selected=()=>z.parts[select.selectedIndex];
+   const detail=()=>{
+     const f=selected();
+     const listing=(edges,side)=>table([side,'Длина, мм','Запил','Сосед','X, мм','Y, мм'],edges.map((e,i)=>[i+1,segDim(e.length),segDim(e.angle)+'°','№ '+e.to,segDim(e.x),segDim(e.y)]));
+     const rear=dot(f.n,[.59*Math.sqrt(1-.37**2),-.37,-Math.sqrt((1-.59**2)*(1-.37**2))])<0;
+     $('segDetail29').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:7px;margin:9px 0;text-align:center">'+
+       '<div style="background:#f7fbfc;border-radius:6px;color:#114459">№ '+f.id+' · '+(rear?'вид сзади':'вид спереди')+segSvg(392,291,segProjection(z,rear,f.id,392,291))+'</div>'+
+       '<div style="background:white;border-radius:6px;color:#114459">Заготовка '+segDim(f.w)+' × '+segDim(f.hgt)+' мм'+segSvg(392,291,segDrawing(f,392,291))+'</div></div>'+
+       '<div style="overflow:auto;max-height:270px">'+listing(f.outer,'Кромка')+'<details><summary style="cursor:pointer">Внутренний контур'+(f.trim.length?' · есть дополнительные подрезки':'')+'</summary>'+listing(f.inner,'Кромка')+'</details></div>'+
+       (f.holes.length?'<p>Вырезы от левого верхнего угла заготовки, мм · '+f.holes.map(g=>'Ø '+segDim(g.d)+' (X '+segDim(g.x)+', Y '+segDim(g.y)+')').join(' · ')+'</p>':'')
+   };
+   $('segDetail29').onclick=e=>{
+     const node=e.target.closest('[data-face29]');
+     if(node){select.value=node.dataset.face29;detail()}
+   };
+   select.onchange=detail;
+   const move=step=>{select.selectedIndex=(select.selectedIndex+step+z.parts.length)%z.parts.length;detail()};
+   $('segPrev29').onclick=()=>move(-1);$('segNext29').onclick=()=>move(1);
+   $('segSvg29').onclick=()=>download('IRIS-деталь-'+selected().id+'.svg',segTemplate(selected()),'image/svg+xml');
+   $('segCsv29').onclick=()=>download('IRIS-кромки.csv',segCSV(z),'text/csv;charset=utf-8');
+   detail()
+ }
+
  function cuttingError(q){
+   if(curved(q))return segmentError(q);
    const a=calc(q);
-   if(a?.m.pad)return 'Откройте «Выбор формы и импорт STL» для шаблона монтажной площадки. Раскрой изогнутой оболочки не рассчитывается.';
    if(!a?.exact)return 'Для этой поверхности раскрой нужно подготовить в САПР. Прямоугольные детали исключены.';
    const f=fit({...q});if(f)return f;
    if(q.vent&&(q.slot||multi20(q)||Dock26.active(q)))return 'Для раскроя скоса с таким каналом нужна отдельная разметка. Доступны ЗЯ и прямая труба на фасаде.';
@@ -29280,6 +29851,7 @@ const shape29=(()=>{
  function panels(q,only){
    const why=cuttingError(q);
    if(why)return only?[]:'<p>'+esc(why)+'</p>';
+   if(curved(q))return segBlanks(segmentPlan(q),q,only);
    const b=calc(q).sec,{plan,width,blank,caps,faces,front}=cutGeometry29(q,b);
    const f=n=>fmt(n,2),rows=b.strips.map(r=>[r.name,1,width,r.L]);
    rows.push([caps,2,...blank]);
@@ -29299,6 +29871,7 @@ const shape29=(()=>{
      (q.mount==='flush'?'<p>Выборка под фланец Ø '+f(q.diam)+' мм, глубина '+f(q.flange)+' мм.</p>':'')
  }
  function sheet(q){
+   if(curved(q)&&!cuttingError(q))return segSheet(segmentPlan(q));
    const a=calc(q),b=a?.sec,why=cuttingError(q),f=n=>fmt(n,2);
    const label=(x,y,s,size=15)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="#214557">'+esc(String(s))+'</text>';
    let body='<rect x="1" y="1" width="958" height="552" fill="#fbfdff" stroke="#a9bccb"/>';
@@ -29332,6 +29905,7 @@ const shape29=(()=>{
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="554" viewBox="0 0 960 554">'+body+'</svg>'
  }
  function cutMark(q,a,w,fill){
+   if(curved(q))return segMark(segmentPlan(q).parts[a.idx-1],a,w,fill);
    const b=calc(q)?.sec;
    if(!b||a.name!==(b.plan?'Крышка и дно по контуру':'Боковины по контуру')||cuttingError(q))return '';
    const points=b.outer.map(([x,y])=>a.x===a.w?[a.left+x,a.top+y]:[a.left+a.w-y,a.top+x]);
@@ -29341,6 +29915,7 @@ const shape29=(()=>{
     '<polygon points="'+points.map(v=>v.join(',')).join(' ')+'" stroke="#eef8fa" stroke-width="'+w/1000+'" fill="'+fill+'"/><text fill="white" text-anchor="middle" dominant-baseline="middle" x="'+center[0]+'" y="'+center[1]+'" font-size="'+size+'">'+a.idx+'</text></g>'
  }
  function axon(q){
+   if(curved(q)&&!cuttingError(q))return segAxon(segmentPlan(q));
    const b=calc(q)?.sec,{w,h,d,t}=q;
    let body='<rect x="1" y="1" width="958" height="400" fill="#fff" stroke="#abc2d1"/>';
    if(b&&!cuttingError(q)){
@@ -29378,7 +29953,7 @@ const shape29=(()=>{
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="404" viewBox="0 0 960 404">'+body+'</svg>'
  }
 
- return {active,calc,raw,raster,draw,fit,apply,issues,cuttingError,panels,section,sheet,axon,start,cutMark,
+ return {active,calc,raw,raster,draw,fit,apply,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,segmentPlan,segmentUI,
    projection,model,hull,outline,mount,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;
@@ -29630,7 +30205,7 @@ function openSolid18(insert=false){
      note('padSize','Вставка '+fmt(b.width,1)+' × '+fmt(b.height,1)+' мм по контуру · толщина '+fmt(candidate.t,1)+' мм.');
      if(!reason){padProject=candidate;$('padSVG').disabled=false}
     }
-    const extra=reason?' '+reason+' На эскизе видна только оболочка. Раскрой заблокирован.':mesh.pad?' Наружный контур приближённый. Раскрой оболочки вручную.':m&&!m.exact?' Эскиз. Наружная поверхность приближённая. Раскрой в САПР.':'';
+    const extra=reason?' '+reason+' На эскизе видна только оболочка. Раскрой заблокирован.':shape29.curved(candidate)?' Раскрой по сегментам в «Финиш → Чертёж». Для сборки по граням берите шаблон фасада из чертежа.':m&&!m.exact?' Эскиз. Наружная поверхность приближённая. Раскрой в САПР.':'';
     note('fit29','Снаружи '+[candidate.w,candidate.h,candidate.d].map(x=>fmt(x,2)).join(' × ')+' мм при стенке '+fmt(p.t)+' мм.'+position+extra);
     $('fitSize').hidden=!reason||!!shape29.surfaceMode(candidate);
     if(reason)$('apply29').textContent='Применить как эскиз';
@@ -33464,7 +34039,7 @@ function working(q,info){
  if(q.shape29&&shape29.active(q)){
   const a=shape29.calc(q);
   if(!a)throw Error('Проверьте толщину стенок и габариты полости.');
-  q={...q,airShapeLitres29:a.L}
+  q={...q,airShapeLitres29:a.L,liningAir29:q.foam20?foamShape29.layout(q):null}
  }
  return acousticPair({...q,re:q.re*factor,qes:motorQes(q,factor),brace:q.brace+((q.fold||q.bp22)?0:ribLitres(q))})
 }
@@ -37946,11 +38521,12 @@ function openFoam20(){
  if(p.bp22)return bp22Blocked();
  if(p.fold||p.horn)return notify('Оклейка доступна для ЗЯ и фазоинвертора. Настройки остальных оформлений сохранены.');
  if($('foamDialog20'))return;
- const labels=wallNames(),keys=Object.keys(labels);
+ const labels=wallNames(),keys=Object.keys(labels),profile=globalThis.irisShape29?.calc(p);
  const input=(key,title,start,end,step)=>'<label>'+title+'<input id="fm20'+key+'" type="number" step="'+step+'" min="'+start+'" max="'+end+'" required></label>';
  const dlg=lab18('Оклейка','Внутренние стенки',
  '<div class="i18grid"><section class="i18card"><h3>Выберите стенки</h3>'+
  '<div class="i18note">Нажмите на грань, чтобы добавить или убрать материал. Потяните модель, чтобы повернуть.</div>'+
+ (profile?'<div class="i18note">'+(profile.sec?'Учитываются наклон стенок, вырезы и листы полной толщины. Участки у острых углов могут остаться без оклейки.':'Оценка по сетке полости. Участки сгруппированы по направлению поверхности. Площадь эквивалентная, с учётом сужения слоя к центру. Для раскроя снимите шаблон.')+'</div>':'')+
  '<canvas id="fm20scene" width="840" height="508" aria-label="Выбор стенок, поворот мышью или пальцем"></canvas>'+
  '<div id="fm20walls">'+keys.map(k=>'<button data-foamwall="'+k+'">'+labels[k]+'</button>').join('')+'</div>'+
  '<div class="i18row"><button id="fm20all">Все стенки</button><button id="fm20clear">Снять всё</button></div>'+
@@ -37976,10 +38552,34 @@ function openFoam20(){
  const bare=()=>simulate(working({...p,foam20:null}));let uncoated;
  try{uncoated=bare()}catch{}
  function draw(){
-  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),v=Math.sin(pitch),len=[p.w-2*p.t,p.h-2*p.t,p.d-2*p.t];
+  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),v=Math.sin(pitch),len=profile?[p.w,p.h,p.d]:[p.w-2*p.t,p.h-2*p.t,p.d-2*p.t];
   const scale=Math.min(705/(Math.abs(c)*len[0]+Math.abs(s)*len[2]),426/(len[1]*e+Math.abs(v)*(Math.abs(s)*len[0]+Math.abs(c)*len[2])));
   const project=([x,y,z])=>[420+scale*(c*x+s*z),254+scale*(e*y+v*(s*x-c*z))];
   ctx.fillStyle='#132738';ctx.fillRect(0,0,840,508);painted=[];
+  if(profile){
+   // The picker and the cutaway share the same six directional regions.
+   // Merge all front-facing triangles of a region before decorating it.
+   const regions=new Map();
+   for(const {wall:id,n,pts} of foamShape29.shell(profile,p)){
+    const normal=n[0]*s*e-n[1]*v-n[2]*c*e;
+    if(normal<=1e-6)continue;
+    if(!regions.has(id))regions.set(id,{path:new Path2D(),x:0,y:0,a:0});
+    const r=regions.get(id),corners=pts.map(([x,y,z])=>project([x-p.w/2,y-p.h/2,z-p.d/2]));
+    const [X,Y]=corners[0];
+    for(let i=2;i<corners.length;i++){
+     const [a,b]=corners[i-1],[u,v]=corners[i],m=Math.abs((a-X)*(v-Y)-(b-Y)*(u-X));
+     r.x+=m*(X+a+u)/3;r.y+=m*(Y+b+v)/3;r.a+=m
+    }
+    r.path.moveTo(X,Y);
+    for(let i=1;i<corners.length;i++)r.path.lineTo(...corners[i]);
+    r.path.closePath()
+   }
+   for(const {k,id} of faces){
+    const r=regions.get(id);if(!r?.a)continue;
+    decorate(k,id,r.path,r.x/r.a,r.y/r.a,r.a>10500)
+   }
+   return
+  }
   for(const f of faces){
    const {k,id,end}=f,normal=[s*e,-v,-c*e][k]*(end?1:-1);if(normal<=.00001)continue;
    const corners=[[0,0],[1,0],[1,1],[0,1]].map(([u,w])=>{
@@ -37987,13 +38587,17 @@ function openFoam20(){
    });
    const cx=(corners[0][0]+corners[2][0])/2,cy=(corners[0][1]+corners[2][1])/2;
    const path=new Path2D();for(const t of corners)path.lineTo(...t);path.closePath();
-   ctx.fillStyle=layers[id]?['#178884','#159990','#12676f'][k]:['#586f84','#657e93','#3e546b'][k];ctx.fill(path);ctx.lineWidth=active===id?6:2;ctx.strokeStyle=active===id?'#ffd090':'#96bbc5';ctx.stroke(path);
+   decorate(k,id,path,cx,cy,normal>.23)
+  }
+  function decorate(k,id,path,cx,cy,show){
+   ctx.fillStyle=layers[id]?['#178884','#159990','#12676f'][k]:['#586f84','#657e93','#3e546b'][k];ctx.fill(path);
+   if(!profile||profile.sec){ctx.lineWidth=active===id?6:2;ctx.strokeStyle=active===id?'#ffd090':'#96bbc5';ctx.stroke(path)}
    if(layers[id]){
     ctx.save();ctx.clip(path);ctx.fillStyle='#9bfde33e';
     for(let i=0;i<840;i+=13)for(let j=0;j<508;j+=13)ctx.fillRect(i,j,3,3);
     ctx.restore()
    }
-   if(normal>.23){
+   if(show){
     ctx.save();ctx.clip(path);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 25px Segoe UI, sans-serif';
     ctx.fillText(labels[id],cx,cy-(layers[id]?14:0));
     if(layers[id]){ctx.font='22px Segoe UI, sans-serif';ctx.fillText(n18(layers[id].mm)+' мм',cx,cy+18)}ctx.restore()
@@ -38024,7 +38628,7 @@ function openFoam20(){
     update();el('note').textContent=note;return
    }
    const fmtHz=r=>n18(r.fb||r.fc,2);
-   el('area').textContent=count?'Площадь с вырезами '+n18(f.area,3)+' м². Слой занимает '+n18(f.volume,2)+' л, вытесняет '+n18(f.solid,3)+' л.':'Выберите одну или несколько стенок. Бирюзовым выделены оклеенные грани.';
+   el('area').textContent=count?(profile&&!profile.sec?'Эквивалентная площадь с вырезами ':'Площадь с вырезами ')+n18(f.area,3)+' м². Слой занимает '+n18(f.volume,2)+' л, вытесняет '+n18(f.solid,3)+' л.':'Выберите одну или несколько стенок. Бирюзовым выделены оклеенные грани.';
    el('stat').textContent='Оценка · Vb '+n18(uncoated.net,3)+' → '+n18(x.net,3)+' л · '+(x.fb?'Fb':'Fc')+' '+fmtHz(uncoated)+' → '+fmtHz(x)+' Гц.';
    const canvas=el('graph'),g=canvas.getContext('2d'),hi=Math.min(250,x.limitHz),u=z=>86+710*Math.log(z/15)/Math.log(hi/15);
    if(!(hi>20))return;
@@ -42862,6 +43466,7 @@ function d21Jump(key){
 }
 function d21Note(){
  if(DW29.on(p))return 'Разметка головки дана на выбранной детали. Размеры в миллиметрах. Допуски и пропил не заложены.';
+ if(shape29.curved(p))return shape29.cuttingError(p)||'Оболочка из плоских сегментов. Пунктиром показан внутренний контур. Проверьте угол пилы, припуски и посадку до распила.';
  if(shape29.active(p))return shape29.cuttingError(p)||'Две профильные детали закрывают торцы панелей. Разметка приведена на наружной стороне деталей, все размеры в мм.';
  return (p.solid18?'Импортированная геометрия может отличаться от прямоугольного корпуса. ':'')+
  (multi20(p)?'Отверстия размечены по стенкам. ':Dock26.active(p)?'Порт и его разметка вынесены на отдельный лист. ':'')+
@@ -42882,6 +43487,7 @@ function d21Render(){
  $('map20').hidden=true;
  $('stock20').addEventListener('input',()=>preview22());$('stock20').addEventListener('submit',()=>preview22());
  d21Output={base:base21,axon:ax};
+ shape29.segmentUI(bp,p);
  d21LastKey=key;preview22();bp.scrollTop=y
 }
 function preview22(){
@@ -42900,7 +43506,10 @@ function d21Check(){
  }else if(Dock26.active(p)&&(!result||clearance()<0||!Dock26.bounds(p)||port().topGap<=0)){notify('Проверьте устье, длину и зазор до корзины перед изготовлением.');return false}
  if(p.activePR25&&(!result||PR25.fault(p))){notify(PR25.fault(p)||'Проверьте параметры ПИ.');return false}
  if(p.bp22&&(!result||bp22Fault(p))){notify('Проверьте геометрию обеих камер.');return false}
- if(!$('map20')?.querySelector('table')){
+ if($('map20')?.querySelector('.cuts20warn')){
+  d21Jump('d21cuts');notify('Не все детали помещаются. Измените лист или разрешите поворот и нажмите «Разложить».');return false
+ }
+ if(!$('map20')?.querySelector('table')||!$('map20')?.querySelector('.page20')){
   d21Jump('d21cuts');notify('Проверьте размер листа и нажмите «Разложить».');$('stock20')?.reportValidity();return false
  }
  return true
@@ -43173,7 +43782,8 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
   if(shape29.active(p)&&shape29.cuttingError(p)){$('map20').innerHTML='<p class="cuts20warn">'+esc(shape29.cuttingError(p))+'</p>';return}
   const {w,h,kerf}=stock20,{sheets,pieces,excluded}=layoutSheets20(rows,stock20);
   let html='<p><b>Эскиз · листов '+sheets.length+'</b> · '+n18(w,1)+' × '+n18(h,1)+' мм. Пропил '+n18(kerf,2)+' мм. Поля листа и скосы не заложены. Проверьте угол стыков и припуски. Раскладка может быть компактнее.</p>';
-  if(shape29.active(p))html='<p>Серым отмечен припуск под профиль. Контур профильных деталей и торцевые скосы размечайте по листу деталей. Размеры полос по наружной стороне.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
+  if(shape29.curved(p))html='<p>На карте показан наружный контур каждой детали. Серым выделен остаток заготовки. Номера соответствуют ведомости кромок.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
+  else if(shape29.active(p))html='<p>Серым отмечен припуск под профиль. Контур профильных деталей и торцевые скосы размечайте по листу деталей. Размеры полос по наружной стороне.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
   if(excluded.length)html+='<p class="cuts20warn">Не размещены · '+esc(excluded.join(', '))+'. Проверьте размеры заготовок, листа и разрешение поворота.</p>';
   if(p.horn||p.solid18||p.brace>0||isPair(p)||p.fins18?.length)html+='<p>Только прямоугольные заготовки по ведомости. Наружный рупор, отдельная проставка, произвольная геометрия STL и ручной вычет объёма без размеров в раскладку не входят. Для пластин на повороте проверьте стык.</p>';
   const colors=['#247780','#365977','#875028','#3a7260','#544c76'];
