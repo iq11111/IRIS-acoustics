@@ -1,0 +1,1 @@
+ $('restart').onclick=()=>{lastMaze={};plainShape={...base};view.lid=false;view.selected=0;tab='box';sheet='model';replace(freeFrom(Maze.preset({...base,fold:'qw'},3)));$('dialog').close();foldedScene.reset()}

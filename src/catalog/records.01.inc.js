@@ -1,0 +1,1 @@
+<script>const catalog = [{"name":"IRIS Demo 10","source":"Синтетический пример","fs":36,"qms":5,"qes":0.46,"vas":38,"re":3.4,"le":0.9,"sd":330,"xmax":13,"pe":300,"diam":265,"depth":145,"cut":228}];</script>

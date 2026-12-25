@@ -1,0 +1,1 @@
+  Object.assign(last,q,{name:$('name24').value.trim()||'Мой динамик',source:[d.source,d.ref].filter(Boolean).join(' · ').slice(0,115),derived22:derived,est:[d.note,...hints].filter(Boolean).join(' ').slice(0,950)});

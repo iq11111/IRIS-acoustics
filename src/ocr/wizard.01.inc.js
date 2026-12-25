@@ -1,0 +1,1 @@
+   '<div class="iwLine"><label class="iwName"><input autocomplete="off" maxlength="140" aria-label="Модель динамика" placeholder="Название динамика" data-w="name" value="'+esc(val('name'))+'"></label>'+btn('Project','Из проекта')+btn('Sample','Каталог','iwOutline')+btn('Cam24',cam24+' Сканер','iwOutline')+btn('Clear','Очистить','iwLink')+'</div>'+
