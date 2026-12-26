@@ -67,6 +67,8 @@ npm test --prefix tools/mcp
 npm audit --prefix tools/mcp --omit=dev
 ```
 
+Для проверки поиска выполните `node --test tools/mcp/optimize.test.js`. [Контрольные задачи](VALIDATION.md) используют синтетические данные.
+
 Для отдельного прогона 175 методов выполните `npm run test:methods --prefix tools/mcp`. Эта проверка также входит в `npm test`. В отчёте Node.js каждый метод имеет своё имя. Дополнительно учитывается родительский тест `iris_module`. [Что проверяется](VALIDATION.md).
 
 Для проверки серий ЗЯ и ФИ выполните `npm run test:validation --prefix tools/mcp`. Набор входит в общий прогон. Используются только сгенерированные числа. Микрофон, измерительный стенд и файлы пользователей не нужны.

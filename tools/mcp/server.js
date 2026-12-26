@@ -8,7 +8,7 @@ import {mkdir,mkdtemp,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {resolve,join} from 'node:path'
 
-const server=new McpServer({name:'iris-acoustics',version:'1.3.0'})
+const server=new McpServer({name:'iris-acoustics',version:'1.4.0'})
 const pos=z.number().positive(),optional=z.number().nonnegative().default(0)
 const label=z.string().trim().min(1).max(80).regex(/^[^<>\x00-\x1f]+$/)
 const response=data=>({content:[{type:'text',text:JSON.stringify(data,null,2)}]})
