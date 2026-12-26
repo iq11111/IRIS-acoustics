@@ -35,6 +35,8 @@ def public_files():
             require(paths("standard") == paths("ocr"), "Divergent solvers " + area)
     selected = sorted(set(files) | {
         "README.md", "CONTRIBUTING.md", "LICENSE", ".gitignore", ".gitattributes",
+        "docs/MCP.md", "tools/mcp/package.json", "tools/mcp/package-lock.json",
+        "tools/mcp/server.js", "tools/mcp/engine.js", "tools/mcp/model.js", "tools/mcp/test.js",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
         "tests/browser.py", "tests/physics.cjs", "tests/builder.py", "tests/catalog.py",
         ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/feature.md",
