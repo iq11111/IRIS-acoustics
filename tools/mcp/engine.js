@@ -5,6 +5,8 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 
+const baseline=JSON.parse(readFileSync(new URL('./baseline-1.6.json',import.meta.url)))
+
 // Use the standard builder's digest and filename, including after a version change.
 export function preview(cwd=fileURLToPath(new URL('../../',import.meta.url))){
   const python=process.env.IRIS_PYTHON || (process.platform==='win32'?'python':'python3')
@@ -30,6 +32,12 @@ export async function openIRIS(build=preview()){
     const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:960}})
     page.setDefaultTimeout(5000)
     const bridge=`window.getAPI=()=>({
+      approved:${JSON.stringify(baseline.methods)},
+      lab:{preview:typeof Preview15==='undefined'?null:Preview15,
+        radiator:typeof radiator24==='function'?radiator24:null,
+        clean:typeof cleanPr24==='function'?cleanPr24:null,
+        wave:typeof noWave26==='function'?noWave26:null,
+        cone:typeof RISCone9==='undefined'?null:RISCone9},
       base,designBox,designLine,Format20,catalog,extra24,twinProblem21,valid,driverKeys,fields,
       bp22Default,noDefault26,noGeo26,hearCurve27,projectLine,working,solveModel,QW19,
       portGeometry,ventClearance,evaluateCandidate,validate,syncDriverVolume,fitPort,
@@ -79,6 +87,7 @@ export async function openIRIS(build=preview()){
     const motion=source.match(/function rowsMotion29\(current29=result\)\{[\s\S]*?return rows\s*\}/)?.[0]
     if(!motion)throw Error('Не найден rowsMotion29.')
     const html=(source.slice(0,flex)+eigen+'\n'+source.slice(flex)).replace(marker,()=>motion+'\n'+bridge+marker)
+      .replace('return {open,changes,mainSeries,modeSeries,graph,plot}', 'return {open,changes,mainSeries,modeSeries,graph,plot,evaluate}')
     const context=page.context()
     await context.addInitScript(()=>{localStorage.setItem('iris.welcome20','1')})
     context.on('page',popup=>{if(popup!==page)popup.close().catch(()=>{})})

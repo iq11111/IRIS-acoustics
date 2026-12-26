@@ -1,11 +1,11 @@
 {
   "type": "module",
   "name": "iris-mcp",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1 test.js integration.test.js methods.test.js workshop.test.js validation.test.js brief.test.js optimize.test.js kit.test.js external.test.js",
+    "test": "node --test --test-concurrency=1 test.js integration.test.js methods.test.js workshop.test.js validation.test.js brief.test.js optimize.test.js kit.test.js external.test.js capabilities.test.js",
     "test:validation": "node --test validation.test.js",
     "test:methods": "node --test methods.test.js"
   },

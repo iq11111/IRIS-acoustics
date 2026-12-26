@@ -4,6 +4,8 @@ import {registerValidation} from './validation.js'
 import {registerBrief} from './brief.js'
 import {registerOptimizer} from './optimize.js'
 import {registerKit} from './kit.js'
+import {registerCapabilities} from './capabilities.js'
+import {registerLab} from './lab.js'
 import {registerExternal} from './external.js'
 import {openIRIS,run} from './engine.js'
 import {calculate,inspectOrCall} from './calculations.js'
@@ -17,7 +19,9 @@ const goal=z.object({
   qtc:pos.optional(),port:z.enum(['tube','slot','floor','elbow']).optional()
 }).strict()
 
-export function registerIRIS(server,root,driver,response,runMethod=run){
+export function registerIRIS(server,root,driver,response,runMethod=run,names=new Set()){
+  registerCapabilities(server,root,response,names)
+  registerLab(server,root,response)
   registerWorkshop(server,root,response)
   registerValidation(server,root,response)
   registerBrief(server,response)

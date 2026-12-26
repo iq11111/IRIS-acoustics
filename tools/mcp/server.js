@@ -8,7 +8,15 @@ import {mkdir,mkdtemp,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {resolve,join} from 'node:path'
 
-const server=new McpServer({name:'iris-acoustics',version:'1.6.0'})
+class IrisServer extends McpServer {
+  names=new Set()
+  registerTool(name,options,handler){
+    const registration=super.registerTool(name,options,handler)
+    this.names.add(name)
+    return registration
+  }
+}
+const server=new IrisServer({name:'iris-acoustics',version:'1.7.0'})
 const pos=z.number().positive(),optional=z.number().nonnegative().default(0)
 const label=z.string().trim().min(1).max(80).regex(/^[^<>\x00-\x1f]+$/)
 const response=data=>({content:[{type:'text',text:JSON.stringify(data,null,2)}]})
@@ -21,7 +29,7 @@ const driver=z.object({
       depth:pos.describe('Монтажная глубина'),flange:pos.describe('Толщина фланца'),
       disp:z.number().nonnegative().describe('Вытеснение одной головки, л')
     }).strict().describe('Параметры одной головки')
-registerIRIS(server,root,driver,response)
+registerIRIS(server,root,driver,response,run,server.names)
 
 server.registerTool('search_drivers',{
   description:'Поиск по названию в каталоге IRIS. Для сборки дополните данные геометрией из паспорта. Не угадывайте размеры.',

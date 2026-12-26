@@ -212,12 +212,20 @@ export async function inspectOrCall({module,args,section}){
     'AirMix16.prepare':'model,field,kind,time',
     'AirMix16.grid':'m,face,depth,channel,uv'
   }
-  const methods=new Map()
+  const methods=new Map(),observed={}
+  const approved=api.approved
   for(const [name,obj] of Object.entries(modules)){
     for(const [key,fn] of Object.entries(obj)){
-      if(typeof fn==='function'&&key!=='html')methods.set(name+'.'+key,[obj,fn])
+      if(typeof fn!=='function'||key==='html')continue
+      const id=name+'.'+key,text=String(fn)
+      const native=text.match(/^(\w+)\s*=>/)?.[1]??text.match(/^[^(]*\(([^)]*)\)/)?.[1]?.trim()??''
+      const signature=adapters[id]??native.slice(0,150)
+      observed[id]=[signature,native]
+      if(Object.hasOwn(approved,id)&&approved[id][0]===signature&&approved[id][1]===native)
+        methods.set(id,[obj,fn])
     }
   }
+  if(section==='inventory'&&module===undefined)return observed
   if(module!==undefined){
     if(!methods.has(module))throw Error('Неизвестный метод. См. iris_reference.')
     const [obj,fn]=methods.get(module)
@@ -319,10 +327,6 @@ export async function inspectOrCall({module,args,section}){
   if(section==='vehicle')return {sample:modules.QW19.sample,schema:modules.QW19.schema}
   if(section==='project')return {project:Format20.project(base),bp4:bp22Default(base,4).bp22,
     bp6:bp22Default(base,6).bp22,pr25:modules.PR25.preset(base),nosov26:noDefault26(base,16)}
-  const signatures=Object.fromEntries([...methods].map(([key,[,fn]])=>{
-    const text=String(fn)
-    const args=text.match(/^(\w+)\s*=>/)?.[1]??text.match(/^[^(]*\(([^)]*)\)/)?.[1]??''
-    return [key,adapters[key]??args.slice(0,150).trim()]
-  }))
+  const signatures=Object.fromEntries([...methods.keys()].map(id=>[id,observed[id][0]]))
   return {fields,tsExample:modules.TsBench.example,tsFields:modules.TsBench.fields,signatures}
 }

@@ -45,6 +45,8 @@ def public_files():
         "tools/mcp/brief.js", "tools/mcp/brief.test.js",
         "tools/mcp/optimize.js", "tools/mcp/optimize.test.js",
         "tools/mcp/kit.js", "tools/mcp/kit.test.js",
+        "tools/mcp/baseline-1.6.json", "tools/mcp/lab.js",
+        "tools/mcp/capabilities.js", "tools/mcp/capabilities.test.js",
         "tools/mcp/external.js", "tools/mcp/external.test.js",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
         "tests/browser.py", "tests/physics.cjs", "tests/builder.py", "tests/catalog.py",
