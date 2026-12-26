@@ -125,7 +125,7 @@ export async function scan(image,language){
     let parsed
     try{parsed=await page.evaluate(text=>getAPI().modules.Native.parse24(text),data.text)}
     finally{await browser.close()}
-    return {buildSha256,text:data.text,confidence:data.confidence,fields:parsed.data,review:parsed.hints,
+    return {buildSha256,text:data.text,confidence:data.confidence,fields:parsed.data,review:parsed.hints,ocrVerified:false,
       warning:'Черновик OCR. Сверьте каждое число и единицы с паспортом до расчёта.'}
   }finally{
     await worker?.terminate()

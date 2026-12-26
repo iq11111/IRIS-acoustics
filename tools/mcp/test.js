@@ -20,9 +20,12 @@ test('Preview follows source edits and refuses a broken layout even with a cache
   const spec=JSON.parse(await readFile(layout))
   const file=join(dir,spec.order.find(x=>typeof x==='string'&&x.startsWith('src/')))
   await writeFile(file,(await readFile(file,'utf8'))+' ')
-  assert.notEqual(preview(dir).buildSha256,first.buildSha256)
+  const changed=preview(dir)
+  assert.notEqual(changed.buildSha256,first.buildSha256)
+  assert.equal(createHash('sha256').update(await readFile(changed.viewer)).digest('hex'),changed.buildSha256)
   await writeFile(layout,'{}')
   assert.throws(()=>preview(dir),/build.py/)
+  assert.equal(createHash('sha256').update(await readFile(changed.viewer)).digest('hex'),changed.buildSha256)
 })
 test('MCP catalog, validation and project export',async()=>{
   const client=new Client({name:'test',version:'1'})

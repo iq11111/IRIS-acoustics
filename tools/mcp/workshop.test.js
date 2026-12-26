@@ -49,6 +49,7 @@ test('Workshop through stdio',async t=>{
     })
     const data=await call('ocr',{image})
     assert.equal(data.fields.fs,36,data.text)
+    assert.equal(data.ocrVerified,false)
     assert.equal(data.fields.vas,38,data.text)
     const russian=await call('ocr',{image,language:'rus'})
     assert.equal(russian.fields.fs,36,russian.text)

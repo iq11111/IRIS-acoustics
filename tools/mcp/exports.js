@@ -1,5 +1,7 @@
 import {mkdir,mkdtemp,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
+import {readFileSync} from 'node:fs'
+const adapterVersion=JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version
 
 export async function folder(root){
   await mkdir(root,{recursive:true})
@@ -27,7 +29,7 @@ export function nativeViewer(source,project){
     .replace(init,()=>`p=Format20.migrate(JSON.parse(${payload}));${init}`)
 }
 
-export async function exportResult(root,source,item){
+export async function exportResult(root,source,item,run){
   if(item.error)return item
   const {summary,project,curves,drawings}=item
   const dir=await folder(root)
@@ -37,6 +39,9 @@ export async function exportResult(root,source,item){
     await writeFile(files[key],content)
   }
   await save('project','box.json',json(project))
+  if(run)await save('run','run.json',json({adapterVersion,...run,
+    units:{length:'mm',volume:'l',sd:'cm2',frequency:'Hz',re:'ohm',volts:'Vrms',pe:'W',room:'m'},
+    summary}))
   await save('curves','curves.json',json(curves))
   await save('response','response.csv',table(curves.rows))
   if(curves.room)await save('room','room.csv',table(curves.room.rows))

@@ -8,7 +8,17 @@ export function calculate({driver,demo,variants,room,frequencies}){
     return q.fold||(q.horn?'horn':q.activePR25?'passive':q.vent?'vented':'sealed')
   }
   function prepare(v,warnings){
-    const {kind,params={},project,goal}=v
+    const {kind,project,goal}=v
+    if(v.ocrVerified===false)throw Error('OCR: сверьте значения и единицы с паспортом.')
+    const params={...v.params}
+    for(const [key,unit] of Object.entries(v.units||{})){
+      const scale=['w','h','d','t','x','y','diam','cut','depth','driverDepth','flange','xmax','pd','pl','px','py'].includes(key)
+        ?{mm:1,cm:10}:['vas','disp'].includes(key)?{l:1,m3:1000}
+        :key==='sd'?{cm2:1,mm2:.01}:key==='volts'?{Vrms:1}:key==='pe'?{W:1}:key==='re'?{ohm:1}:{}
+      if(!Object.hasOwn(scale,unit)||!Number.isFinite(params[key]))
+        throw Error('Проверьте значение и единицу params.'+key+': '+unit)
+      params[key]*=scale[unit]
+    }
     const input=v.driver||driver
     if(project){
       if(kind||goal||input||v.turns||v.title)throw Error('Для готового проекта используйте только project и params.')

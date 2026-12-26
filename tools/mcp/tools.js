@@ -27,6 +27,8 @@ export function registerIRIS(server,root,driver,response,runMethod=run){
     inputSchema:{
       driver:driver.optional(),demo:z.boolean().default(false).describe('Явно разрешить учебные параметры IRIS'),
       variants:z.array(z.object({
+        units:z.record(z.string(),z.string()).optional().describe('Единицы только для полей params. Например sd:mm2, vas:m3, diam:cm, volts:Vrms, re:ohm, pe:W.'),
+        ocrVerified:z.boolean().optional().describe('Для ввода из OCR укажите true только после сверки с паспортом. false блокирует расчёт.'),
         kind:z.enum(['sealed','vented','passive','bp4','bp6','horn','qw','bh','ortho']).optional(),
         title:z.string().max(80).optional(),driver:driver.optional(),project:record.optional(),
         params:record.optional().describe('Поля params IRIS, см. iris_reference. Для ручной геометрии w,h,d,x,y и параметры порта. При goal задаются до подбора.'),
@@ -41,7 +43,10 @@ export function registerIRIS(server,root,driver,response,runMethod=run){
     try{
       const data=await page.evaluate(calculate,input)
       const results=[]
-      for(const item of data)results.push(await exportResult(root,source,item))
+      for(const [i,item] of data.entries()){
+        const request={...input,variants:[input.variants[i]]}
+        results.push(await exportResult(root,source,item,{buildSha256,request}))
+      }
       return response({viewer,buildSha256,results})
     }finally{await browser.close()}
   })

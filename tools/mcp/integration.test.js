@@ -47,7 +47,42 @@ test('Native projects, curves, editor and auxiliary calculations',async t=>{
       assert.ok(Math.abs(r.f3-expected[i])<.001,kinds[i]+' F3: '+r.f3)
     }
   }
-  const project=JSON.parse(await readFile(results[3].files.project))
+  const projects=await Promise.all(results.map(r=>readFile(r.files.project,'utf8').then(JSON.parse)))
+  const original=structuredClone(projects)
+  const grids=await Promise.all(results.map(r=>readFile(r.files.curves,'utf8').then(s=>JSON.parse(s).rows)))
+  const frequencies=[...new Set(grids.flatMap(g=>[g[0].f,g.at(-1).f]))]
+  const reopened=await call('iris_calculate',{variants:projects.map(project=>({project})),frequencies})
+  const refused=await call('iris_calculate',{variants:projects.map(project=>({project:{...project,schemaVersion:999}}))})
+  for(const [i,kind] of kinds.entries()){
+    const r=reopened.results[i],grid=grids[i]
+    assert.ok(!r.error,kind+' '+r.error)
+    assert.deepEqual(JSON.parse(await readFile(r.files.project)).params,projects[i].params,kind)
+    assert.equal(r.net,results[i].net,kind)
+    for(const point of [grid[0],grid.at(-1)]){
+      const sample=r.samples.find(x=>x.requested===point.f)
+      assert.equal(sample.f,point.f,kind)
+      assert.ok(Math.abs(sample.spl-point.spl)<1e-7,kind)
+    }
+    assert.match(refused.results[i].error,/верс|схем|формат|schema/i,kind)
+    assert.deepEqual(JSON.parse(await readFile(results[i].files.project)),original[i])
+    assert.deepEqual(JSON.parse(await readFile(results[i].files.run)).request.variants,[variants[i]])
+  }
+  const project=projects[3]
+  const units={diam:'cm',sd:'mm2',vas:'m3',re:'ohm',volts:'Vrms',pe:'W'}
+  const converted={kind:'sealed',params:{...params,diam:26.5,sd:33000,vas:.038},units}
+  const inputs=await call('iris_calculate',{demo:true,variants:[converted,
+    {...converted,units:{volts:'W'}},{...converted,units:{pe:'Vrms'}},
+    {...converted,units:{re:'W'}},{kind:'sealed',params:{...params,pe:0,xmax:0}},
+    {kind:'sealed',ocrVerified:false},{kind:'sealed',params:{...params,sd:33000}}]})
+  assert.equal(inputs.results[0].net,results[0].net)
+  assert.equal(inputs.results[0].f3,results[0].f3)
+  for(const [i,key] of [[1,'volts'],[2,'pe'],[3,'re'],[5,'OCR'],[6,'sd']])
+    assert.match(inputs.results[i].error,new RegExp(key,'i'))
+  assert.ok(inputs.results[4].warnings.some(w=>w.includes('Pe')&&w.includes('Xmax')))
+  const incomplete=await client.callTool({name:'iris_calculate',arguments:{
+    driver:{name:'Example',fs:36,qes:.46,qms:5,vas:38,re:3.4,sd:330},variants:[{kind:'sealed'}]}})
+  assert.ok(incomplete.isError)
+  assert.match(incomplete.content[0].text,/diam|cut|depth/)
   const ports=['tube','slot','floor','elbow'].map(port=>({kind:'vented',goal:{port,fb:35,vb:60}}))
   const batch=await call('iris_calculate',{demo:true,variants:[{project},{project:{...project,schemaVersion:999}},
     ...ports,...['horn','qw','bh'].map(kind=>({kind,goal:{}})),
