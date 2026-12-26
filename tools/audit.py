@@ -44,6 +44,7 @@ def public_files():
         "tools/mcp/validation.js", "tools/mcp/validation.test.js",
         "tools/mcp/brief.js", "tools/mcp/brief.test.js",
         "tools/mcp/optimize.js", "tools/mcp/optimize.test.js",
+        "tools/mcp/kit.js", "tools/mcp/kit.test.js",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
         "tests/browser.py", "tests/physics.cjs", "tests/builder.py", "tests/catalog.py",
         ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/feature.md",

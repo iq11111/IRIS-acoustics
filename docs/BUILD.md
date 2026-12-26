@@ -67,6 +67,8 @@ npm test --prefix tools/mcp
 npm audit --prefix tools/mcp --omit=dev
 ```
 
+Для проверки комплектов выполните `node --test tools/mcp/kit.test.js`. На Windows запускайте сборку и тесты последовательно в одном рабочем дереве, чтобы избежать одновременной замены HTML.
+
 Для проверки поиска выполните `node --test tools/mcp/optimize.test.js`. [Контрольные задачи](VALIDATION.md) используют синтетические данные.
 
 Для отдельного прогона 175 методов выполните `npm run test:methods --prefix tools/mcp`. Эта проверка также входит в `npm test`. В отчёте Node.js каждый метод имеет своё имя. Дополнительно учитывается родительский тест `iris_module`. [Что проверяется](VALIDATION.md).
