@@ -19,23 +19,66 @@ export function preview(cwd=fileURLToPath(new URL('../../',import.meta.url))){
   return {viewer,buildSha256,source:bytes.toString('utf8')}
 }
 
-export async function run(fn,arg){
-  const {viewer,buildSha256,source}=preview()
+export async function openIRIS(build=preview()){
+  const {source}=build
   const marker='function initTheme12()'
   if(source.split(marker).length!==2)throw Error('Изменилась точка подключения IRIS. Проверьте адаптер MCP.')
   const browser=await chromium.launch(process.env.IRIS_BROWSER_PATH
     ? {executablePath:process.env.IRIS_BROWSER_PATH}
     : {channel:process.env.IRIS_BROWSER || 'msedge'})
   try{
-    const page=await browser.newPage({serviceWorkers:'block'})
-    const bridge='window.getAPI=()=>({base,designBox,Format20,catalog,extra24,twinProblem21,valid,driverKeys});'
+    const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:960}})
+    page.setDefaultTimeout(5000)
+    const bridge=`window.getAPI=()=>({
+      base,designBox,designLine,Format20,catalog,extra24,twinProblem21,valid,driverKeys,fields,
+      bp22Default,noDefault26,noGeo26,hearCurve27,projectLine,working,solveModel,QW19,
+      current:()=>Format20.project(p),
+      load:data=>{
+        const q=Format20.migrate(data)
+        hiddenMarkers15.clear();lastMaze={};plainShape={...base};replace(q)
+        if(p!==q)throw Error('Проверьте размеры и монтаж.')
+        if(!q.ortho27&&isElbow(q))showElbow()
+        window.loadedProject20?.()
+        return q
+      },
+      diagnostics:()=>p.ortho27?[]:issues.map(i=>({level:i.level,message:i.s})),
+      drawings:()=>{
+        if(p.ortho27){
+          const a=p.nosov26
+          const plan=cutPlan27(p,a,noGeo26(p,a),{w:2440,h:1220,trim:0,kerf:3,rotate:true,...p.stock22,...a.stock27})
+          return {pages:cutPages27(plan),csv:cutCsv27(plan)}
+        }
+        const shaped=shape29.active(p)
+        const svg=shaped?shape29.sheet(p):p.bp22?bp22Plan(p):DW29.on(p)?dw29Sheet(p):boxDrawing(p,geometry)
+        const rows=basicParts(true).map(([k,n,x,y])=>[k,n,x,y,k.startsWith('Ребро ')?p.ribT:
+          k.startsWith('Пластина ')?p.fins18?.[Number(k.match(/[0-9]+/)?.[0])-1]?.t:p.t])
+        if(!p.fold&&!shaped)for(const [i,r] of p.stiffeners.entries())rows.push(['Ребро стенки '+(i+1),1,ribSize(r),r.h,r.b])
+        return {pages:[svg],rows}
+      },
+      modules:{TsBench,Room9,PR25,Maze,CoilFit,CurveFit9,CurveRecord9,Modes11,Coil14,
+        Floor14,RoomWave14,Environment15,Phasor15,PortAdvice14,Song13,Profile15,QW19,
+        DW29,Dock26,PortGap13,Mesh13,Flex13,BraceGeometry,AirMix16,
+        Field10:{compute:Field10.compute},Solid:solidTools18(),
+        Shape:{calc:shape29.calc,panels:shape29.panels,issues:shape29.issues},
+        Enclosure:{designBox,designLine,bp22Default,bp22Layout,bp22Solve,noGeo26,noDefault26,
+          simulate,simulateLine,simulateHorn,projectLine,working,solveModel}}
+    });`
     const html=source.replace(marker,bridge+marker)
-    await page.route('**/*',r=>r.request().url()==='https://iris.invalid/'
+    const context=page.context()
+    await context.addInitScript(()=>{localStorage.setItem('iris.welcome20','1')})
+    context.on('page',popup=>{if(popup!==page)popup.close().catch(()=>{})})
+    await context.routeWebSocket('**/*',socket=>socket.close())
+    await context.route('**/*',r=>r.request().url()==='https://iris.invalid/'
       ? r.fulfill({contentType:'text/html; charset=utf-8',body:html}) : r.abort())
     await page.goto('https://iris.invalid/')
-    const value=await page.evaluate(fn,arg)
-    return {value,viewer,buildSha256}
-  }finally{await browser.close()}
+    return {...build,browser,page}
+  }catch(e){await browser.close();throw e}
+}
+
+export async function run(fn,arg){
+  const {browser,page,viewer,buildSha256}=await openIRIS()
+  try{return {value:await page.evaluate(fn,arg),viewer,buildSha256}}
+  finally{await browser.close()}
 }
 
 export function search({query,limit}){

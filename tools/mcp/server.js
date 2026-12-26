@@ -1,3 +1,4 @@
+import {registerIRIS} from './tools.js'
 import {modelHTML} from './model.js'
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -13,6 +14,15 @@ const label=z.string().trim().min(1).max(80).regex(/^[^<>\x00-\x1f]+$/)
 const response=data=>({content:[{type:'text',text:JSON.stringify(data,null,2)}]})
 const root=resolve(process.env.IRIS_OUTPUT_DIR||fileURLToPath(new URL('../../private/boxes/',import.meta.url)))
 
+const driver=z.object({
+      name:label,fs:pos.describe('Гц'),qes:pos,qms:pos,vas:pos.describe('л'),re:pos.describe('Ом'),
+      sd:pos.describe('см²'),le:optional.describe('мГн'),xmax:optional.describe('мм'),pe:optional.describe('Вт'),
+      diam:pos.describe('Наружный диаметр фланца'),cut:pos.describe('Диаметр выреза'),
+      depth:pos.describe('Монтажная глубина'),flange:pos.describe('Толщина фланца'),
+      disp:z.number().nonnegative().describe('Вытеснение одной головки, л')
+    }).strict().describe('Параметры одной головки')
+registerIRIS(server,root,driver,response)
+
 server.registerTool('search_drivers',{
   description:'Поиск по названию в каталоге IRIS. Для сборки дополните данные геометрией из паспорта. Не угадывайте размеры.',
   inputSchema:{query:label,limit:z.number().int().min(1).max(40).default(10)}
@@ -22,13 +32,7 @@ server.registerTool('build_box',{
   description:'Рассчитать и сохранить проект IRIS, SVG фасада 1:1, CSV раскроя и интерактивную 3D-модель HTML (files.model3d). Один или два одинаковых динамика в общей камере. Размеры в мм. Уточните недостающие параметры у пользователя. Возвращает абсолютные пути, Ш×В×Г и акустические показатели.',
   inputSchema:{
     title:label.default('IRIS MCP'),
-    driver:z.object({
-      name:label,fs:pos.describe('Гц'),qes:pos,qms:pos,vas:pos.describe('л'),re:pos.describe('Ом'),
-      sd:pos.describe('см²'),le:optional.describe('мГн'),xmax:optional.describe('мм'),pe:optional.describe('Вт'),
-      diam:pos.describe('Наружный диаметр фланца'),cut:pos.describe('Диаметр выреза'),
-      depth:pos.describe('Монтажная глубина'),flange:pos.describe('Толщина фланца'),
-      disp:z.number().nonnegative().describe('Вытеснение одной головки, л')
-    }).strict().describe('Параметры одной головки'),
+    driver,
     kind:z.enum(['sealed','vented']).describe('ЗЯ или ФИ с круглой трубой'),
     count:z.union([z.literal(1),z.literal(2)]).default(1),
     wire:z.enum(['parallel','series']).optional(),

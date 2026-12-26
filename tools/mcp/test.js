@@ -33,7 +33,9 @@ test('MCP catalog, validation and project export',async()=>{
       assert.ok(!r.isError,r.content[0].text)
       return JSON.parse(r.content[0].text)
     }
-    assert.equal((await client.listTools()).tools.length,2)
+    const names=(await client.listTools()).tools.map(t=>t.name)
+    for(const name of ['search_drivers','build_box','iris_calculate','iris_reference','iris_module','iris_editor'])
+      assert.ok(names.includes(name))
     assert.ok((await client.callTool({name:'build_box',arguments:{driver,kind:'sealed',count:2}})).isError)
     for(const count of [2,1])for(const kind of ['vented','sealed']){
       const r=await call('build_box',{driver,count,wire:'parallel',kind,goal:kind==='vented'?{vb:60*count,fb:35}:{}})
