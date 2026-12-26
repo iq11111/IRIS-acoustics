@@ -33,6 +33,8 @@ export async function openIRIS(build=preview()){
       base,designBox,designLine,Format20,catalog,extra24,twinProblem21,valid,driverKeys,fields,
       bp22Default,noDefault26,noGeo26,hearCurve27,projectLine,working,solveModel,QW19,
       portGeometry,ventClearance,evaluateCandidate,validate,syncDriverVolume,fitPort,
+      pairTrace29,cleanDuo29,layoutSheets20,cutPlan27,airSources16,airField16,
+      RoomShape14,physical29,rowsMotion29,
       current:()=>Format20.project(p),
       load:data=>{
         const q=Format20.migrate(data)
@@ -57,6 +59,10 @@ export async function openIRIS(build=preview()){
         return {pages:[svg],rows}
       },
       modules:{TsBench,Room9,PR25,Maze,CoilFit,CurveFit9,CurveRecord9,Modes11,Coil14,
+        Native:{foamCuts20,fillParameters,portGeometry,portLength,ventClearance,seatCorrection,
+          temperatureFactor,acousticPair,driverExtension,motorPoint,motorQes,dimensionDefaults,
+          wallResponse,parseZ9,parse24,parseDriver,filterLT18,ltBiquad18,ltStudy18,defaultsHorn18,solveHorn18,
+          flowInput18,flowField:(project,f,volts)=>solveFlow18(flowInput18(project,f,volts,5))},
         Floor14,RoomWave14,Environment15,Phasor15,PortAdvice14,Song13,Profile15,QW19,
         DW29,Dock26,PortGap13,Mesh13,Flex13,BraceGeometry,AirMix16,
         Field10:{compute:Field10.compute},Solid:solidTools18(),
@@ -70,7 +76,9 @@ export async function openIRIS(build=preview()){
     if(!eigen)throw Error('Не найден Eigen13 в flexCode13. Проверьте адаптер MCP.')
     const flex=source.lastIndexOf('const Flex13=(()=>{')
     if(flex<0)throw Error('Не найден модуль Flex13.')
-    const html=(source.slice(0,flex)+eigen+'\n'+source.slice(flex)).replace(marker,()=>bridge+marker)
+    const motion=source.match(/function rowsMotion29\(current29=result\)\{[\s\S]*?return rows\s*\}/)?.[0]
+    if(!motion)throw Error('Не найден rowsMotion29.')
+    const html=(source.slice(0,flex)+eigen+'\n'+source.slice(flex)).replace(marker,()=>motion+'\n'+bridge+marker)
     const context=page.context()
     await context.addInitScript(()=>{localStorage.setItem('iris.welcome20','1')})
     context.on('page',popup=>{if(popup!==page)popup.close().catch(()=>{})})

@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {registerWorkshop} from './workshop.js'
 import {openIRIS,run} from './engine.js'
 import {calculate,inspectOrCall} from './calculations.js'
 import {editor,editorSchema} from './editor.js'
@@ -12,6 +13,7 @@ const goal=z.object({
 }).strict()
 
 export function registerIRIS(server,root,driver,response,runMethod=run){
+  registerWorkshop(server,root,response)
   server.registerTool('iris_reference',{
     description:'Справочник текущей сборки. fields — единицы и диапазоны полей, пример T/S и методы iris_module. project — полный пример JSON и параметры БП, ПИ, ORTHO. vehicle — схема и пример авто ЧВ.',
     inputSchema:{section:z.enum(['fields','project','vehicle']).default('fields')}
@@ -21,7 +23,7 @@ export function registerIRIS(server,root,driver,response,runMethod=run){
   })
 
   server.registerTool('iris_calculate',{
-    description:'Рассчитать и сравнить до 12 вариантов штатными движками IRIS. Для готового JSON задайте project, для нового — kind и driver. Подбор размеров по goal ({} для авто), иначе ручные размеры params. Без подбора для БП, ПИ и ORTHO. Сохраняет JSON, интерактивную IRIS, кривые, доступные чертежи и раскрой. Проверяйте error, issues и warnings каждого результата. Частоты в Гц, объём в л, габариты в мм.',
+    description:'Рассчитать и сравнить до 12 вариантов штатными движками IRIS. Для готового JSON задайте project, для нового — kind и driver. Подбор размеров по goal ({} для авто), иначе ручные размеры params. Для БП и ПИ локальный поиск по vb и fb, для ORTHO по vb. Проверьте достигнутые значения. Сохраняет JSON, интерактивную IRIS, кривые, доступные чертежи и раскрой. Проверяйте error, issues и warnings каждого результата. Частоты в Гц, объём в л, габариты в мм.',
     inputSchema:{
       driver:driver.optional(),demo:z.boolean().default(false).describe('Явно разрешить учебные параметры IRIS'),
       variants:z.array(z.object({

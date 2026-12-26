@@ -30,7 +30,8 @@ export function calculate({driver,demo,variants,room,frequencies}){
     const box=kind==='sealed'||kind==='vented'
     const line=kind==='qw'||kind==='bh'
     let q=p
-    if(goal){
+    const optimize=goal&&['passive','bp4','bp6','ortho'].includes(kind)
+    if(goal&&!optimize){
       if(v.turns!==undefined)throw Error('Задайте turns только для ручной компоновки ЧВ или складного рупора.')
       if(!box&&!line&&kind!=='horn')throw Error('Автоподбор для этого оформления отсутствует. Задайте геометрию.')
       if((goal.port&&kind!=='vented')||(goal.qtc&&kind!=='sealed')||(goal.fb&&kind==='sealed'))
@@ -49,7 +50,7 @@ export function calculate({driver,demo,variants,room,frequencies}){
         warnings.push('Параметры ПИ оценочные.')
       }
     }else if(kind==='bp4'||kind==='bp6'){
-      if(!p.bp22)warnings.push('Стартовые размеры бандпасса IRIS, без оптимизации.')
+      if(!p.bp22&&!optimize)warnings.push('Стартовые размеры бандпасса IRIS, без оптимизации.')
       q=api.bp22Default(p,Number(kind.at(-1)))
     }else if(kind==='horn')q.horn=true
     else if(line){
@@ -58,6 +59,59 @@ export function calculate({driver,demo,variants,room,frequencies}){
     }else if(kind==='ortho'){
       q.ortho27=true
       q.nosov26??=api.noDefault26(p,p.t)
+    }
+    if(optimize){
+      if(goal.port||goal.qtc||kind==='ortho'&&goal.fb)throw Error('Несовместимая цель.')
+      let best,accepted=0,last
+      const target=goal.vb&&kind!=='ortho'?Math.cbrt((goal.vb+p.disp)*1e6/
+        ((q.w-2*q.t)*(q.h-2*q.t)*(q.d-2*q.t))):1
+      for(const size of [...new Set([1,target,target*.85,target*1.1,target*1.25])])
+        for(const tune of [1,.75,1.25])try{
+          let a=structuredClone(q)
+          if(a.ortho27){
+            const n=a.nosov26
+            n.w*=size;n.g*=tune
+          }else{
+            for(const k of ['w','h','d'])a[k]=Math.round(2*q.t+(q[k]-2*q.t)*size)
+            a.x=a.w/2;a.y=a.h/2
+            if(a.bp22){
+              const b=a.bp22
+              b.rear=Math.round(b.rear*size);b.lf=Math.round(b.lf*tune)
+              if(b.order===6)b.lr=Math.round(b.lr*tune)
+            }else{
+              a.pr25.add=Math.max(0,(a.pr25.m+a.pr25.add)*tune-a.pr25.m)
+              a.pr25=PR25.layout(a,a.pr25,true)
+            }
+          }
+          a=Format20.migrate(Format20.project(a))
+          let net,fb,low,dims
+          if(a.ortho27){
+            const n=a.nosov26,g=api.noGeo26(a,n)
+            if(g.issues.length)continue
+            const curve=api.hearCurve27(a,g)
+            if(!curve)continue
+            net=g.v;dims=[n.w,g.H,n.g]
+            const levels=Array.from({length:64},(_,i)=>curve.sample(10*(curve.limit/10)**(i/63)).db)
+            const index=levels.findIndex(x=>x>=Math.max(...levels)-3)
+            low=index<0?null:10*(curve.limit/10)**(index/63)
+          }else{
+            const trial=api.evaluateCandidate(a)
+            if(!trial?.result||trial.issues.some(i=>i.level==='bad'))continue
+            const r=trial.result
+            net=r.net;fb=r.fb??r.bp22?.front?.fb;low=r.f3
+            dims=[a.w,a.h,a.d+a.flange]
+          }
+          if(dims.some((d,i)=>d>([goal.width,goal.height,goal.depth][i]??Infinity)))continue
+          const error=(x,y)=>y?Math.abs(Math.log(x/y)):0
+          const score=error(net,goal.vb)+error(fb,goal.fb)+(goal.vb||goal.fb?0:low)
+          if(!(net>0&&low>0&&Number.isFinite(score)))continue
+          accepted++
+          if(!best||score<best.score)best={a,score,net,fb}
+        }catch(err){last=err.message}
+      if(!best)throw Error(last||'Нет допустимого варианта на сетке. Проверьте размеры и цели.')
+      q=best.a
+      warnings.push('Локальный подбор, допустимых вариантов: '+accepted+'. V = '+best.net.toFixed(2)+' л'+
+        (best.fb?' · Fb = '+best.fb.toFixed(2)+' Гц':'')+'. Сверьте отклонение от цели.')
     }
     if(!line&&v.turns!==undefined)throw Error('turns применяется только к ЧВ и складному рупору.')
     if(!goal&&!demo&&!['bp4','bp6','ortho'].includes(kind)&&!line&&
