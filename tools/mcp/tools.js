@@ -1,5 +1,6 @@
 import {z} from 'zod'
 import {registerWorkshop} from './workshop.js'
+import {registerValidation} from './validation.js'
 import {openIRIS,run} from './engine.js'
 import {calculate,inspectOrCall} from './calculations.js'
 import {editor,editorSchema} from './editor.js'
@@ -14,6 +15,7 @@ const goal=z.object({
 
 export function registerIRIS(server,root,driver,response,runMethod=run){
   registerWorkshop(server,root,response)
+  registerValidation(server,root,response)
   server.registerTool('iris_reference',{
     description:'Справочник текущей сборки. fields — единицы и диапазоны полей, пример T/S и методы iris_module. project — полный пример JSON и параметры БП, ПИ, ORTHO. vehicle — схема и пример авто ЧВ.',
     inputSchema:{section:z.enum(['fields','project','vehicle']).default('fields')}
