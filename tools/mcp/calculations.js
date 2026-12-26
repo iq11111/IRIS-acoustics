@@ -128,27 +128,137 @@ export function calculate({driver,demo,variants,room,frequencies}){
 
 // Only public computation methods on the fixed set of solver modules from engine.js.
 export async function inspectOrCall({module,args,section}){
-  const {modules,base,fields,Format20,bp22Default,noDefault26}=getAPI()
+  const api=getAPI()
+  const {modules,base,fields,Format20,bp22Default,noDefault26}=api
+  const adapters={
+    'Coil14.simulate':'p,data',
+    'PortAdvice14.suggest':'p',
+    'Song13.analyze':'p,g=null,r=null',
+    'Song13.onAxis':'p,g=null,r=null,a=null,frequencies',
+    'PortGap13.geometry':'p,g=null',
+    'PortGap13.solve':'p,b=null,L,nominal',
+    'PortGap13.circuit':'gap,rho,baseMass,wallZ=null,omega',
+    'BraceGeometry.mask':'p,index,spec,x,y',
+    'Shape.issues':'q',
+    'Solid.readSTL':'bytes,unit,walls',
+    'Solid.wave':'mesh,s,c,sigmaOverride,steps=0',
+    'PR25.project':'p,face,matrix2x4,sep=0,xy',
+    'PR25.model':'a,Cab,hz',
+    'Phasor15.solve':'data,project,detail=false,hz',
+    'AirMix16.prepare':'model,field,kind,time',
+    'AirMix16.grid':'m,face,depth,channel,uv'
+  }
   const methods=new Map()
   for(const [name,obj] of Object.entries(modules)){
     for(const [key,fn] of Object.entries(obj)){
       if(typeof fn==='function'&&key!=='html')methods.set(name+'.'+key,[obj,fn])
     }
   }
-  if(module){
+  if(module!==undefined){
     if(!methods.has(module))throw Error('Неизвестный метод. См. iris_reference.')
     const [obj,fn]=methods.get(module)
-    const result=await fn.apply(obj,args)
+    // Callbacks stay inside Preview. Only data crosses the JSON boundary.
+    const [p,b,c,d,e]=args
+    const issues=[]
+    switch(module){
+      case 'Coil14.simulate': {
+        const line=api.projectLine(p),info=api.ventClearance(p)
+        args[2]=(re,hz)=>api.solveModel(api.working({...p,thermal:'hot',hotRe:re,
+          source13:true,sourceHz13:hz},info),line)?.rows?.[0]
+        break
+      }
+      case 'PortAdvice14.suggest': {
+        const initial=api.evaluateCandidate(structuredClone(p))
+        if(!initial?.result)throw Error('Проверьте исходный проект ФИ.')
+        args[1]=q=>{
+          const n=api.validate(structuredClone(q))
+          api.syncDriverVolume(n)
+          if(!api.fitPort(n)||['x','y','px','py','pl','d','ribX','ribX2','lp'].some(k=>n[k]!==q[k]))return null
+          const a=api.evaluateCandidate(n)
+          if(!a?.result||a.issues.some(i=>i.level==='bad'||!initial.issues.some(j=>j.s===i.s)))return null
+          const input=api.working(n,a.cooling),g=api.portGeometry(n)
+          return {song:modules.Song13.analyze(input,g,a.result),result:a.result,input,g}
+        }
+        break
+      }
+      case 'Song13.analyze':
+      case 'Song13.onAxis':
+        args[2]??=modules.Enclosure.simulate(p)
+        args[1]??=api.portGeometry(p)
+        if(module==='Song13.onAxis')args[3]??=modules.Song13.analyze(p,args[1],args[2])
+        break
+      case 'PortGap13.geometry': {
+        const g=b??api.portGeometry(p)
+        // portGeometry already applied the outlet correction.
+        args[1]=g.gap13?.active?{...g,leff:g.gap13.leff0}:g
+        break
+      }
+      case 'PortGap13.solve': args[1]??=api.portGeometry(p);args[4]=api.portGeometry;break
+      case 'PortGap13.circuit':
+        if(d!=null){
+          if(!Number.isFinite(d.R)||!Number.isFinite(d.X))throw Error('wallZ: {R,X}')
+          args[3]=()=>({...d})
+        }
+        break
+      case 'Shape.issues': args[1]=(message,level)=>issues.push({message,level});break
+      case 'Solid.readSTL':
+        if(!Array.isArray(p)||!p.every(x=>Number.isInteger(x)&&x>=0&&x<=255))throw Error('STL: нужны байты 0–255.')
+        args[0]=Uint8Array.from(p).buffer
+        break
+      case 'PR25.project':
+        if(!Array.isArray(c)||c.length!==2||!c.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)))
+          throw Error('Нужна матрица проекции 2×4.')
+        args[2]=(x,y,z)=>c.map(([a,b,c,d])=>a*x+b*y+c*z+d)
+        args[3]??=0
+        break
+    }
+    let result=await fn.apply(obj,args)
+    switch(module){
+      case 'Solid.check': return true
+      case 'Shape.issues': return issues
+      case 'BraceGeometry.ventGap': if(result===Infinity)return null;break
+      case 'BraceGeometry.mask':
+        if(![d,e].every(Number.isFinite))throw Error('Задайте координаты x и y.')
+        return result(d,e)
+      case 'PortGap13.circuit':
+        if(!Number.isFinite(e)||e<=0||typeof result!=='function')throw Error('Задайте активный зазор или wallZ и частоту в рад/с.')
+        result=result(e)
+        break
+      case 'PR25.project':
+        if(!result.det)throw Error('Вырожденная проекция.')
+        if(e!=null){
+          if(!Array.isArray(e)||e.length!==2||!e.every(Number.isFinite))throw Error('Нужны две координаты.')
+          result.uv=result.uv(e)
+        }
+        break
+      case 'PR25.model':
+        if(c!=null){
+          if(!Number.isFinite(c)||c<=0)throw Error('Нужна положительная частота в Гц.')
+          result.load=result.load(c)
+        }
+        break
+      case 'Phasor15.solve': if(d!=null)result.probe=result.probe(d);break
+      case 'AirMix16.prepare': if(d!=null)result.at=result.at(d);break
+      case 'AirMix16.grid': if(e!=null)result.point=result.point(...e);break
+      case 'Solid.wave':
+        if(e!=null){
+          if(!Number.isInteger(e)||e<0||e>1000)throw Error('Допустимо 0–1000 шагов.')
+          result.pressure=result.advance(e*result.dt)
+        }
+        break
+    }
     if(result===undefined)throw Error('Метод не вернул данные.')
-    return JSON.parse(JSON.stringify(result))
+    if(typeof result==='number'&&!Number.isFinite(result))throw Error('Нет конечного численного результата.')
+    return JSON.parse(JSON.stringify(result,(_,v)=>ArrayBuffer.isView(v)?Array.from(v):
+      v instanceof Map||v instanceof Set?[...v]:v))
   }
   if(section==='vehicle')return {sample:modules.QW19.sample,schema:modules.QW19.schema}
   if(section==='project')return {project:Format20.project(base),bp4:bp22Default(base,4).bp22,
     bp6:bp22Default(base,6).bp22,pr25:modules.PR25.preset(base),nosov26:noDefault26(base,16)}
   const signatures=Object.fromEntries([...methods].map(([key,[,fn]])=>{
     const text=String(fn)
-    const args=text.match(/^[^(]*\(([^)]*)\)/)?.[1]??text.split('=>')[0]
-    return [key,args.slice(0,150).trim()]
+    const args=text.match(/^(\w+)\s*=>/)?.[1]??text.match(/^[^(]*\(([^)]*)\)/)?.[1]??''
+    return [key,adapters[key]??args.slice(0,150).trim()]
   }))
   return {fields,tsExample:modules.TsBench.example,tsFields:modules.TsBench.fields,signatures}
 }

@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1 test.js integration.test.js"
+    "test": "node --test --test-concurrency=1 test.js integration.test.js methods.test.js",
+    "test:methods": "node --test methods.test.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

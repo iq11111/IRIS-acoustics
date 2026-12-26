@@ -32,6 +32,7 @@ export async function openIRIS(build=preview()){
     const bridge=`window.getAPI=()=>({
       base,designBox,designLine,Format20,catalog,extra24,twinProblem21,valid,driverKeys,fields,
       bp22Default,noDefault26,noGeo26,hearCurve27,projectLine,working,solveModel,QW19,
+      portGeometry,ventClearance,evaluateCandidate,validate,syncDriverVolume,fitPort,
       current:()=>Format20.project(p),
       load:data=>{
         const q=Format20.migrate(data)
@@ -63,7 +64,13 @@ export async function openIRIS(build=preview()){
         Enclosure:{designBox,designLine,bp22Default,bp22Layout,bp22Solve,noGeo26,noDefault26,
           simulate,simulateLine,simulateHorn,projectLine,working,solveModel}}
     });`
-    const html=source.replace(marker,bridge+marker)
+    // The plate solver's dependency is bundled only in Preview's worker script.
+    const worker=source.match(/<script id="flexCode13" type="text\/plain">([\s\S]*?)<\/script>/)?.[1]
+    const eigen=worker?.match(/const Eigen13=[\s\S]*?(?=if\(typeof module[^\n]*module\.exports=Eigen13;)/)?.[0]
+    if(!eigen)throw Error('Не найден Eigen13 в flexCode13. Проверьте адаптер MCP.')
+    const flex=source.lastIndexOf('const Flex13=(()=>{')
+    if(flex<0)throw Error('Не найден модуль Flex13.')
+    const html=(source.slice(0,flex)+eigen+'\n'+source.slice(flex)).replace(marker,()=>bridge+marker)
     const context=page.context()
     await context.addInitScript(()=>{localStorage.setItem('iris.welcome20','1')})
     context.on('page',popup=>{if(popup!==page)popup.close().catch(()=>{})})

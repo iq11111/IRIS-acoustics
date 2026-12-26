@@ -70,6 +70,12 @@ test('Native projects, curves, editor and auxiliary calculations',async t=>{
   assert.ok(info.fields.fs)
   const ts=await call('iris_module',{module:'TsBench.solve',args:[info.tsExample]})
   assert.ok(ts.result.params.fs>0)
+  const projection=await call('iris_module',{module:'PR25.project',
+    args:[params,'front',[[2,0,0,1],[0,3,0,2]],0,[5,11]]})
+  assert.deepEqual(projection.result.uv,[2,3])
+  const sealed=JSON.parse(await readFile(results[0].files.project))
+  const flex=await call('iris_module',{module:'Flex13.prepare',args:[sealed.params,null,{quality:0}]})
+  assert.equal(JSON.parse(await readFile(flex.file)).blocks.length,6)
   assert.ok((await client.callTool({name:'iris_module',arguments:{module:'constructor.constructor'}})).isError)
   const request=(await call('iris_reference',{section:'vehicle'})).sample
   const search=await call('iris_module',{module:'QW19.search',args:[request]})

@@ -11,12 +11,12 @@ const goal=z.object({
   qtc:pos.optional(),port:z.enum(['tube','slot','floor','elbow']).optional()
 }).strict()
 
-export function registerIRIS(server,root,driver,response){
+export function registerIRIS(server,root,driver,response,runMethod=run){
   server.registerTool('iris_reference',{
     description:'Справочник текущей сборки. fields — единицы и диапазоны полей, пример T/S и методы iris_module. project — полный пример JSON и параметры БП, ПИ, ORTHO. vehicle — схема и пример авто ЧВ.',
     inputSchema:{section:z.enum(['fields','project','vehicle']).default('fields')}
   },async input=>{
-    const {value,buildSha256}=await run(inspectOrCall,input)
+    const {value,buildSha256}=await runMethod(inspectOrCall,input)
     return response({...value,buildSha256})
   })
 
@@ -46,9 +46,9 @@ export function registerIRIS(server,root,driver,response){
 
   server.registerTool('iris_module',{
     description:'Прямой вызов вычислительного метода IRIS из iris_reference.signatures с позиционными JSON-аргументами. Например TsBench.solve, QW19.search, QW19.report, Room9.simulate, CoilFit.fit, Phasor15.solve. Полный результат сохраняется в JSON. Не передавайте код.',
-    inputSchema:{module:z.string().max(90),args:z.array(z.unknown()).max(16).default([])}
+    inputSchema:{module:z.string().min(1).max(90),args:z.array(z.unknown()).max(16).default([])}
   },async input=>{
-    const {value,buildSha256}=await run(inspectOrCall,input)
+    const {value,buildSha256}=await runMethod(inspectOrCall,input)
     return response({buildSha256,...await saveModule(root,input.module,value)})
   })
 
