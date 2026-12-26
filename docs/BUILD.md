@@ -67,6 +67,8 @@ npm test --prefix tools/mcp
 npm audit --prefix tools/mcp --omit=dev
 ```
 
+Файловый обмен проверяется командой `node --test tools/mcp/external.test.js`. Установка внешних программ для синтетических тестов не требуется.
+
 Для проверки комплектов выполните `node --test tools/mcp/kit.test.js`. На Windows запускайте сборку и тесты последовательно в одном рабочем дереве, чтобы избежать одновременной замены HTML.
 
 Для проверки поиска выполните `node --test tools/mcp/optimize.test.js`. [Контрольные задачи](VALIDATION.md) используют синтетические данные.
