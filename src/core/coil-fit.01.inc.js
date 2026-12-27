@@ -8,19 +8,8 @@ const CoilFit=(()=>{
   function at(model,omega){
     const bs=model?.branches;
     if(!Number.isFinite(omega)||omega===0||!Array.isArray(bs)||!bs.length||bs.length>2)return [0,0];
-    let real=0,imag=0;
-    for(let i=0;i<bs.length;i++){
-      const b=bs[i];
-      if(!b||!positive(b.r)||!positive(b.l))return [0,0];
-      const k=omega*(b.l*.001/b.r);
-      if(Math.abs(k)<=1){
-        const x=b.r*k/(1+k*k);
-        real+=x*k;imag+=x;
-      }else{
-        const t=1/k,r=b.r/(1+t*t);
-        real+=r;imag+=r*t;
-      }
-    }
+    if(!bs.every(b=>b&&positive(b.r)&&positive(b.l)))return [0,0];
+    const [real,imag]=TransducerSI.blocked(bs.map(b=>({r_ohm:b.r,l_H:b.l*.001})),omega);
     return Number.isFinite(real)&&Number.isFinite(imag)?[real,imag]:[0,0];
   }
 

@@ -97,32 +97,9 @@ function foamGeometry20(p,layers=p.foam20,extraCuts=[]){
 // g² = (sigma + j omega rho/phi) y, y = j omega phi/K.
 // The free-air branch excludes the pore volume to avoid double counting.
 function foamAir20(layout,netEq,rho,c){
- const bulk=rho*c*c,free=(netEq-layout.pores)*.001/bulk;
- if(free<=0)throw Error('Проверьте объём оклейки и свободное место внутри.');
- return omega=>{
-  let real=0,imag=omega*free;
-  for(const {a,l,phi,sigma} of layout.slabs){
-   const b=omega*phi/bulk,r=-omega*omega/(c*c),u=sigma*b,m=Math.hypot(r,u);
-   const v=Math.sqrt((m-r)*.5),x=u/(2*v),xx=2*l*x,vv=2*l*v;
-   const den=Math.cosh(xx)+Math.cos(vv),tr=Math.sinh(xx)/den,ti=Math.sin(vv)/den;
-   const fac=a*b/m;
-   real+=fac*(v*tr-x*ti);
-   imag+=fac*(x*tr+v*ti)
-  }
-  return [real,imag]
- }
+ return TransducerSI.liningAir(SealedProject.slabsSI(layout),(netEq-layout.pores)*.001,rho,c);
 }
-
-function fillParameters(p) {
-  const code=Number(p.fill);
-  if(!Number.isInteger(code)||code<1||code>4)return {active:false,gamma:1,qa:null};
-  // Keep the calibrated coefficients of each medium and packing level separate.
-  const key=(code===1?'empty':p.fillMaterial)+'_'+code;
-  const custom=p.fillProfiles?.[key];
-  if(custom&&Number.isFinite(custom.gamma)&&Number.isFinite(custom.qa)&&custom.gamma>=1&&custom.gamma<=1.4&&custom.qa>=.1&&custom.qa<=1e6)
-    return {active:true,gamma:custom.gamma,qa:custom.qa};
-  return {active:true,gamma:[1,1.04,1.08,1.20][code-1],qa:[100,50,10,5][code-1]};
-}
+function fillParameters(p){return SealedProject.fillParameters(p)}
 // All dimensions in mm; areas in mm². Geometry may be previewed even for a
 // currently sealed system. Only simulate() applies the actual vent switch.
 // Parallel neck inertances: https://pmc.ncbi.nlm.nih.gov/articles/PMC10609198/
@@ -486,7 +463,7 @@ function portGeometry(p) {
   if(p.vent&&slot&&!p.rib&&p.fins18?.length){try{const ff=finGeom18(p);g.fin18=ff;g.shift+=ff.extra;g.leff+=ff.extra;g.corrections[0]+=ff.extra;g.ribsMm3+=ff.inside*1e6;g.airMm3-=ff.inside*1e6}catch(err){g.finError18=err.message;g.valid=false}}
   if(p.vent&&!slot&&Bell29.on(p))Bell29.apply(p,g);
   if(p.shape29&&p.vent&&!bend){
-    const reach=globalThis.irisShape29?.portReach?.(p,g)??p.portReach29;
+    const reach=p.portReach29??globalThis.irisShape29?.portReach?.(p,g);
     if(Number.isFinite(reach)){g.topGap=reach-pl;g.localD=reach+t}
   }
   g.gap13=g.bell29?Bell29.gap(p,g,portGapEngine13()):portGapEngine13()?.geometry(p,g)??null;

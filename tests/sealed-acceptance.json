@@ -1,0 +1,173 @@
+{
+  "protocol": "iris.sealed.stage2.v1",
+  "base": "29b61b24bb92c832bcf82966d55afd0999ecc4f8",
+  "release": {
+    "tag": "v29.2-preview.8",
+    "sha256": {
+      "IRIS-source.zip": "bee66346ea6213578015ba254d88b197d68cbefe9c787f6cced97632a6c919d5",
+      "IRIS-Wavecraft-29.2-Preview-8.html": "cc9067c808e3793971a45670d71442d06cd498b9503f0fa1b79d01967f06e0c4",
+      "LICENSE.txt": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "SHA256SUMS.txt": "a375386579261f30616b3b52faa7df35725bd4e2c033de6bb296c8be83677af8"
+    },
+    "tree": "64f6f35d99ddf95afd93d093a9536592962f3fe3",
+    "ci": 52085583900,
+    "passed": 50,
+    "previous": 49,
+    "IR169": 108,
+    "controls": 52
+  },
+  "previous": {
+    "six": "ec656c9a9765c8736e442a82e28421545c7b9233",
+    "seven": "00352210ba95f1e1ca5ecc7bf66c47ebb8d97834",
+    "ir169": "32d8153d69562383c94093882b5d09e5f9c73446",
+    "local8": "f2ce9461ec58dbcaaa66df6c34f32518aa03f7f5"
+  },
+  "references": {
+    "OpenISD": {
+      "rev": "12956b87a0ebf7c22208d1ba37b993cd59ae3cd5",
+      "license": "MIT",
+      "complex": "2.4.3",
+      "model": "gyrator",
+      "Ql": 1000000,
+      "Qa": 1000000
+    },
+    "ElectroacPy": {
+      "rev": "631374f1a335308130374b46e4b3a19f6936e333",
+      "license": "GPL-3.0",
+      "release": "2025.7.1",
+      "wheel": "131f54a003116bbe9049ffb5dc37264ee46de78d9c7eb62cf9f164e1a25ae857",
+      "nativeQab": 1000000000000,
+      "nativeQal": 1000000000000
+    }
+  },
+  "legacy": {
+    "freq": [
+      1e-10,
+      1e-12
+    ],
+    "phase": [
+      1e-8,
+      0
+    ],
+    "gd_ms": [
+      1e-8,
+      1e-10
+    ],
+    "default": [
+      1e-9,
+      1e-10
+    ],
+    "id_count_flag": [
+      0,
+      0
+    ],
+    "csv": "byte-identical within engine",
+    "json": "structural equality"
+  },
+  "theory": {
+    "fc_Hz": [
+      1e-10,
+      1e-12
+    ],
+    "qtc": [
+      1e-11,
+      1e-12
+    ],
+    "m": [
+      1e-13,
+      1e-10
+    ],
+    "ohm": [
+      1e-10,
+      1e-10
+    ],
+    "Pa": [
+      1e-11,
+      1e-10
+    ],
+    "rad": [
+      1e-10,
+      1e-10
+    ],
+    "dB": [
+      1e-9,
+      1e-10
+    ],
+    "W": [
+      1e-11,
+      1e-10
+    ],
+    "default": [
+      1e-11,
+      1e-10
+    ]
+  },
+  "external": {
+    "ohm": [
+      2e-7,
+      1e-8
+    ],
+    "Pa": [
+      1e-8,
+      1e-8
+    ],
+    "m": [
+      1e-11,
+      1e-8
+    ],
+    "rad": [
+      1e-7,
+      1e-8
+    ],
+    "dB": [
+      0.000001,
+      1e-8
+    ],
+    "m3/s": [
+      1e-11,
+      1e-8
+    ],
+    "default": [
+      1e-9,
+      1e-8
+    ]
+  },
+  "perf": {
+    "pairs": 3,
+    "medianIncreaseMax_ms": 0.5,
+    "medianIncreaseFrac": 0.1,
+    "p95FrameIncreaseMax_ms": 16,
+    "p95FrameIncreaseFrac": 0.15,
+    "heapExtraMiB": 2,
+    "heapIncreaseFrac": 0.15
+  },
+  "caseSI": {
+    "outer_m": [
+      0.49,
+      0.36,
+      0.374
+    ],
+    "panel_m": 0.018,
+    "driver_m3": 0.0025,
+    "other_m3": 0,
+    "fs_Hz": 36,
+    "qes": 0.46,
+    "qms": 5,
+    "vas_m3": 0.0582,
+    "re_ohm": 3.4,
+    "sd_m2": 0.033,
+    "le_H": 0.0009,
+    "ideal_le_H": 0,
+    "rs_ohm": 0,
+    "voltage_Vrms": 1,
+    "c_m_s": 343,
+    "rho_kg_m3": 1.204,
+    "distance_m": 1,
+    "angle_rad": 0,
+    "p_ref_Pa": 0.00002,
+    "grid": "10 * 100 ** (i / 512), i=0..512",
+    "fill": "none",
+    "leak": "disabled",
+    "filters": "none"
+  }
+}

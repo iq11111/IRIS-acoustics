@@ -280,8 +280,14 @@ $('compare').onclick=()=>{
  $('compare').classList.toggle('on',!!ref);$('keyOld').hidden=!ref;if(ref){$('keyOld').textContent='База · '+summary(ref.p,ref.r);$('keyOld').title=ref.p.name;notify('Кривая зафиксирована. Измените параметры или замените динамик.')}
  setCurve(curve==='air'&&!p.bp22&&!ref?.p.bp22&&!p.fold&&!p.vent&&!p.horn&&!ref?.p.vent&&!ref?.p.horn&&!ref?.p.fold?'db':curve)
 };
-function schedule(){if(!frame)frame=requestAnimationFrame(render)}
+const projectClock2=WorkerRevision2.create();
+function schedule(){
+ // Invalidate immediately, even before a queued frame, including A -> B -> A.
+ projectClock2.advance();
+ if(!frame)frame=requestAnimationFrame(render)
+}
 function render(){
+ projectClock2.advance();
  cancelAnimationFrame(frame);frame=0;headReset29();displayMaterial31();if(p.ortho27){cancelSkin31();syncHistory22();orthoRun27();backup21.later();return}if(oDesk27)orthoExit27();
  if(measured?.trace9&&measured.trace9!==p.zTrace9){measured=null;measure.classList.remove('on')}
  syncOverlay29();derived();

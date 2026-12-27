@@ -32,6 +32,11 @@ jobs:
           node tests/delay.cjs
           node tests/nosov.cjs
           node tests/contour.cjs
+      - name: Single-driver sealed module and scene order
+        run: |
+          node --test tests/sealed.cjs tests/hardware-order.cjs
+          npm ci --no-fund --no-audit --ignore-scripts
+          node tests/sealed-architecture.cjs
       - name: Chromium regression on local files
         run: |
           python3 -m venv "$RUNNER_TEMP/iris-env"
@@ -81,3 +86,5 @@ jobs:
           python3 tests/driver-shape.py
           python3 tests/lab-routing.py
           python3 tests/vas-import.py
+          python3 tests/sealed-browser.py
+          python3 tests/shaped-depth.py

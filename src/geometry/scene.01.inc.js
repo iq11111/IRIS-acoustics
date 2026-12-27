@@ -1636,10 +1636,31 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       }
       g.restore()
     });
-    const parts=[{p:headFace.panel(current.x,current.y),paint:()=>driver(current,target==='driver')}];
-    Drivers29.extra(current).forEach((a,i)=>parts.push({p:headFace.panel(a.x,a.y),paint:()=>driver({...current,...a},target==='driver21'&&pickedHead29===i+1)}));
-    if(current.vent&&pipeFace)parts.push({p:pipeFace.panel(current.px,current.py),paint:port});
-    for(const a of parts)a.paint()
+    for(const part of shapedParts(inside)){
+      if(part.pipe)port();
+      else driver(part.q,part.index?target==='driver21'&&pickedHead29===part.index:target==='driver')
+    }
+  }
+  // Panel coordinates are in different local bases. Compare the projected
+  // spans in one cabinet frame before onPanel temporarily rotates the eye.
+  function shapedParts(inside){
+    const shape=globalThis.irisShape29,eye=[sa*ce,-se,-ca*ce];
+    const head=shape.mount(current),m=RISSceneSolids.mounting(current);
+    const axis=(panel,x,y,lo,hi,radius)=>({
+      start:panel.point(x,y,lo-separation),end:panel.point(x,y,hi-separation),radius
+    });
+    const radius=current.contour29?Math.hypot(...Frame29.ext(current.contour29.frame,current.contour29.angle)):
+      Math.max(current.diam/2,m.m);
+    const parts=Drivers29.all(current).map((d,index)=>({
+      index,q:index?{...current,...d}:current,
+      ...axis(head,d.x,d.y,inside?m.base:m.front,inside?m.base+m.G:m.paired?m.tip:0,radius)
+    }));
+    if(current.vent&&pipeFace){
+      const r=current.slot?Math.hypot(current.sw,current.sh)/2:
+        Math.max(Bell29.rim(current),Bell29.rim(current,true));
+      parts.push({pipe:true,...axis(shape.mount(current,true),current.px,current.py,0,inside?current.pl:0,r)});
+    }
+    return HardwareOrder29.backToFront(parts,eye)
   }
   function shapeCursor(e,z,kind){
     const f=kind==='port'?pipeFace:headFace;
@@ -1669,9 +1690,14 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
         return [q.x+dv[0],q.y+dv[1]]
       })
     };
-    if(head(current))return 'driver';
-    for(const [i,d] of Drivers29.extra(current).entries())if(head({...current,...d})){pickedHead29=i+1;return 'driver21'}
-    if(current.vent&&pipeFace?.cos>.08&&typeof onPortMove==='function'){
+    // Visible rims have priority over rear hits when projections overlap.
+    for(const part of shapedParts(false).reverse()){
+      if(!part.pipe){
+        if(!head(part.q))continue;
+        if(!part.index)return 'driver';
+        pickedHead29=part.index;return 'driver21'
+      }
+      if(pipeFace.cos<=.08||typeof onPortMove!=='function')continue;
       const c=pipeFace.panel(current.px,current.py,-separation);
       const [x,y]=pipeFace.delta([u-c[0],v-c[1]]);
       const hit=current.slot?Math.abs(x)<=current.sw/2+3&&Math.abs(y)<=current.sh/2+3:Tube29.hit(current,x,y);

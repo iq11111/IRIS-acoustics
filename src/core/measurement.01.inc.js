@@ -78,12 +78,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = parseRewTe
 ;
 // Volumes in litres, dimensions in millimetres. M-Vd is referenced to
 // the underside of the flange. Effective displacement is relative to inner Vb.
-function temperatureFactor(q){
- const t0=q.measureTemp??20,t=q.coilTemp??(t0+(q.rise||0));
- const metal=q.coil14?.material,alpha=metal==='cu'?.0038:metal==='al'?.0039:0;
- if(alpha)return (1+alpha*(t-20))/(1+alpha*(t0-20));
- return (234.5+t)/(234.5+t0)
-}
+function temperatureFactor(q){return SealedProject.temperatureFactor(q)}
 function driverOffset(mount,t,f){return mount==='flush'?f:mount==='rear'?t+f:0}
 function seatCorrection(mount,t,f,a,c){
  return Math.PI/4*(mount==='rear'?a*a*f:-c*c*(t-(mount==='flush'?f:0)))/1e6
@@ -121,9 +116,7 @@ function isoDimensions29(q){
 function isPair(q){return q.isobaric==='parallel'||q.isobaric==='series'}
 function pairPe(q){return q.pe*(isPair(q)?2:Drivers29.count(q))}
 function acousticPair(q){
- if(!isPair(q))return q;
- const a=q.isobaric==='parallel'?.5:2;
- return {...q,...(q.isoLayout22==='back'?{disp:isoDimensions29(q).displacement}:{}),vas:q.vas/2,re:q.re*a,le:q.le*a,pe:pairPe(q)}
+ return ProjectInputs2.applyPair(q,isPair(q)&&q.isoLayout22==='back'?isoDimensions29(q).displacement:undefined)
 }
 function driverExtension(q){
  return isPair(q)?isoDimensions29(q).extension:Math.max(0,q.flange-driverOffset(q.mount,q.t,q.flange))

@@ -132,7 +132,12 @@ def public_files():
             require(paths("standard") == paths("ocr"), "Divergent solvers " + area)
     selected = sorted(set(files) | {
         "README.md", "CONTRIBUTING.md", "LICENSE", ".gitignore", ".gitattributes",
+        "package.json", "package-lock.json",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
+        "tests/stage2_browser.py", "tests/sealed-browser.py", "tests/shaped-depth.py", "tests/hardware-order.cjs",
+        "tests/sealed.cjs", "tests/sealed-architecture.cjs", "tests/sealed-oracle.cjs", "tests/sealed-acceptance.json",
+        "docs/SEALED-ACCEPTANCE.md", "docs/SEALED.md", "docs/SEALED-REFERENCES.md",
+        "contracts/sealed-si.schema.json", "examples/sealed.json", "examples/solve.cjs",
         "tests/browser.py", "tests/physics.cjs", "tests/builder.py", "tests/vas-import.py", "tests/catalog.py",
         "tests/shapes.cjs", "tests/shape-ui.py", "tests/platforms.cjs", "tests/pad-ui.py",
         "tests/segments.cjs", "tests/segments-ui.py", "tests/fill-ui.py",

@@ -1,0 +1,14 @@
+{
+  "name": "iris-sealed-engineering-tests",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Offline numerical tests and optional development-only boundary audit for IRIS",
+  "scripts": {
+    "test": "node --test tests/sealed.cjs tests/hardware-order.cjs",
+    "test:architecture": "node tests/sealed-architecture.cjs"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "eslint-scope": "8.4.0"
+  }
+}

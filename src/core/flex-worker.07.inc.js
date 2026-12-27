@@ -4,7 +4,7 @@ function compare14(metrics,ref){
  metrics.massRef=ref.spl;metrics.skinRef=ref.skin;metrics.deltaRef=ref.delta;
 }
 function computeAt(hz){
- const {model,solve,reference}=state,row=solve(hz).rows[0],s=row.source13;
+ const {model,solve,reference,ticket}=state,row=solve(hz).rows[0],s=row.source13;
  const a=Flex13.response(model,hz,s,true);
  const fields=Flex13.fields(model,a);
  const {Qr,Qi,U,V,total,shell,adjusted,...metrics}=a;
@@ -16,12 +16,20 @@ function computeAt(hz){
   metrics.frontRef=Flex13.fields(reference,ref)[face].peak;
  }
  let largest=0,index=0;fields.forEach((v,i)=>{if(v.peak>largest){largest=v.peak;index=i}});
- postMessage({type:'point',metrics,fields,index,largest});
+ postMessage({ticket,type:'point',metrics,fields,index,largest});
 }
 self.onmessage=e=>{
+ const {ticket,job,options,hz,compare,type}=e.data||{};
  try{
-  const {p,g,options,hz,compare}=e.data;
-  if(p){
+  if(!WorkerRevision2.valid(ticket))throw new RangeError('Missing project revision');
+  if(type==='sealed-si/1'){
+   state=null;
+   const result=SealedSI.solve(e.data.input);
+   return postMessage({type:'sealed-response/1',ticket,result});
+  }
+  if(job){
+   state=null;
+   const {q:p,g}=ProjectInputs2.read(job);
    const solve=sourceHz13=>{
     const a={...p,source13:true,sourceHz13};
     return a.fold?simulateLine(a,g):a.horn?simulateHorn(a):simulate(a);
@@ -50,10 +58,11 @@ self.onmessage=e=>{
     }
    }
    sweep.sort((a,b)=>a.f-b.f);
-   state={model,solve,reference};
-   postMessage({type:'sweep',mesh:model.mesh,info:model.info,sweep,limit:run.limitHz});
+   state={model,solve,reference,ticket};
+   postMessage({ticket,type:'sweep',mesh:model.mesh,info:model.info,sweep,limit:run.limitHz});
   }
+  if(!WorkerRevision2.same(state?.ticket,ticket))throw new RangeError('Expired project');
   computeAt(hz);
- }catch(e){postMessage({type:'error',message:String(e.message||e)})}
+ }catch(e){postMessage({ticket,type:'error',code:e.code,path:e.path,message:String(e.message||e)})}
 };
 </script>

@@ -20,17 +20,20 @@ function computeSkin31(){
  if(p.bp22||DW29.on(p)||p.activePR25||p.duo29||p.shape29||p.twin21||p.ports20?.length>1||p.vent&&port()?.gap13?.blocked){
   skinStatus31='Показана базовая АЧХ. Вклад панелей для этой конфигурации не рассчитан.';return
  }
- const id=skinRun31,source=result,name=stockName31(p);
+ const id=skinRun31,source=result,name=stockName31(p),ticket=projectClock2.token();
+ const current=()=>id===skinRun31&&source===result&&projectClock2.current(ticket);
  skinStatus31='Вычисляю вклад стенок…';
  skinTimer31=setTimeout(()=>{
-   const fail=t=>{if(id!==skinRun31)return;cancelSkin31();skinStatus31='Вклад стенок не рассчитан. '+t;draw()};
+   if(!current())return;
+   const fail=t=>{if(!current())return;cancelSkin31();skinStatus31='Вклад стенок не рассчитан. '+t;draw()};
    try{
     if(!skinUrl31)skinUrl31=URL.createObjectURL(new Blob([$('flexCode13').textContent,'\nself.onmessage=(',solveAssembly18.toString(),');'],{type:'text/javascript'}));
-    const q=working(p,cooling),g=projectLine(p);
+    const job=workerJob2(p,projectLine(p),cooling);
     const task=skinTask31=new Worker(skinUrl31);
-    task.onerror=e=>{e.preventDefault();fail(e.message||'Проверьте параметры сборки.')};
+    task.onerror=e=>{e.preventDefault();if(skinTask31!==task)return;fail(e.message||'Проверьте параметры сборки.')};
     task.onmessage=e=>{
-     if(id!==skinRun31||source!==result){task.terminate();return}
+     if(!current()||skinTask31!==task){task.terminate();return}
+     if(!projectClock2.accept(ticket,e.data?.ticket))return;
      const a=e.data;
      if(a.error)return fail(a.error);
      const max=Math.min(1000,a.limit||1000,source.limitHz||1000);
@@ -43,7 +46,7 @@ function computeSkin31(){
      if(ref?.r===source)ref.layer31=skinLayer31;
      draw()
     };
-    task.postMessage({jobs:[{q,g}],hz:freq})
+    task.postMessage({ticket,jobs:[job],hz:freq})
    }catch(e){fail(e.message)}
  },210)
 }

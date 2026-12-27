@@ -69,40 +69,42 @@ function portWallModel(p,g,rho,wb,Map) {
   return {info,impedance};
 }
 
-// Optional small-signal ports for the vibration solver. Pressure is positive
-// in compression. Volume flow u is positive INTO the rear air space. The
-// speaker moves forward, so its contribution to u is -S*v. All phasors are
-// SI RMS, exp(+j*w*t). The direct field omits the common listener delay r0/c.
-function sourceModel13(p,{S,M,C,R,bl,bl2,rs,volts,mul,sum,div}) {
-  const frequency=p.sourceHz13;
-  if(frequency!==undefined && !(Number.isFinite(frequency)&&frequency>=10&&frequency<=1000))
+// Keep the vibration and assembly probe range of Preview 8.
+function sourceModel13(p,parts){
+  const f=p.sourceHz13;
+  if(f!==undefined&&!(Number.isFinite(f)&&f>=10&&f<=1000))
     throw new RangeError('Для расчёта колебаний выберите частоту от 10 до 1000 Гц.');
-  function sample({omega,coil,Zm,D,flow,pressure,forceOverD,current,velocity,pa,horn}) {
-    // At fixed source voltage dI = -BL*dv/(Zcoil+Rs). D is the original
-    // mechanical denominator including the rear load, before this feedback.
-    // pressure / flow is that load. Zm excludes acoustic loads explicitly
-    // supplied here. Keep a front horn's own transfer numerator separate.
-    const Zem=div([bl2,0],[coil[0]+rs,coil[1]]);
-    const inv=div([1,0],sum(D,mul(Zem,flow)));
-    const mechanical=sum(Zm,Zem);
-    const response=mul(mechanical,inv);
-    const zin=horn?mul(horn.rear,mul(sum(mul(mechanical,flow),mul([S*S,0],horn.front)),inv))
-                  :mul(pressure,response);
-    const drive=mul([-S*volts,0],forceOverD);
-    const dv=mul([S,0],mul(pressure,inv));
-    const support=[R,-1/(omega*C)],reaction=sum(support,Zem);
-    // The suspension pulls on the frame, the motor reacts against it.
-    // Air and enclosure losses act on the diaphragm, not on the frame.
-    const force=mul([volts,0],sum(mul(support,velocity),mul([-bl,0],current)));
-    const source={pc:mul(pressure,drive),pa:mul(pa,[volts,0]),zin,
-      v:mul(velocity,[volts,0]),mms:M,force,dv,dforce:mul(reaction,dv)};
-    return {source,drive,response,inv,mechanical,reaction};
-  }
-  return {frequency,sample};
+  return TransducerSI.coupling(f,parts);
+}
+
+// The pre-packet interface for a lined sealed cavity passes its calculated
+// lining and gross volume to a worker. A lining has cutouts on specific
+// mounting planes. Keep those exact planes with the *returned* layout for
+// this round trip. Never infer a plane from the driver's local coordinates.
+// This compatibility record is neither a project field nor a new job format.
+function liningKey29(q){
+  return JSON.stringify([q.shape29,q.w,q.h,q.d,q.t,q.airShapeLitres29,
+    q.x,q.y,q.diam,q.cut,q.depth,q.driverDepth,q.contour29,q.twin21,q.isobaric,q.isoLayout22,
+    q.ventDia,q.ventMin,q.driverWall29,q.stiffeners,q.foam20]);
+}
+function legacyLayout29(p){
+  const mount=p.liningAir29?.cutouts29;
+  if(!mount||!p.foam20||p.vent||Object.hasOwn(p,'apertures29')||mount.forLayout!==liningKey29(p))return p;
+  return {...p,apertures29:mount.frames}
 }
 
 function simulate(p) {
   'use strict';
+  ProjectInputs2.checkPair(p);
+  // A legacy page probe may supply an entire, unprepared non-rectangular
+  // project. Only that case can ask the geometry layer to make a snapshot.
+  // Prepared jobs and the SI solver never require a browser binding.
+  const shaped=ProjectInputs2.shaped(p);
+  const fromEditor=shaped&&!ProjectInputs2.hasShapeData(p);
+  p=ProjectInputs2.withShape(p,!shaped?null:fromEditor?
+    globalThis.irisShape29?.solverSnapshot?.(p):legacyLayout29(p));
+  // This is the effective-input seam. Raw projects enter through working().
+  if(SealedProject.accepts(p))return SealedProject.legacy(p,p.foam20?foamGeometry20(p):null);
   const pr=p.activePR25&&!p.fold&&!p.vent&&!p.bp22&&!p.horn?PR25.clean(p.pr25):null;
   // Common piston velocity, uniform chamber pressure, matched heads and
   // equal drive polarity. Sd and Vas add. C_total=C/N, M_total=N*M.
@@ -113,7 +115,7 @@ function simulate(p) {
   const pi = Math.PI, tau = 2*pi, c = p.speed ?? 343, rho = p.tsData?.bulk?p.tsData.bulk/(c*c):1.204, sqrt2 = Math.SQRT2;
   const {w,h,d,t,pd,pl,fs,qes,qms,vas,re} = p;
   const {rs=0,le=0,ql=7,dist=1,volts=2.83,angle=0,disp=0,brace=0} = p;
-  const gross = (p.shape29&&(globalThis.irisShape29?globalThis.irisShape29.calc(p)?.L:p.airShapeLitres29))||(w-2*t)*(h-2*t)*(d-2*t)/1e6;
+  const gross=shaped?p.airShapeLitres29:(w-2*t)*(h-2*t)*(d-2*t)/1e6;
   const slot = p.vent && p.slot === true, end=p.end??.732;
   const geo=portGeometry(p), {sw,sh,px,py}=geo, multi=geo.parallel20, gap13=multi?null:geo.gap13;
   if(geo.flareError29)throw new RangeError(geo.flareError29);
@@ -128,9 +130,7 @@ function simulate(p) {
   if(geo.bend&&!geo.fitBend)throw new RangeError('Проверьте длину полки, высоту подъёма Г-порта и зазор над выходом.');
   const portLitres = geo.dispMm3/1e6;
   // Workers receive the same compact layer model as the interactive preview.
-  const lining=p.foam20&&p.shape29&&(globalThis.irisShape29?.active(p)?foamShape29.layout(p):
-    !globalThis.irisShape29&&p.liningAir29);
-  const foamCalc20=p.foam20?(lining||foamGeometry20(p)):null;
+  const foamCalc20=p.foam20?(shaped?p.liningAir29:foamGeometry20(p)):null;
   const prLitres=pr?pr.n*pr.disp:0;
   const net = gross-disp-brace-prLitres-portLitres-(foamCalc20?.solid||0);
   const S = p.sd/1e4, Sp=vent?(geo.sumArea20||geo.a)/1e6:0;
@@ -143,20 +143,11 @@ function simulate(p) {
     throw new RangeError('Проверьте объём, размеры и параметры динамика');
   }
   // Recover the equivalent mass, compliance, motor strength and mechanical loss.
-  const ws = tau*fs;
-  const C = vas/1000/(rho*c*c*S*S), M = 1/(ws*ws*C), R = ws*M/qms;
-  const bl2 = ws*M*re/qes, bl = Math.sqrt(bl2);
-  const qts = 1/(1/qms+1/qes);
-  const ratio = Math.sqrt(1+vas/netEq);
-  const fc = vent||pr ? null : fs*ratio;
-  // Closed-box fill comparison: lump QL and Qa into equivalent viscous
-  // damping at Fc. The measured Qms of the free driver stays unchanged.
-  const losses = !vent && !pr && active ? 1/ql+1/qa : 0;
-  const Rbox = losses ? tau*fc*M*losses : 0;
-  let qtc = vent||pr ? null : ratio/(1/qms+re/(qes*(re+rs))+ratio*losses);
-  const Cab = V/(rho*c*c);
+  const {C,M,R,bl2,bl,qts}=TransducerSI.motor(fs,vas/1000,qms,qes,re,rho,c,S);
+  const Cab=V/(rho*c*c);
   const liner20=foamCalc20?.volume?foamAir20(foamCalc20,netEq,rho,c):null;
-  if(!vent&&!pr&&liner20){const [g,b]=liner20(tau*fc);qtc=1/(1/qtc+S*S*g/((g*g+b*b)*tau*fc*M))}
+  const {fc,qtc,Rbox}=vent||pr?{fc:null,qtc:null,Rbox:0}:
+    TransducerSI.alignment(fs,vas/1000,V,qes,qms,re,rs,active?1/ql+1/qa:0,M,S,liner20);
   const Map = vent ? rho*leff/1000/Sp : 0;
   const prModel=pr?PR25.model(pr,Cab):null;
   const wb = pr?prModel.wb:vent ? 1/Math.sqrt(Map*Cab) : 0;
@@ -201,7 +192,7 @@ function simulate(p) {
     const mic=localMic||rect&&slotMic;
     if(mic)axial=Math.abs(mic[2])/1000;
     const b=mic?Math.hypot(x-mic[0],y-mic[1])/1000:Math.hypot(lateral-(x-w/2)/1000-offset26,(y-h/2)/1000);
-    const radius = Math.sqrt(area/pi);
+    if(!rect&&!(ellipse&&Tube29.oval(ellipse)))return TransducerSI.disk(area,b,axial,dist,c);
     const nodes = [0.033765242898424,0.169395306766868,0.380690406958402,
                    0.619309593041598,0.830604693233132,0.966234757101576];
     const weights = [0.085662246189585,0.180380786524069,0.233956967286346,
@@ -245,14 +236,6 @@ function simulate(p) {
           point(Math.hypot(axial,dx+r*rx*Math.cos(theta),dy+r*ry*Math.sin(theta)),weights[i]/24)
         }
       }
-    } else {
-      for (let i=0;i<6;i++) {
-        const r = Math.sqrt(nodes[i])*radius;
-        for (let j=0;j<12;j++) {
-          const path = Math.sqrt(axial*axial+b*b+r*r-2*r*b*Math.cos(pi*(j+.5)/12));
-          point(path,weights[i]/12);
-        }
-      }
     }
     return {
       r:Math.hypot(b,axial),
@@ -273,7 +256,7 @@ function simulate(p) {
     ((p.isoLayout22==='back'?2:p.isoLayout22==='tandem'?1:0)*p.driverDepth+2*p.flange+p.isoGap)/1000:0;
   // One fixed listener in enclosure coordinates, resolved into each real
   // mounting plane. Preserve all path delays through complex summation.
-  const plates=p.shape29?(globalThis.irisShape29?.mountingData?.(p)??p.apertures29):null;
+  const plates=shaped?p.apertures29:null;
   const onPlate=(f,x,y,area,rect=false,index=-1,offset=0,ellipse=null)=>{
     const mic=[w/2+1000*lateral,h/2,-1000*axial];
     const v=f.at.map((s,i)=>mic[i]-s-1000*offset*f.n[i]);
@@ -340,30 +323,15 @@ function simulate(p) {
   const tracePorts15=p.source13&&p.phasorTrace15&&vent?
     (outlets||(geo.split?geo.areas.map((a,i)=>plates?.pipe?onPlate(plates.pipe,px,py,a/1e6,true,i):aperture(px,py,a/1e6,true,i)):[port])):null;
   // rms phasors [real, imaginary]
-  const mul = ([a,b],[u,v]) => [a*u-b*v,b*u+a*v];
-  const div = ([a,b],[u,v]) => {
-    const sq = u*u+v*v;
-    return [(a*u+b*v)/sq,(b*u-a*v)/sq];
-  };
-  const sum = ([a,b],[u,v]) => [a+u,b+v];
-  const amp = ([a,b]) => Math.hypot(a,b);
-  function filter(f,cut,high) {
-    const x = f/cut;
-    return div([high ? -x*x : 1,0],[1-x*x,sqrt2*x]);
-  }
+  const {mul,div,sum,amp}=TransducerSI;
   const src=p.source13?sourceModel13(p,{S,M,C,R,bl,bl2,rs,volts,mul,sum,div}):null;
   const ratios=geo.split?geo.fracs.map((u,i)=>geo.a*u/geo.areas[i]):[1];
   const rows=[], angles=[];
-  const intervals = src?.frequency ? 0 : 512;
-  let f3 = null;
-  const threshold = -10*Math.log10(2);
   // A probe without a grid index evaluates the same model without touching
   // the public rows, phase unwrapping or the group delay stencil.
   function sample(f,i=-1) {
     const omega = f*tau;
-    let input = [1,0];
-    if (p.hp>0) input = mul(input,filter(f,p.hp,true));
-    if (p.lp>0) input = mul(input,filter(f,p.lp,false));
+    const input=TransducerSI.stimulus(f,p.hp,p.lp);
     // Rport in series with vent mass. QL remains a separate shunt and
     // Qa acts only in the cavity compliance branch.
     let zp=portZ?portZ(omega):null;
@@ -377,15 +345,9 @@ function simulate(p) {
      Yb[0]=G+Yp[0]+(a*r+b*j)/d;Yb[1]=Yp[1]+b/d}
     // Multiply the mechanical equation by cavity admittance so a lossless
     // port tuned exactly to this sample (Yb = 0) stays well conditioned.
-    const Zm = [R+Rbox,omega*M-1/(omega*C)];
-    const D = sum(mul(Zm,Yb),[S*S,0]);
     const coil = p.tsData?.fit?(typeof TsBench!=='undefined'?TsBench:require('./ts-measure.js')).branch(original21,omega).map(v=>v*reFac21):[re,omega*le/1000];
-    const Ze = sum(coil,div(mul([bl2,0],Yb),D));
-    const current = div(input,[Ze[0]+rs,Ze[1]]);
-    const forceOverD = div(mul([bl,0],current),D);
-    const velocity = mul(forceOverD,Yb);
-    const Ud = mul([S,0],velocity);
-    const pressure = mul([S,0],forceOverD); // inward acoustic load
+    const {Zm,D,Ze,current,forceOverD,velocity,Ud,pressure}=
+      TransducerSI.electrical(omega,input,coil,Yb,R,Rbox,M,C,S,bl,bl2,rs);
     const Up = mul([(pr||zp)?-Yp[0]:0,-Yp[1]],pressure);
     // Effective leakage is radiated at the driver. When both paths coincide
     // Utotal = Ud + Up - G*pressure = Ycavity*pressure (Small eq. 13).
@@ -470,60 +432,17 @@ function simulate(p) {
       rows[i].source13=source;
     }
   }
-  // A shallow local peak may just clear the threshold between grid points.
-  // Search its two adjoining intervals only when the observed curvature
-  // suggests a possible crossing. A quadratic peak could rise by at most
-  // curvature / 8 above the largest sample; allow a fourfold margin.
-  function hiddenF3(left,peak,right) {
-    const curvature=(peak.db-left.db)+(peak.db-right.db);
-    if(threshold-peak.db>curvature/2)return null;
-    const k=(Math.sqrt(5)-1)/2;
-    let lo=left.f,hi=right.f;
-    let a=hi-k*(hi-lo),b=lo+k*(hi-lo),ya=sample(a),yb=sample(b);
-    for(let n=0;n<20;n++){
-      if(ya>threshold||yb>threshold){
-        // A real above-threshold sample brackets the first rising crossing.
-        lo=left.f;hi=ya>threshold?a:b;
-        for(let j=0;j<24;j++){
-          const mid=(lo+hi)/2;
-          if(sample(mid)>=threshold)hi=mid;else lo=mid;
-        }
-        return (lo+hi)/2;
-      }
-      if(ya<yb){
-        lo=a;a=b;ya=yb;b=lo+k*(hi-lo);yb=sample(b);
-      }else{
-        hi=b;b=a;yb=ya;a=hi-k*(hi-lo);ya=sample(a);
-      }
-    }
-    return null;
-  }
-  for(let i=0;i<=intervals;i++){
-    sample(src?.frequency??10*100**(i/intervals),i);
-    if(!i||f3!==null)continue;
-    const prev=rows[i-1],{f,db}=rows[i];
-    if(prev.db>=threshold)continue;
-    if(db>=threshold){
-      // Keep ordinary grid crossings exactly as in previous versions.
-      f3 = prev.f*(f/prev.f)**((threshold-prev.db)/(db-prev.db));
-    }else if(i>1&&prev.db>=db&&prev.db>=rows[i-2].db){
-      f3=hiddenF3(rows[i-2],prev,rows[i]);
-    }
-  }
-  // -d(phi)/d(omega), central differences on an irregular frequency grid.
-  for (let i=0;intervals && i<=intervals;i++) {
-    const j = Math.max(1,Math.min(intervals-1,i));
-    const a=rows[j].f-rows[j-1].f, b=rows[j+1].f-rows[j].f;
-    const lo=(angles[j]-angles[j-1])/a, hi=(angles[j+1]-angles[j])/b;
-    const slope=(lo*b+hi*a+2*(rows[i].f-rows[j].f)*(hi-lo))/(a+b);
-    rows[i].gd = -slope*1000/tau;
-  }
+  const f3=TransducerSI.sweep(src?.frequency?[src.frequency]:TransducerSI.grid513(),sample,rows,angles,1000);
   const answer28={...(pr?{prLitres,pr25:{fp:prModel.fp,paths:prOut.map(a=>a.r),R:prModel.R,Cab}}:{}),...(foamCalc20?{foamCalc20}:{}),gross,net,netEq,gamma,qa,portLitres,eqD,leff,fb,fc,qtc,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
           ...(multi?{ports20:multi.map(({ref,shape},i)=>({...ref,r:outlets[i].r,area:shape.a,leff:shape.leff,litres:shape.dispMm3/1e6,gap:shape.topGap,
             share:Math.hypot(...atFb.shares[i]),peak:Math.max(...rows.map(z=>z.portPeaks[i])),gapPeak:Math.max(...rows.map(z=>z.gapPeaks[i]))}))}:{}),
           portR,portQ,portLoss,gap13,
           limitHz,rDriver:driver.r,rPort:port ? port.r : null,refSpl};
   if(multi&&!src)Object.defineProperty(answer28,'at28',{value:f=>sample(f,-2)});
+  if(fromEditor&&foamCalc20&&!p.vent){
+    answer28.foamCalc20={...foamCalc20,
+      cutouts29:{forLayout:liningKey29(original21),frames:original21.apertures29}};
+  }
   return answer28;
 }
 if (typeof module !== 'undefined' && module.exports) {

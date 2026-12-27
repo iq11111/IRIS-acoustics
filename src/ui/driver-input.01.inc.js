@@ -100,12 +100,6 @@ function meterText169(text){
  const reject=()=>{throw Error(document.documentElement.lang==='en'
   ?'Vas was not imported. Check the unit and enter one volume, for example Vas = 58.2 L.'
   :'Vas не перенесён. Проверьте единицу и задайте один объём, например Vas = 58,2 л.')};
- const scales=new Map();
- for(const [factor,labels] of [
-  [1,['l','л','liter','liters','litre','litres','литр','литра','литров','dm3','дм3']],
-  [1000,['м3','m3']], [.001,['cm3','см3','cc','ml','мл']], [1e-6,['mm3','мм3']],
-  [28.316846592,['ft3','cuft']], [.016387064,['in3','cuin']]
- ])for(const k of labels)scales.set(k,factor);
  const lines=text.normalize('NFKC').toLowerCase().replace(/["“”_]/g,'').replace(/[−–]/g,'-')
    .split(/\r\n?|\n/).map(s=>s.trim()).filter(s=>s&&!/^(?:from measurement|added mass(?: \d+)? measurement|secondary measurement)\b/.test(s));
  const next=/^(?:re|z\s*min|f\s*min|f\s*3|le|lef3|dd|sd|fs|qms|qes|qts|fts|lp|mms|cms|rms|bl|eta|η0?|eff|xmax|pe)\b/;
@@ -137,7 +131,7 @@ function meterText169(text){
   tail=tail.slice(u[0].length).trimStart();
   if(tail&&!next.test(tail)&&!/^([,;|]|$)/.test(tail))reject()
  }
- const factors=[m[1],after].filter(Boolean).map(s=>scales.get(s.replace(/[\s^]/g,'')));
+ const factors=[m[1],after].filter(Boolean).map(SealedProject.litreFactor);
  if(factors.some(k=>!k||k!==factors[0]))reject();
  if(!factors.length)return raw; // Existing unlabelled Vas field is in litres.
  const value=Number(m[2].replace(',','.'))*factors[0];

@@ -86,7 +86,10 @@ function openFlex13(start){
  if((Dock26.active(p)||Elbow29.rotated(p))&&port().gap13?.blocked)return notify('Для расчёта вибраций укоротите перекрытый канал.');
  if(p.bp22)return bp22Blocked();
  if(!result||geometry?.error)return notify('Сначала исправьте геометрию и проверьте расчёт АЧХ.');
- const dark=isDark12(),q=working(p,cooling),g=geometry;
+ const dark=isDark12(),g=geometry,job=structuredClone(workerJob2(p,g,cooling));
+ const {q}=ProjectInputs2.read(job),opened=projectClock2.token();
+ let ticket=null;
+ const currentProject=()=>projectClock2.current(opened);
  const original=Flex13.settings(p.flex13),dlg=$('dialog');
  let settings={...original},worker=null,workerURL='',busy=false,dirty=false,deadline=0;
  let sweep=[],point=null,mesh=null,info=null,fields=null,focus=-1,hz=+freq,limit=result.limitHz;
@@ -179,7 +182,8 @@ function openFlex13(start){
  }
  function request(){
   if(!worker||busy||!mesh||dirty)return;
-  busy=true;worker.postMessage({hz});
+  if(!currentProject())return;
+  busy=true;worker.postMessage({ticket,hz});
  }
  function setHz(n){
   hz=clamp(+n,10,1000);if(hz>band){band=hz<=500?500:1000;f('Band').value=band}
@@ -292,7 +296,8 @@ function openFlex13(start){
   f('App').classList.add('fxPending')
  }
  function run(){
-  if(stopped)return;
+  if(stopped||!currentProject())return;
+  ticket=projectClock2.token();
   dirty=false;mesh=null;fields=null;point=null;sweep=[];busy=true;
   f('Status').className='';f('Status').textContent='Расчёт матриц и мод…';
   f('App').classList.add('fxPending');f('Apply').disabled=f('Export').disabled=true;
@@ -300,9 +305,9 @@ function openFlex13(start){
   try{
    if(!workerURL)workerURL=URL.createObjectURL(new Blob([$('flexCode13').textContent],{type:'text/javascript'}));
    const running=worker=new Worker(workerURL);
-   worker.onerror=e=>{if(worker===running)fail(e.message||'Не удалось запустить расчёт. Проверьте разрешение на локальные сценарии.')};
+   worker.onerror=e=>{if(worker===running&&currentProject()&&!stopped&&!dirty)fail(e.message||'Не удалось запустить расчёт. Проверьте разрешение на локальные сценарии.')};
    worker.onmessage=e=>{
-    if(stopped||running!==worker||dirty)return;
+    if(stopped||running!==worker||dirty||!projectClock2.accept(ticket,e.data?.ticket))return;
     const d=e.data;
     if(d.type==='error')return fail(d.message);
     if(d.type==='sweep'){
@@ -317,7 +322,7 @@ function openFlex13(start){
     f('Status').className=info.free===info.expectedFree?'good':'warn';
     show();updateMetrics();paint()
    };
-   worker.postMessage({p:q,g,options:settings,hz,compare:f('Compare14').value})
+   worker.postMessage({ticket,job,options:settings,hz,compare:f('Compare14').value})
   }catch(e){fail(e.message)}
  }
  function changed(e){
@@ -338,10 +343,11 @@ function openFlex13(start){
  f('Precision').onchange=f('Compare14').onchange=changed;
  f('Defaults').onclick=()=>{for(const [id] of controls)f(id).value=Flex13.defaults[id];f('Precision').value=1;f('Compare14').value='';changed()};
  f('Apply').onclick=()=>{
-  if(dirty||!point)return;
+  if(dirty||!point||!currentProject())return;
   const next=Flex13.settings(settings);remember();p={...p,flex13:next};dlg.close();selectFreq(hz);render();notify('Свойства шва, масса, крепление и опоры сохранены в проекте.')
  };
  f('Export').onclick=()=>{
+  if(!currentProject()||dirty||!point)return;
   const keys=['f','baseline','spl','delta','skin','inside','phase'];
   let header='Гц;Жёсткий SPL дБ;С колебаниями SPL дБ;Разница дБ;Стенки SPL дБ;Динамик и порт с обратной связью SPL дБ;Фаза суммы град';
   if(info.footK>0){keys.push('groundN','maxFootN','footN0','footN1','footN2','footN3');header+=';На основание Н RMS;Макс опора Н RMS;Опора 1 Н RMS;Опора 2 Н RMS;Опора 3 Н RMS;Опора 4 Н RMS'}

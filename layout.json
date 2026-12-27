@@ -1,6 +1,9 @@
 {
   "version": 1,
-  "preview": {"release": "29.2", "build": 8},
+  "preview": {
+    "release": "29.2",
+    "build": 9
+  },
   "order": [
     "src/ui/head.01.inc.html",
     {
@@ -89,6 +92,11 @@
     "src/core/flex-worker.03.inc.js",
     "src/core/port.01.inc.js",
     "src/core/box.01.inc.js",
+    "src/core/transducer.cjs",
+    "src/core/sealed.cjs",
+    "src/core/sealed-project.cjs",
+    "src/core/project-inputs.cjs",
+    "src/core/worker-revision.cjs",
     "src/core/response.01.inc.js",
     "src/core/flex-worker.04.inc.js",
     "src/core/line.02.inc.js",
@@ -117,12 +125,18 @@
     "src/core/port.02.inc.js",
     "src/core/port.01.inc.js",
     "src/core/box.01.inc.js",
+    "src/core/transducer.cjs",
+    "src/core/sealed.cjs",
+    "src/core/sealed-project.cjs",
+    "src/core/project-inputs.cjs",
+    "src/core/worker-revision.cjs",
     "src/core/response.01.inc.js",
     "src/core/horn.02.inc.js",
     "src/core/horn.01.inc.js",
     "src/core/hornresp.01.inc.js",
     "src/geometry/chassis.inc.js",
     "src/geometry/frame-render.inc.js",
+    "src/geometry/hardware-order.cjs",
     "src/geometry/scene.01.inc.js",
     "src/geometry/maze.02.inc.js",
     "src/geometry/maze.01.inc.js",
@@ -741,17 +755,61 @@
     45579
   ],
   "originalOnly": {
-    "src/core/radiator.01.inc.js": [0, 5379, 5479],
-    "src/ui/drivers.01.inc.js": [0, 43260, 43499],
-    "src/ui/theme.05.inc.css": [0, 3159, 3251],
-    "src/geometry/mount.01.inc.js": [0, 14517, 15238],
-    "src/ui/listen.01.inc.js": [0, 26414, 26745],
-    "src/ui/comparison.01.inc.js": [0, 44613, 44750],
-    "src/ui/comparison.09.inc.js": [0, 44968, 45034],
-    "src/ui/shell.03.inc.html": [0, 3429, 3457],
-    "src/ui/desktop.02.inc.js": [0, 42931, 43007],
-    "src/ui/desktop.04.inc.js": [0, 43009, 43060],
-    "src/ui/desktop.10.inc.js": [0, 43258, 43259],
+    "src/core/radiator.01.inc.js": [
+      0,
+      5379,
+      5479
+    ],
+    "src/ui/drivers.01.inc.js": [
+      0,
+      43260,
+      43499
+    ],
+    "src/ui/theme.05.inc.css": [
+      0,
+      3159,
+      3251
+    ],
+    "src/geometry/mount.01.inc.js": [
+      0,
+      14517,
+      15238
+    ],
+    "src/ui/listen.01.inc.js": [
+      0,
+      26414,
+      26745
+    ],
+    "src/ui/comparison.01.inc.js": [
+      0,
+      44613,
+      44750
+    ],
+    "src/ui/comparison.09.inc.js": [
+      0,
+      44968,
+      45034
+    ],
+    "src/ui/shell.03.inc.html": [
+      0,
+      3429,
+      3457
+    ],
+    "src/ui/desktop.02.inc.js": [
+      0,
+      42931,
+      43007
+    ],
+    "src/ui/desktop.04.inc.js": [
+      0,
+      43009,
+      43060
+    ],
+    "src/ui/desktop.10.inc.js": [
+      0,
+      43258,
+      43259
+    ],
     "src/ui/wizard-flow.inc.css": [
       0,
       2647,
@@ -1046,9 +1104,45 @@
       0,
       4,
       2646
+    ],
+    "src/core/line.01.inc.js": [
+      0,
+      3639,
+      3865
+    ],
+    "src/core/line.03.inc.js": [
+      0,
+      7241,
+      7290
+    ],
+    "src/core/coil-fit.01.inc.js": [
+      0,
+      5481,
+      5672
+    ],
+    "src/core/flex-worker.07.inc.js": [
+      0,
+      8695,
+      8753
+    ],
+    "src/ui/flex.02.inc.js": [
+      0,
+      37666,
+      37666
+    ],
+    "src/ocr/flex.01.inc.js": [
+      1,
+      37678,
+      37678
     ]
   },
   "previewOnly": [
+    "src/geometry/hardware-order.cjs",
+    "src/core/transducer.cjs",
+    "src/core/sealed.cjs",
+    "src/core/sealed-project.cjs",
+    "src/core/project-inputs.cjs",
+    "src/core/worker-revision.cjs",
     "src/ui/frequency.inc.js",
     "src/ui/isobaric.inc.js",
     "src/ui/snapshot.inc.js",

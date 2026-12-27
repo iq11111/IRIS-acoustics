@@ -852,6 +852,14 @@ const shape29=(()=>{
    return {head:data(head,q),second:q.twin21?data(head,q.twin21):null,more:q.twin21?.more?.map(a=>data(head,a)),
      pipe:q.vent?data(pipe,{x:q.px,y:q.py}):null}
  }
+ // One geometry snapshot for both the legacy page probes and the normal
+ // project pipeline. The worker receives only data, never this adapter.
+ function solverSnapshot(q){
+   const a=calc(q);
+   if(!a)throw new RangeError('Проверьте толщину стенок и габариты полости.');
+   return {airShapeLitres29:a.L,apertures29:mountingData(q),
+     portReach29:q.vent?portReach(q,portGeometry(q)):null,liningAir29:q.foam20?foamShape29.layout(q):null};
+ }
  function motorClearance(q){
    const f=mount(q);if(!f)return null;
    const d=q.ventDia||0,r=d/2,axis=z=>f.point(q.x,q.y,z);
@@ -1766,7 +1774,7 @@ const shape29=(()=>{
  }
 
  return {active,calc,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
-   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,separation,distanceAxes,depthLimit,portReach,mountingData,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
+   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;
 
@@ -3176,26 +3184,29 @@ function openFlow18(){
    btn.onclick=()=>{
     btn.disabled=true;dest.textContent='Сборка матриц…';
     try{
-      const jobs=[A,B].map((o,i)=>{
-       const q=working({...projects[i],volts:o.volts,probeR29:o.R,source13:true,sourceHz13:o.f,phasorTrace15:true});
-       return {q,g:projectLine(q),f:o.f}
+      const ticket=projectClock2.token(),jobs=[A,B].map((o,i)=>{
+       const q={...projects[i],volts:o.volts,probeR29:o.R,source13:true,sourceHz13:o.f,phasorTrace15:true};
+       return {job:workerJob2(q,projectLine(q)),f:o.f}
       });
       const compute29=({data})=>{try{
-        postMessage({rows:data.map(({q,g,f})=>{
+        postMessage({ticket:data.ticket,rows:data.jobs.map(({job,f})=>{
+          const {q,g}=ProjectInputs2.read(job);
           const model=Flex13.prepare(q,g,Flex13.settings(q.flex13)),src=simulate(q).rows[0].source13;
           const {spl,phase,skin}=Flex13.response(model,f,src,true);return [spl,phase,skin]
         })})
-      }catch(err){postMessage({error:err.message})}};
+      }catch(err){postMessage({ticket:data.ticket,error:err.message})}};
       const uri=URL.createObjectURL(new Blob([$('flexCode13').textContent,';self.onmessage='+compute29.toString()],{type:'text/javascript'}));
       const worker29=new Worker(uri);URL.revokeObjectURL(uri);
-      const end29=()=>{btn.disabled=false;worker29.terminate();d.removeEventListener('close',end29)};
+      let ended=false;
+      const end29=()=>{ended=true;btn.disabled=false;worker29.terminate();d.removeEventListener('close',end29)};
       d.addEventListener('close',end29);
-      worker29.onerror=err=>{end29();dest.textContent=err.message};
-      worker29.onmessage=({data:{rows,error}})=>{
+      worker29.onerror=err=>{if(!ended&&d.open&&projectClock2.current(ticket))dest.textContent=err.message;end29()};
+      worker29.onmessage=({data:{rows,error,ticket:reply}})=>{
+       if(ended||!d.open||!projectClock2.accept(ticket,reply))return end29();
        end29();if(error){dest.textContent=error;return}
        const data=rows.map(([spl,phase,skin],i)=>(i?'После':'До')+' · '+num(spl,4)+' дБ SPL · '+num(phase,4)+'° · вклад стенок '+num(skin,4)+' дБ SPL');
        dest.textContent=data.join('  /  ')+'. Давление действует на панели. Расход для оценки сопротивления получен при жёстких стенках. Внутренние пластины потока не добавляют жёсткость несущим панелям.'
-      };worker29.postMessage(jobs)
+      };worker29.postMessage({ticket,jobs})
     }catch(err){dest.textContent=err.message;btn.disabled=false}
    };
    let noise='<h3>Расчёт · локальное давление в варианте «После»</h3><p>Среднеквадратичное давление гармоник по ячейкам зоны, Па. Частота продольной моды ≈ '+num(B.mode,3)+' Гц по c/(2Lэфф). Ближайшая гармоника возбуждения № '+Math.max(1,Math.round(B.mode/B.f))+'.</p><div class="flScroll"><table><tr><th>Зона</th>';
@@ -4069,10 +4080,12 @@ function openBrace18(){
 // Compare the rigid and coupled response on one common frequency grid.
 function solveAssembly18(event){
  try{
-  const {jobs,hz}=event.data;
+  const {jobs,hz,ticket}=event.data;
+  if(!WorkerRevision2.valid(ticket))throw new RangeError('Missing project revision');
   const mul=([a,b],[x,y])=>[a*x-b*y,a*y+b*x],sum=([a,b],[x,y])=>[a+x,b+y],mag=v=>Math.hypot(...v);
   const deg=v=>Math.atan2(v[1],v[0])*180/Math.PI,db=v=>mag(v)>1e-16?20*Math.log10(mag(v)/2e-5):null;
-  const cases=jobs.map(({q,g})=>{
+  const cases=jobs.map(job=>{
+   const {q,g}=ProjectInputs2.read(job);
    const model=Flex13.prepare(q,g,Flex13.settings(q.flex13));
    const run=sourceHz13=>{const a={...q,source13:true,sourceHz13,phasorTrace15:!q.horn&&!q.fold};return q.fold?simulateLine(a,g):q.horn?simulateHorn(a):simulate(a)};
    return {model,q,run,full:run()}
@@ -4106,9 +4119,9 @@ function solveAssembly18(event){
    }
    const rows=full.rows.map(sample);for(const f of probes)rows.push(sample(run(f).rows[0]));
    rows.sort((a,b)=>a.f-b.f);
-   self.postMessage({j,rows,limit:full.limitHz,free:model.info.free,expectedFree:model.info.expectedFree,warnings:model.info.warnings,mismatch})
+   self.postMessage({ticket,j,rows,limit:full.limitHz,free:model.info.free,expectedFree:model.info.expectedFree,warnings:model.info.warnings,mismatch})
   }
- }catch(e){self.postMessage({error:e.message||String(e)})}
+ }catch(e){self.postMessage({ticket:event.data?.ticket,error:e.message||String(e)})}
 }
 function assembly18(d,anchor){
  const section=document.createElement('section');section.className='i18card';section.id='assembly18';
@@ -4131,17 +4144,18 @@ function assembly18(d,anchor){
  }
  d.addEventListener('close',()=>{stop();if(url)URL.revokeObjectURL(url)});
  function run(a,b,hz){
-  stop();const n=pass;f0=hz;status.textContent='Подготовка расчёта швов и панелей…';status.className='i18note';
+  stop();const n=pass,ticket=projectClock2.token();f0=hz;status.textContent='Подготовка расчёта швов и панелей…';status.className='i18note';
   deadline=setTimeout(()=>{
-   if(!d.open||n!==pass)return;
+   if(!d.open||n!==pass||!projectClock2.current(ticket))return;
    try{
     if(!url)url=URL.createObjectURL(new Blob([$('flexCode13').textContent,'\nself.onmessage=(',solveAssembly18.toString(),');'],{type:'text/javascript'}));
-    const jobs=[a,b].map(q=>({q:working(q),g:projectLine(q)}));
+    const jobs=[a,b].map(q=>workerJob2(q,projectLine(q)));
     status.textContent='Сборка · 1 из 2…';worker=new Worker(url);
     const fail=msg=>{stop();status.className='i18warn';status.textContent=msg};
-    worker.onerror=e=>fail(e.message||'Не удалось запустить расчёт сборки.');
+    const running=worker;
+    worker.onerror=e=>{if(worker===running&&n===pass&&d.open&&projectClock2.current(ticket))fail(e.message||'Не удалось запустить расчёт сборки.')};
     worker.onmessage=e=>{
-     if(n!==pass||!d.open)return;
+     if(n!==pass||!d.open||worker!==running||!projectClock2.accept(ticket,e.data?.ticket))return;
      const t=e.data;if(t.error)return fail(t.error);
      list[t.j]={...t,name:t.j?'После':'До'};
      if(!t.j){status.textContent='Сборка · 2 из 2…';return}
@@ -4155,7 +4169,7 @@ function assembly18(d,anchor){
      status.textContent='На '+n18(hz)+' Гц сумма изменилась на '+n18(at[1].spl-at[0].spl,3)+' дБ.'+(list.some(s=>s.free!==s.expectedFree)?' Проверьте незакреплённые детали.':'')+(hz>limit?' Частота выше границы модели.':'');
      draw()
     };
-    worker.postMessage({jobs,hz})
+    worker.postMessage({ticket,jobs,hz})
    }catch(e){status.className='i18warn';status.textContent=e.message}
   },320)
  }

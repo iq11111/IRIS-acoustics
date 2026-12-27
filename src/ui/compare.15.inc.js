@@ -194,31 +194,7 @@ function checkMotor(q){
  return ['unknown','neo','ferrite','other'].includes(q.magMaterial)&&
    ['baseline','estimate','coefficient','measured'].includes(q.blMode)
 }
-function motorPoint(q){
- const baseBl=Math.sqrt((q.tsData?.bulk??(1.204*q.speed*q.speed))*(q.sd/1e4)**2*q.re/(q.vas/1000*2*Math.PI*q.fs*q.qes));
- const t0=q.measureTemp??20,t=q.magTemp??t0, material=q.magMaterial,kind=q.blMode;
- // Material examples from Devantier & Bezzola, AES 161, table 2.
- // Do not use a coercivity coefficient as a flux or BL coefficient!
- const alpha=material==='neo'?-.12:material==='ferrite'?-.20:null;
- let gain=1,reason='',notice='';
- if(kind==='estimate'){
-   if(alpha==null)reason='Выберите неодим или феррит для оценки по материалу.';
-   else if(Math.min(t,t0)<20||Math.max(t,t0)>100)reason='Оценка по материалу доступна от 20 до 100 °C. Введите измеренный BL или свой коэффициент.';
-   else gain=(1+alpha*(t-20)/100)/(1+alpha*(t0-20)/100)
- }else if(kind==='coefficient'){
-   gain=1+q.blCoefficient*(t-t0)/100;
- }else if(kind==='measured'){
-   if(!(q.blBefore>0&&q.blAfter>0))reason='Укажите оба измеренных BL одной и той же головки.';
-   else{
-     gain=q.blAfter/q.blBefore;
-     if(Math.abs(q.blBefore/baseBl-1)>.05)notice='Исходный BL отличается от расчёта по T/S более чем на 5 %. Проверьте Fs, Vas, Sd, Re и Qes. Использовано только отношение двух замеров.'
-   }
- }
- if(!Number.isFinite(gain)||gain<.05||gain>5){
-  reason='Изменение BL вне диапазона модели. Проверьте единицы и исходные данные.';gain=1
- }
- return {gain,baseBl,bl:baseBl*gain,alpha,reason,notice,over:q.magLimit>0&&t>q.magLimit&&kind!=='baseline'}
-}
+function motorPoint(q){return SealedProject.motorPoint(q)}
 function motorQes(q,ratio){
  const g=motorPoint(q).gain;
  return q.qes*ratio/(g*g)

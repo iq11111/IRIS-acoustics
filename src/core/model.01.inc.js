@@ -69,20 +69,18 @@ function portReport(){
 
 // Separate measured thermal effects from purely geometric clearance.
 let cooling=null;
+function projectGeometry2(q,info){
+ const inputs={};
+ if(q.thermal==='pair')inputs.clearance_mm=(info||ventClearance(q)).gap;
+ if(isPair(q)&&q.isoLayout22==='back')inputs.backDisp_L=isoDimensions29(q).displacement;
+ if(ProjectInputs2.shaped(q))inputs.shape=shape29.solverSnapshot(q);
+ return inputs
+}
 function working(q,info){
- let factor=1;
- if(q.thermal==='rise')factor=temperatureFactor(q);
- if(q.thermal==='hot'&&q.hotRe>0)factor=q.hotRe/q.re;
- if(q.thermal==='pair'&&q.reA>0&&q.reB>0&&q.gapA!==q.gapB){
-  const u=clamp(((info||ventClearance(q)).gap-q.gapA)/(q.gapB-q.gapA),0,1);
-  factor=(q.reA+u*(q.reB-q.reA))/q.re
- }
- if(q.shape29&&shape29.active(q)){
-  const a=shape29.calc(q);
-  if(!a)throw Error('Проверьте толщину стенок и габариты полости.');
-  q={...q,airShapeLitres29:a.L,apertures29:shape29.mountingData(q),portReach29:q.vent?shape29.portReach(q,portGeometry(q)):null,liningAir29:q.foam20?foamShape29.layout(q):null}
- }
- return acousticPair({...q,re:q.re*factor,qes:motorQes(q,factor),brace:q.brace+((q.fold||q.bp22)?0:ribLitres(q))})
+ return ProjectInputs2.prepare(q,projectGeometry2(q,info))
+}
+function workerJob2(q,g,info){
+ return ProjectInputs2.packet(q,projectGeometry2(q,info),g)
 }
 function clearanceWarning(){
  return cooling.minGap<=0||cooling.minGap<p.ventMin||cooling.ratio!==null&&cooling.ratio<1

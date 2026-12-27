@@ -368,8 +368,8 @@ function readRibs(a){
   const {face,x1,y1,x2,y2,b,h}=r;return {face,x1,y1,x2,y2,b,h}
  })
 }
-function ribSize(r){return Math.hypot(r.x2-r.x1,r.y2-r.y1)}
-function ribLitres(q){return (q.stiffeners||[]).reduce((a,r)=>a+ribSize(r)*r.b*r.h/1e6,0)}
+function ribSize(r){return SealedProject.ribSize(r)}
+function ribLitres(q){return SealedProject.ribLitres(q)}
 function seatDelta(q){return q.contour29?Frame29.seat(q):seatCorrection(q.mount,q.t,q.flange,q.diam,q.cut)}
 function syncDriverVolume(q){
  if(q.contour29){
