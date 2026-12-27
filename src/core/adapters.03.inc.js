@@ -55,7 +55,7 @@ function win23(){
   if(qts)p.qts=qts;
   if(qts&&Math.abs(qts*(1/p.qms+1/p.qes)-1)>.05)notes.push('Qts не согласуется с Qes и Qms в пределах 5 %.');
   if(p.le>0)notes.push(p.vcInd?'В WPR учёт Le включён.':'Значение Le сохранено. Режим VCInd выключен или не задан.');
-  if(['IRIS 23','IRIS 24','IRIS 25','IRIS 26','IRIS 27','IRIS 28','IRIS 29','IRIS 29.1'].includes(f.projectinfo?.creator))notes.push('Файл подготовлен IRIS. Сам файл не подтверждает пересчёт в WinISD.');
+  if(['IRIS 23','IRIS 24','IRIS 25','IRIS 26','IRIS 27','IRIS 28','IRIS 29','IRIS 29.1'@IRIS_NEW_CREATOR@].includes(f.projectinfo?.creator))notes.push('Файл подготовлен IRIS. Сам файл не подтверждает пересчёт в WinISD.');
   function chamber(s,port){
    const q={net:b('v'+s)*1000,ql:b('ql'+s),qa:b('qa'+s)},freq=b('f'+s,0);
    if(!port){if(freq>0)q.fc=freq;return q}
@@ -200,7 +200,7 @@ function win23(){
   const day=new Date().toISOString().slice(0,10).replace(/-/g,'');
   const znom=inside(p.znom,.01,1000)?p.znom:0;
   const disp=inside(p.disp,0,1e5)?p.disp/1e3:0;
-  const driver={Brand:'IRIS',Model:model,Manufacturer:'',ProvidedBy:'IRIS',Comment:'IRIS 29.1 - linear comparison',DateAdded:day,DateModified:day,
+  const driver={Brand:'IRIS',Model:model,Manufacturer:'',ProvidedBy:'IRIS',Comment:'IRIS @IRIS_VERSION@ - linear comparison',DateAdded:day,DateModified:day,
    Qts:1/(1/p.qms+1/p.qes),Znom:znom,Fs,Pe:p.pe,SPL,Re,Le:p.le/1000,fLe:0,KLe:0,BL,Xmax,Cms,Qms:p.qms,Qes:p.qes,Rms,Mms,Sd,Vas,Dia:0,Vd,no,
    Dd:Math.sqrt(4*Sd/Math.PI),EBP:Fs/p.qes,numVC:1,Hc:0,Hg:0,SPLmax:p.pe?SPL+10*Math.log10(p.pe)-3:0,
    SPLmaxLF:Vd?20*Math.log10(rho*(tau*20)**2*Vd/(tau*Math.SQRT2*2e-5)):0,USPL:SPL+10*Math.log10(8/Re),alfaVC:.0039,Rt:0,Ct:0,
@@ -219,7 +219,7 @@ function win23(){
    T:293.15,p:101325,phi:.3,d:1,Med:0,Nd:1,Angle:0,Isobarik:0,alfaVC:.0039,dTVC:0,Sdfport:area(front),Sdrport:area(rear)};
   const vent=q=>({Num:q?.fb?1:0,Shape:1,Fb:q?.fb??0,Vb:q?.fb?q.net/1e3:0,dia1:q?.fb?q.pd/1e3:0,dia2:q?.fb?q.pd/1e3:0,
    carea:area(q),len:q?.fb?q.pl/1e3:0,endcorrection:q?.end??.732,crosscalc:1});
-  const data={ProjectInfo:{Description:'IRIS normalized comparison',Creator:'IRIS 29.1',CreateDate:day,ModifyDate:day},Driver:driver,Box:box,
+  const data={ProjectInfo:{Description:'IRIS normalized comparison',Creator:'IRIS @IRIS_VERSION@',CreateDate:day,ModifyDate:day},Driver:driver,Box:box,
    VentFront:vent(front),VentRear:vent(rear),VentIntra:vent(null),PlotSettings:{Color:9329119,Width:1},SignalSource:{Rg:p.rs,P:1},
    Filters:{Count:0},SimulatorOptions:{VCInd:0,FlatResponse:0,TLPorts:0}};
   const num=x=>String(+x.toPrecision(15)).replace('.',',').replace('e','E');
@@ -378,7 +378,7 @@ function jbl23(){
   const labels={sealed:'Закрытый ящик',vented:'Фазоинвертор',bp4:'Бандпасс четвёртого порядка',bp6:'Параллельный бандпасс шестого порядка'};
   if(!p||p.simple!==true||!Object.hasOwn(labels,p.kind)||![p.fs,p.qes,p.qms,p.vas,p.sd,p.re].every(ok))return null;
   const bp=p.kind==='bp4'||p.kind==='bp6';
-  const vals=['IRIS 29.1 → JBL SpeakerShop','Карточка для ручного ввода. В JBL откройте новый проект и выберите одну головку. Это текстовый файл, его нельзя открывать как BDS.','',labels[p.kind],nfc(String(p.name||'')),
+  const vals=['IRIS @IRIS_VERSION@ → JBL SpeakerShop','Карточка для ручного ввода. В JBL откройте новый проект и выберите одну головку. Это текстовый файл, его нельзя открывать как BDS.','',labels[p.kind],nfc(String(p.name||'')),
    'Fs = '+fm(p.fs)+' Гц','Qes = '+fm(p.qes),'Qms = '+fm(p.qms),'Qts ≈ '+fm(qOf(p)),
    'Vas = '+fm(p.vas)+' л = '+fm(p.vas/ft3)+' ft³','Re = '+fm(p.re)+' Ом','Le = '+fm(p.le)+' мГн',
    'Sd = '+fm(p.sd)+' см² = '+fm(p.sd/squareInch)+' in²','Xmax = '+fm(p.xmax)+' мм = '+fm(p.xmax/inch)+' in','Pe = '+fm(p.pe)+' Вт'];

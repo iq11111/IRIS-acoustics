@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "preview": {"release": "29.2", "build": 8},
   "order": [
     "src/ui/head.01.inc.html",
     {
@@ -10,8 +11,11 @@
         "src/ocr/head.01.inc.html"
       ]
     },
+    "src/ui/language.inc.html",
     "src/ui/head.03.inc.html",
     "src/ui/theme.01.inc.css",
+    "src/ui/wizard-flow.inc.css",
+    "src/ui/theme-after-flow.inc.css",
     {
       "standard": [],
       "ocr": [
@@ -70,6 +74,11 @@
     "src/room/solver-worker.05.inc.js",
     "src/core/flex-worker.01.inc.js",
     "src/geometry/driver-wall.01.inc.js",
+    "src/core/drivers.inc.js",
+    "src/geometry/contour.inc.js",
+    "src/core/oval.inc.js",
+    "src/core/bell-mouth.inc.js",
+    "src/geometry/elbow.inc.js",
     "src/geometry/dock.01.inc.js",
     "src/core/radiator.01.inc.js",
     "src/core/flex-worker.02.inc.js",
@@ -95,6 +104,11 @@
     "src/core/flex-worker.07.inc.js",
     "src/geometry/driver-wall.02.inc.js",
     "src/geometry/driver-wall.01.inc.js",
+    "src/core/drivers.inc.js",
+    "src/geometry/contour.inc.js",
+    "src/core/oval.inc.js",
+    "src/core/bell-mouth.inc.js",
+    "src/geometry/elbow.inc.js",
     "src/geometry/dock.01.inc.js",
     "src/core/radiator.01.inc.js",
     "src/core/radiator.02.inc.js",
@@ -107,6 +121,8 @@
     "src/core/horn.02.inc.js",
     "src/core/horn.01.inc.js",
     "src/core/hornresp.01.inc.js",
+    "src/geometry/chassis.inc.js",
+    "src/geometry/frame-render.inc.js",
     "src/geometry/scene.01.inc.js",
     "src/geometry/maze.02.inc.js",
     "src/geometry/maze.01.inc.js",
@@ -175,6 +191,11 @@
     "src/core/phasor.01.inc.js",
     "src/ui/application.02.inc.js",
     "src/ui/application.03.inc.js",
+    "src/ui/frequency.inc.js",
+    "src/ui/isobaric.inc.js",
+    "src/ui/snapshot.inc.js",
+    "src/ui/frame-editor.inc.js",
+    "src/geometry/frame-sheets.inc.js",
     "src/ui/application.04.inc.js",
     "src/ui/application.01.inc.js",
     "src/ui/application.05.inc.js",
@@ -193,6 +214,8 @@
     "src/ui/session.05.inc.js",
     "src/ui/project.01.inc.js",
     "src/geometry/shapes.01.inc.js",
+    "src/geometry/step.inc.js",
+    "src/ui/selection.inc.js",
     "src/geometry/shape-editor.01.inc.js",
     "src/ui/history.01.inc.js",
     "src/ui/history.02.inc.js",
@@ -256,6 +279,9 @@
     "src/geometry/drawings.01.inc.js",
     "src/geometry/drawings.02.inc.js",
     "src/geometry/drawings.03.inc.js",
+    "src/geometry/wall-shape.inc.js",
+    "src/ui/bell-editor.inc.js",
+    "src/ui/driver-bank.inc.js",
     "src/core/bandpass.01.inc.js",
     "src/ui/desktop.01.inc.js",
     {
@@ -299,6 +325,7 @@
     },
     "src/ui/wizard.03.inc.js",
     "src/ui/wizard.04.inc.js",
+    "src/ui/wizard-navigation.inc.js",
     "src/ui/wizard.05.inc.js",
     {
       "standard": [],
@@ -445,6 +472,7 @@
         "src/ocr/radiator.01.inc.js"
       ]
     },
+    "src/geometry/nosov-fit.inc.js",
     "src/ui/radiator.01.inc.js",
     "src/core/ortho.01.inc.js",
     "src/catalog/extra.01.inc.js",
@@ -700,11 +728,345 @@
       0,
       46157,
       46157
+    ],
+    "src/ui/wizard.05.inc.js": [
+      0,
+      43991,
+      44033
     ]
   },
   "engine": [
     1,
     45158,
     45579
+  ],
+  "originalOnly": {
+    "src/core/radiator.01.inc.js": [0, 5379, 5479],
+    "src/ui/drivers.01.inc.js": [0, 43260, 43499],
+    "src/ui/theme.05.inc.css": [0, 3159, 3251],
+    "src/geometry/mount.01.inc.js": [0, 14517, 15238],
+    "src/ui/listen.01.inc.js": [0, 26414, 26745],
+    "src/ui/comparison.01.inc.js": [0, 44613, 44750],
+    "src/ui/comparison.09.inc.js": [0, 44968, 45034],
+    "src/ui/shell.03.inc.html": [0, 3429, 3457],
+    "src/ui/desktop.02.inc.js": [0, 42931, 43007],
+    "src/ui/desktop.04.inc.js": [0, 43009, 43060],
+    "src/ui/desktop.10.inc.js": [0, 43258, 43259],
+    "src/ui/wizard-flow.inc.css": [
+      0,
+      2647,
+      2647
+    ],
+    "src/ui/wizard-navigation.inc.js": [
+      0,
+      43982,
+      43990
+    ],
+    "src/ui/history.05.inc.js": [
+      0,
+      31116,
+      31138
+    ],
+    "src/catalog/search.02.inc.js": [
+      0,
+      31141,
+      31466
+    ],
+    "src/ui/wizard.01.inc.js": [
+      0,
+      43500,
+      43694
+    ],
+    "src/ui/theme-after-flow.inc.css": [
+      0,
+      2648,
+      3054
+    ],
+    "src/ui/wizard.03.inc.js": [
+      0,
+      43696,
+      43980
+    ],
+    "src/ui/system.01.inc.js": [
+      0,
+      46158,
+      46388
+    ],
+    "src/geometry/shapes.01.inc.js": [
+      0,
+      27923,
+      28271
+    ],
+    "src/geometry/shape-editor.01.inc.js": [
+      0,
+      28272,
+      30879
+    ],
+    "src/geometry/drawings.01.inc.js": [
+      0,
+      41750,
+      42121
+    ],
+    "src/geometry/drawings.03.inc.js": [
+      0,
+      42123,
+      42299
+    ],
+    "src/ui/enclosure.01.inc.js": [
+      0,
+      33200,
+      34992
+    ],
+    "src/ui/view.03.inc.js": [
+      0,
+      31647,
+      32411
+    ],
+    "src/ui/application.04.inc.js": [
+      0,
+      25263,
+      25544
+    ],
+    "src/core/model.01.inc.js": [
+      0,
+      32412,
+      32551
+    ],
+    "src/ui/history.01.inc.js": [
+      0,
+      30880,
+      31048
+    ],
+    "src/geometry/scene.01.inc.js": [
+      0,
+      10475,
+      14154
+    ],
+    "src/core/response.01.inc.js": [
+      0,
+      6526,
+      7006
+    ],
+    "src/ui/driver-input.07.inc.js": [
+      0,
+      36040,
+      37279
+    ],
+    "src/core/bandpass.01.inc.js": [
+      0,
+      42300,
+      42925
+    ],
+    "src/core/ortho.01.inc.js": [
+      0,
+      45350,
+      46156
+    ],
+    "src/geometry/fold.01.inc.js": [
+      0,
+      15245,
+      16128
+    ],
+    "src/room/field.01.inc.js": [
+      0,
+      16937,
+      17300
+    ],
+    "src/room/floor.03.inc.js": [
+      0,
+      4909,
+      5257
+    ],
+    "src/room/images.01.inc.js": [
+      0,
+      16719,
+      16936
+    ],
+    "src/room/solver-worker.04.inc.js": [
+      0,
+      4611,
+      4707
+    ],
+    "src/room/wave.01.inc.js": [
+      0,
+      4274,
+      4434
+    ],
+    "src/ui/desktop.06.inc.js": [
+      0,
+      43062,
+      43212
+    ],
+    "src/ui/desktop.08.inc.js": [
+      0,
+      43214,
+      43256
+    ],
+    "src/ui/driver-input.05.inc.js": [
+      0,
+      35643,
+      36038
+    ],
+    "src/ui/flex.03.inc.js": [
+      0,
+      37667,
+      38504
+    ],
+    "src/ui/project.01.inc.js": [
+      0,
+      27239,
+      27922
+    ],
+    "src/ui/radiator.01.inc.js": [
+      0,
+      45216,
+      45349
+    ],
+    "src/ui/theme.07.inc.css": [
+      0,
+      3255,
+      3425
+    ],
+    "src/ui/view.01.inc.js": [
+      0,
+      31467,
+      31637
+    ],
+    "src/geometry/brace.01.inc.js": [
+      0,
+      19602,
+      20419
+    ],
+    "src/geometry/dock.01.inc.js": [
+      0,
+      5337,
+      5378
+    ],
+    "src/geometry/flex-view.02.inc.js": [
+      0,
+      20726,
+      21239
+    ],
+    "src/ui/driver-input.01.inc.js": [
+      0,
+      35450,
+      35553
+    ],
+    "src/ui/driver-input.03.inc.js": [
+      0,
+      35555,
+      35641
+    ],
+    "src/ui/plot.01.inc.js": [
+      0,
+      41410,
+      41747
+    ],
+    "src/ui/shell.05.inc.html": [
+      0,
+      3459,
+      3554
+    ],
+    "src/ui/wizard.06.inc.js": [
+      0,
+      44034,
+      44060
+    ],
+    "src/core/box.01.inc.js": [
+      0,
+      5995,
+      6525
+    ],
+    "src/core/duct.01.inc.js": [
+      0,
+      20420,
+      20725
+    ],
+    "src/core/flex.01.inc.js": [
+      0,
+      8104,
+      8694
+    ],
+    "src/core/measurement.01.inc.js": [
+      0,
+      18431,
+      19601
+    ],
+    "src/core/model.03.inc.js": [
+      0,
+      32553,
+      33199
+    ],
+    "src/core/port-advice.01.inc.js": [
+      0,
+      22196,
+      22534
+    ],
+    "src/core/port.01.inc.js": [
+      0,
+      5817,
+      5994
+    ],
+    "src/geometry/driver-wall.01.inc.js": [
+      0,
+      5306,
+      5336
+    ],
+    "src/geometry/mesh.01.inc.js": [
+      0,
+      7475,
+      7819
+    ],
+    "src/ui/air.01.inc.js": [
+      0,
+      38505,
+      39958
+    ],
+    "src/ui/compare.15.inc.js": [
+      0,
+      35071,
+      35449
+    ],
+    "src/ui/flex.01.inc.js": [
+      0,
+      37280,
+      37665
+    ],
+    "src/ui/history.03.inc.js": [
+      0,
+      31050,
+      31114
+    ],
+    "src/ui/preview.01.inc.js": [
+      0,
+      39959,
+      41409
+    ],
+    "src/ui/theme.01.inc.css": [
+      0,
+      4,
+      2646
+    ]
+  },
+  "previewOnly": [
+    "src/ui/frequency.inc.js",
+    "src/ui/isobaric.inc.js",
+    "src/ui/snapshot.inc.js",
+    "src/ui/frame-editor.inc.js",
+    "src/geometry/wall-shape.inc.js",
+    "src/ui/bell-editor.inc.js",
+    "src/ui/driver-bank.inc.js",
+    "src/geometry/step.inc.js",
+    "src/ui/selection.inc.js",
+    "src/ui/language.inc.html",
+    "src/geometry/chassis.inc.js",
+    "src/geometry/frame-render.inc.js",
+    "src/geometry/frame-sheets.inc.js",
+    "src/core/drivers.inc.js",
+    "src/geometry/contour.inc.js",
+    "src/core/oval.inc.js",
+    "src/core/bell-mouth.inc.js",
+    "src/geometry/elbow.inc.js",
+    "src/geometry/nosov-fit.inc.js"
   ]
 }

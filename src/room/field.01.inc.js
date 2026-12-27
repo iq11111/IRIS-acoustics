@@ -47,7 +47,10 @@ const Field10=(()=>{
       const A=s.trim*norm*s.sign*.5,a=2*Math.PI*best.f*s.delay;
       s.re=A*Math.cos(a);s.im=-A*Math.sin(a);
     }
-    return {w,d,h,speed,z,cols,rows,f:best.f,spl:best.spl,N,beta,sources,fast};
+    const mouths=best.bpPorts?sources.flatMap(s=>best.bpPorts.map(({dx,re,im})=>({
+      ...s,x:number(s.x+dx,0,w,'X порта'),re:s.re*re-s.im*im,im:s.re*im+s.im*re
+    }))):sources;
+    return {w,d,h,speed,z,cols,rows,f:best.f,spl:best.spl,N,beta,sources:mouths,fast};
   }
 
   // This factory is serialized into the optional dedicated worker. It is

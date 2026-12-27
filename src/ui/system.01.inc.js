@@ -26,6 +26,7 @@ function addDuo29(q){
  const base29=structuredClone(base),W=clamp(Math.ceil(Math.max(q.diam+55,q.cut+60,154)),100,3000),D=clamp(Math.ceil(Math.max(q.driverDepth+72,W*.78)),100,3000);
  const upper={...base29,project:p.project,duo29:null,vent:false,fold:'',name:q.name,source:q.source||'Ввод',est:q.est||'',w:W,h:W,d:D,x:W/2,y:W/2,px:W*.7,py:W*.66,speed:p.speed,volts:p.volts,rs:p.rs,driverDepth:q.driverDepth,flange:q.flange,refVolume:q.refVolume,dims:q.dims,tsData:q.tsData};
  for(let k of driverKeys)upper[k]=q[k];
+ upper.rated21=q.rated21||null;
  const init=()=>({fx:300,gain:0,delay:0,flip:false,mute:false,fr:null});
  const checked=validate(upper);
  if(!simulate(working(checked))?.net)throw Error('Проверьте объём верхнего короба.');
@@ -184,12 +185,12 @@ function renderStack29(canvas,boxes,choose){
    g.save();g.transform(k*c,k*m*s,0,k*l,...corners[0]);g.beginPath();g.rect(0,0,q.w,q.h);g.clip();
    for(let y=2;y<q.h;y+=4){g.fillStyle='rgba(92,53,21,'+(.03+.04*Math.sin(y*.11)**2)+')';g.fillRect(0,y,q.w,1)}
    if(!q.bp22&&!q.horn){
-    const drivers=DW29.on(q)?[]:[q,...(q.twin21?[q.twin21]:[])];
+    const drivers=Drivers29.onFace(q,'front');
     for(let o of drivers){g.save();g.translate(o.x,o.y);paint(g,{...q,mount:'flush'},q.diam/2,k,2,c,s,l,m,false);g.restore()}
     if(q.vent&&!q.slot){
      g.fillStyle='#19232c';for(let port of [q,...(q.ports20||[])]){if((port.portWall26||q.portWall26||'front')!=='front')continue;
       let x=port.px??port.x,y=port.py??port.y,r=(port.pd??port.d)/2;
-      if(Number.isFinite(x+y+r)){g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+      if(Number.isFinite(x+y+r)){g.beginPath();g.ellipse(x,y,r,(port.ph29??port.pd??port.d)/2,0,0,2*Math.PI);g.fill()}
      }
     }
    }else{g.fillStyle='#543f2d';g.font='bold '+Math.max(14,q.w/17)+'px sans-serif';g.textAlign='center';g.fillText(q.bp22?'БП-'+q.bp22.order:'Рупор',q.w/2,q.h/2)}
@@ -226,6 +227,10 @@ function syncOverlay29(){
  measured=p.overlays29?.[curve]||null;measure.classList.toggle('on',!!measured)
 }
 
+if(window.irisLanguage){
+ window.irisLanguage.names=()=>[p?.project,p?.name,p?.duo29?.peer?.name].filter(x=>x&&x!=='Мой динамик'&&x!=='Новый проект');
+ window.irisLanguage.redraw=()=>{d21LastKey=null;render()}
+}
 initTheme12();initDriver9();initNavigation14();initMarkers();initLab15();setupMusic19();setupAgent19();editor();setupDesk20();initHistory22();render();if(!p.ortho27){if(isElbow(p))showElbow();else focusWall26()}
 })();
 </script></body></html>

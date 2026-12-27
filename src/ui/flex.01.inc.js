@@ -82,8 +82,8 @@ function syncBoxStats10(){
 ;// Coupled enclosure audit. Local edits affect neither the design nor the
 // rigid reference until the user expressly saves the seam specifications.
 function openFlex13(start){
- if(DW29.on(p))return notify('Сначала верните динамик на фасад.');
- if(Dock26.active(p)&&port().gap13?.blocked)return notify('Для расчёта вибраций укоротите перекрытый канал.');
+ if(DW29.any(p))return notify('Сначала верните динамики на фасад.');
+ if((Dock26.active(p)||Elbow29.rotated(p))&&port().gap13?.blocked)return notify('Для расчёта вибраций укоротите перекрытый канал.');
  if(p.bp22)return bp22Blocked();
  if(!result||geometry?.error)return notify('Сначала исправьте геометрию и проверьте расчёт АЧХ.');
  const dark=isDark12(),q=working(p,cooling),g=geometry;
@@ -359,7 +359,7 @@ function openFlex13(start){
 $('flex13').onclick=$('wallFlex13').onclick=openFlex13;
 
 ;// Tools use the same editors and project as the main window.
-function resetExtra14(q){return {profile15:null,coil14:null,flex13:q.flex13?Flex13.resetDriver14(q.flex13):null}}
+function resetExtra14(q){return {basket29:'stamped',contour29:null,profile15:null,coil14:null,flex13:q.flex13?Flex13.resetDriver14(q.flex13):null}}
 function updateMeasures14(){
  const state=$('trace14');if(!state)return;
  state.textContent=p.zTrace9?p.zTrace9.name+' · '+p.zTrace9.total+' точек':'Полная кривая в воздухе для подгонки или в коробе для проверки.';

@@ -14,7 +14,7 @@ function syncDriver21(){
  if(!host||!document.body.classList.contains('app20'))return;
  const root=document.createElement('section');
  root.id='driverScene21';root.setAttribute('aria-label','Отдельная модель динамика');
- root.innerHTML='<div class="d21Head"><h3 id="d21Name" tabindex="0" role="button"></h3><button type="button" class="outline" id="d21Dims">Детальная настройка</button><button type="button" id="d21Reset" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 3v6h6"/></svg></button></div>'+
+ root.innerHTML='<div class="d21Head"><h3 id="d21Name" tabindex="0" role="button"></h3><button type="button" class="outline" id="d21Frame">Форма динамика</button><button type="button" class="outline" id="d21Dims">Детальная настройка</button><button type="button" id="d21Reset" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 3v6h6"/></svg></button></div>'+
  '<div class="d21Field"><canvas id="d21Canvas" tabindex="0" aria-label="Поверните динамик мышью или стрелками. Home возвращает исходный ракурс."></canvas></div>'+
  '<div id="d21Measures" role="group" aria-label="Выберите размер, чтобы выделить его на модели"></div><p id="d21Note"></p>';
  host.insertBefore(root,$('stage'));
@@ -44,6 +44,7 @@ function syncDriver21(){
  },true);
  $('d21Name').onclick=()=>rename('name');
  $('d21Name').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();rename('name')}};
+ $('d21Frame').onclick=FrameEditor29.open;
  $('d21Reset').onclick=reset;$('d21Dims').onclick=()=>openDimensions();
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||drag)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
@@ -73,7 +74,7 @@ function syncDriver21(){
   if(gap)return;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   const dim=p.dims,angle=[az,el].join('|'),dark=isDark12(),res=Math.min(2,window.devicePixelRatio||1);
-  const props=JSON.stringify([p.name,p.diam,p.driverDepth,p.cut,p.flange,p.ventDia,p.coneMaterial,p.surround,dim,p.profile15,p.coil14,p.isobaric,p.xmax,p.est,p.source]);
+  const props=JSON.stringify([p.name,p.contour29,p.diam,p.driverDepth,p.cut,p.flange,p.ventDia,p.coneMaterial,p.magMaterial,p.basket29,p.surround,dim,p.profile15,p.coil14,p.isobaric,p.xmax,p.est,p.source]);
   const tick=[props,angle,mode,w,h,res,dark].join('|');
   if(tick===lastPaint&&previous==='driver')return;
   previous='driver';lastPaint=tick;
@@ -95,6 +96,20 @@ function syncDriver21(){
     const v=(estimated?'≈ ':'')+(diameter(k)?'Ø ':k==='d'?'□ ':'')+precision(n)+' мм';
     b.querySelector('b').textContent=v;b.title=label+' · '+v;b.setAttribute('aria-label',k.toUpperCase()+' · '+b.title)
    }
+   $('d21Dims').hidden=!!p.contour29;
+   if(p.contour29){
+    const c=p.contour29,T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+    const unit=T(' мм',' mm'),len=s=>precision(s.w)+' × '+precision(s.h);
+    $('d21Note').textContent=(isPair(p)?T('Показана одна головка пары. ','Showing one driver. '):'')+
+      FrameEditor29.label(c.frame)+' · '+precision(c.angle)+'° · '+T('Размеры X × Y до поворота. Профиль и спицы условны.','X × Y before rotation. Section and spokes are schematic.');
+    const info={a:[T('Фланец','Frame'),len(c.frame)],b:[T('Крепёж','Bolts'),c.bolts.count+' × Ø'+precision(c.bolts.dia)],
+     c:[T('Вырез','Bore'),len(c.cut)],d:[T('Диффузор','Cone'),len(c.cone)],e:[T('Магнит','Motor'),(c.motor?'':'≈ ')+'Ø'+precision(D.d)+' × '+precision(D.e)],f:[T('Фланец F','Flange F'),precision(D.f)],g:[T('Глубина G','Depth G'),precision(D.g)]};
+    for(const b of $('d21Measures').children){
+     const [name,value]=info[b.dataset.dim];
+     b.querySelector('span').textContent=name;b.querySelector('b').textContent=value;
+     b.title=name+' · '+value+unit;b.setAttribute('aria-label',b.title)
+    }
+   }else for(const b of $('d21Measures').children)b.querySelector('span').textContent=b.dataset.dim.toUpperCase();
    lastData=props
   }
   for(const b of $('d21Measures').children)b.setAttribute('aria-pressed',String(b.dataset.dim===mode));
@@ -108,6 +123,13 @@ function syncDriver21(){
    left=Math.min(left,x-Math.abs(ca)*b);right=Math.max(right,x+Math.abs(ca)*b);
    top=Math.min(top,y-radY*b);bottom=Math.max(bottom,y+radY*b);
   }
+  if(q.contour29){
+   const c=q.contour29;
+   for(const [s,z] of [[c.frame,front],[c.frame,0],[c.cut,D.rim]]){
+    const [l,t,r,b]=FrameRender29.limits(c,s,z,ca,sa,ce,se);
+    left=Math.min(left,l);right=Math.max(right,r);top=Math.min(top,t);bottom=Math.max(bottom,b)
+   }
+  }
   const pad=w<520?42:66,scale=Math.max(.001,Math.min((w-2*pad)/Math.max(1,right-left),(h-68)/Math.max(1,bottom-top)));
   const X=w/2-(right+left)*scale/2,Y=h/2-(bottom+top)*scale/2-9;
   const P=(x,y,z)=>[X+scale*(ca*x+sa*z),Y+scale*(ce*y+se*(sa*x-ca*z))];
@@ -116,7 +138,28 @@ function syncDriver21(){
   shadow.addColorStop(0,dark?'#020a1166':'#182f4233');shadow.addColorStop(1,'#0c182900');
   g.save();g.translate(w/2,Y+bottom*scale+7);g.scale(R,16);g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
   const driver=RISSceneSolids.assembly(q,a,g,P,A,B,ca,sa,ce,se,0,false,false);
+  // Back-facing hardware has to cover the flange, never the reverse.
+  if(q.contour29&&ca<0)driver.outside();
   driver.inside();
+  if(q.contour29){
+   if(ca>=0)driver.outside();
+   const c=q.contour29,z=mode==='c'?0:front;
+   g.save();
+   if(['a','b','c','d'].includes(mode)){
+    g.transform(...A,...B,...P(0,0,z));g.rotate(c.angle*Math.PI/180);
+    g.lineWidth=1.5/scale;g.strokeStyle=dark?'#80f9e5':'#00716a';g.setLineDash([4/scale,4/scale]);
+    if(mode==='b'){
+     g.setLineDash([]);g.strokeStyle='#f9903a';
+     for(const [x,y] of Frame29.bolts(c)){g.beginPath();g.arc(x,y,c.bolts.dia/2+2/scale,0,2*Math.PI);g.stroke()}
+    }else g.stroke(new Path2D(Frame29.path(mode==='a'?c.frame:mode==='d'?c.cone:c.cut)))
+   }else{
+    const [u,v]=mode==='e'?[U,G]:mode==='f'?[front,0]:[0,G],s=P(0,0,u),e=P(0,0,v);
+    const y=h-20;
+    g.strokeStyle=dark?'#80f9e5':'#00716a';g.lineWidth=1.2;
+    g.beginPath();g.moveTo(s[0],y);g.lineTo(e[0],y);for(const x of [s[0],e[0]]){g.moveTo(x,y-6);g.lineTo(x,y+6)}g.stroke()
+   }
+   g.restore();return
+  }
   if(ca*ce>.0005){g.save();g.transform(...A,...B,...P(0,0,front));paint(g,{...q,mount:'flush'},r,scale,res,ca,sa,ce,se,false);g.restore()}
   const accent=dark?'#8aeee3':'#006e71',neutral=dark?'#bbd2e8':'#3e5b72',bg=dark?'#172b39':'#fbfdff';
   function line(a,b,color,weight=1){

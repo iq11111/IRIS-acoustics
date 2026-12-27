@@ -13,14 +13,22 @@
     })
    }
   }else if(step===1){
-   pairPanel();allw('[data-kind]').forEach(b=>b.onclick=()=>{state.kind=b.dataset.kind;clearWarn();pairPanel();allw('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))})
+   allw('[data-kind]').forEach(b=>b.onclick=()=>{
+    const key=b.dataset.kind;
+    if(key==='isobaric'){
+     if(!paired())state.pair='face';
+     if(!['sealed','vented'].includes(state.kind))state.kind='sealed'
+    }else{state.kind=key;state.pair='single'}
+    clearWarn();allw('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
+   })
   }else if(step===2){
+   pairPanel();
    figure();q('AG').onclick=()=>{
     try{const source=input();openDimensions(source,r=>{$('dialog').close();if(!r)return;measures(r);state.mountRef=r.refVolume;go(2)})}catch(e){warn([e.message])}
    }
   }else{
    if(q('Port'))q('Port').onchange=()=>{state.port=q('Port').value;calculate()};
-   if(q('Auto'))q('Auto').onclick=()=>{for(const k of ['fb','vb','target'])delete state.v[k];go(3)};
+   if(q('Auto'))q('Auto').onclick=()=>{for(const k of (state.kind==='vented'?Object.keys(ventGoals):[state.kind==='sealed'?'vb':'target']))delete state.v[k];go(3)};
    q('Calc').onclick=calculate;calculate()
   }
  }

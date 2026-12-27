@@ -62,8 +62,14 @@ const Mesh13=(()=>{
       if(!first&&!second)warnings.add('Боковина полностью открыта.');
     }
     outer('top',t,0,w,D);outer('bottom',t,0,w,D);
-    if(p.cut>0&&Number.isFinite(p.x)&&Number.isFinite(p.y))
-      front.holes.push({x:p.x,y:p.y,r:p.cut/2,role:'driver'});
+    if(p.cut>0&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      for(const driver of folded?[p]:Drivers29.all(p)){
+      const wall=DW29.key(driver)!=='front'?plates.find(a=>a.face===DW29.key(driver)&&driver.x-t+a.mapOffset[0]>=-eps&&driver.x-t+a.mapOffset[0]<=a.w+eps):front;
+      if(!wall)throw RangeError('На месте динамика находится устье. Переместите динамик.');
+      const [du,dv]=wall.mapOffset;
+      wall.holes.push(p.contour29?Frame29.opening(p.contour29,driver.x-t+du,driver.y-t+dv):{x:driver.x-t+du,y:driver.y-t+dv,r:p.cut/2,role:'driver'})
+      }
+    }
     if(folded){
       boards.forEach((b,i)=>{
         const x1=free?b.x1:i%2?t+b.gap:t,x2=free?b.x2:i%2?w-t:w-t-b.gap;
@@ -78,9 +84,40 @@ const Mesh13=(()=>{
         const face=tube.portWall26||p.portWall26||'front',wall=plates.find(v=>v.face===face);
         if(!wall||!(tube.pd>0)||![tube.px,tube.py].every(Number.isFinite))continue;
         const [du,dv]=wall.mapOffset;
-        wall.holes.push({x:tube.px-t+du,y:tube.py-t+dv,r:tube.pd/2+3,role:'port'});
+        wall.holes.push({x:tube.px-t+du,y:tube.py-t+dv,r:Bell29.bore(tube)/2,ry:Bell29.bore(tube,true)/2,role:'port'});
       }
       warnings.add('Для круглых труб учтены вырезы в панелях. Изгиб самих труб не моделируется.');
+    }else if(Elbow29.on(p)){
+      const f=Elbow29.frame(p),{face:k,sw,up,top,end,exit,U,V,N,point:at}=f;
+      // The material at a full-span opening can be two disjoint pieces.
+      // Keep those plates separate so there is no fictitious bonded bridge.
+      const blanks=Elbow29.panels(p).filter(a=>a.face===k);
+      const wall=plates.find(a=>a.face===k);
+      if(blanks.some(a=>a.opening)){
+        const c=f.cut;
+        wall.holes.push({x:c.x,y:c.y,w:c.w,h:c.h,role:'port'})
+      }else{
+        plates.splice(plates.indexOf(wall),1);
+        for(const a of blanks){
+          const piece=outer(k,t-a.dx,t-a.dy,a.w,a.h,a.strip?1:0);
+          piece.holes=wall.holes.filter(h=>h.role==='driver'&&!a.strip).map(h=>
+           ({...h,x:h.x+t-wall.mapOffset[0]-a.dx,y:h.y+t-wall.mapOffset[1]-a.dy}));
+        }
+      }
+      plate('shelf','Полка порта','port','shelf',at(t,top+t/2,t),U,N,V,sw,end-t,t);
+      plate('riser','Доска после поворота','port','riser',at(t,top,end-t/2),U,neg(V),N,sw,up,t);
+      if(p.rib&&p.ribT>0&&p.ribH>0){
+        const horiz=p.ribDir==='h',count=p.ribCount===2?2:1,depth=p.ribH;
+        for(let i=0;i<count;i++){
+          const a=(i?p.ribX2:p.ribX)??((horiz?top+t:t)+(i+1)*(horiz?p.sh:sw)/(count+1));
+          const o=horiz?at(t,a,0):at(a,top+t,0);
+          plate('fin'+(i+1),'Ребро порта №'+(i+1),'rib','fin',o,N,horiz?U:V,horiz?V:U,
+            end,depth,p.ribT,{sourceIndex:i});
+          if(!horiz&&p.ribUp)
+            plate('return'+(i+1),'Ребро подъёма №'+(i+1),'rib','return',at(a,exit,end),
+              N,V,U,depth,up+t+depth,p.ribT,{sourceIndex:i});
+        }
+      }
     }else if(Dock26.active(p)){
       const f=p.portWall26,off=Dock26.side(p)?t:0,wall=plates.find(v=>v.face===f);
       wall.holes.push({x:p.px-off,y:p.py-off,w:p.sw,h:p.sh,role:'port'});
@@ -93,17 +130,16 @@ const Mesh13=(()=>{
        plate('ductRight','Правая доска порта','port','ductRight',at(X0+p.sw+t/2,Y0),Zp,Y,neg(U),L,p.sh,t)
       }
     }else if(p.vent&&p.slot){
-      const floor=!!p.floor,bend=floor&&!!p.bend,sw=floor?W:p.sw,sh=p.sh;
+      const floor=!!p.floor,sw=floor?W:p.sw,sh=p.sh;
       const x0=floor?t:p.px-sw/2,top=floor?h-t-sh:p.py-sh/2;
-      const end=bend?d-t-sh:p.pl,up=bend?p.pl-d:0,L=end-t,exit=top-t-up;
-      if(![x0,top,sw,sh,L,up].every(Number.isFinite)||!(sw>0&&sh>0))
+      const end=p.pl,L=end-t;
+      if(![x0,top,sw,sh,L].every(Number.isFinite)||!(sw>0&&sh>0))
         throw new RangeError('Проверьте щель порта.');
       front.holes.push({x:x0+sw/2,y:top+sh/2,w:sw,h:sh,role:'port'});
       const pad=floor?0:t;
       if(L>eps){
         // Internal port plate normals point from the cabinet air to the duct.
         if(!p.side22)plate('shelf','Полка порта','port','shelf',[x0-pad,top-t/2,t],X,Z,Y,sw+2*pad,L,t);
-        if(bend)plate('riser','Подъём порта','port','riser',[t,top-t,end-t/2],X,neg(Y),Z,W,up,t);
         if(!floor){
           if(!p.side22)plate('ductBottom','Нижняя доска порта','port','ductBottom',[x0-t,top+sh+t/2,t],X,Z,neg(Y),sw+2*t,L,t);
           if(p.side22!=='left')plate('ductLeft','Левая доска порта','port','ductLeft',[x0-t/2,top,t],Z,Y,X,L,sh,t);
@@ -118,9 +154,6 @@ const Mesh13=(()=>{
           const o=horiz?[x0,a,0]:[a,top,0];
           plate('fin'+(i+1),'Ребро порта №'+(i+1),'rib','fin',o,Z,horiz?X:Y,horiz?Y:X,
             end,depth,p.ribT,{sourceIndex:i});
-          if(bend&&!horiz&&p.ribUp)
-            plate('return'+(i+1),'Ребро подъёма №'+(i+1),'rib','return',[a,exit,end],
-              Z,Y,X,depth,up+t+depth,p.ribT,{sourceIndex:i});
         }
       }
     }
@@ -262,16 +295,35 @@ const Mesh13=(()=>{
   }
   function removeHole(poly,cut,k,project,warnings){
     const a=add(add(cut.a,cut.u,k.x),cut.v,k.y);
-    if(k.r){
-      // A brace crossing a circular opening is an invalid layout. Keep
-      // only the two full-width lengths clear of the cut, conservatively.
+    if(k.outline){
       const [u,v]=direction(poly),[x,y]=project(a),cx=u*x+v*y,cy=-v*x+u*y;
-      const [lo,hi]=span(poly,-v,u),dist=Math.max(0,lo-cy,cy-hi);
-      if(dist>=k.r-eps)return [poly];
-      const d=Math.sqrt(k.r*k.r-dist*dist),[l,r]=span(poly,u,v);
-      if(r<=cx-d+eps||l>=cx+d-eps)return [poly];
-      warnings.add('Контакт пересекает круглый вырез. Оставлены только участки полной ширины.');
-      return [half(poly,[u,v,cx-d],-1),half(poly,[u,v,cx+d])].filter(significant);
+      const [lo,hi]=span(poly,-v,u),[l,r]=span(poly,u,v);
+      const [i,j]=project(add(a,cut.u,1)),[m,n]=project(add(a,cut.v,1)),theta=k.angle*Math.PI/180;
+      const dx=(i-x)*Math.cos(theta)+(m-x)*Math.sin(theta),dy=(j-y)*Math.cos(theta)+(n-y)*Math.sin(theta);
+      const angle=Math.atan2(u*dy-v*dx,u*dx+v*dy)*180/Math.PI;
+      const region=Frame29.span(k.outline,angle,lo-cy,hi-cy);
+      if(!region||r<=cx+region[0]+eps||l>=cx+region[1]-eps)return [poly];
+      warnings.add('Контакт пересекает вырез. Оставлены только участки полной ширины.');
+      return [half(poly,[u,v,cx+region[0]],-1),half(poly,[u,v,cx+region[1]],1)].filter(significant)
+    }
+    if(k.r){
+      // Support of the part of the cutout inside the contact strip.
+      // Express the ellipse in the local longitudinal/transverse axes.
+      const [u,v]=direction(poly),[x,y]=project(a),cx=u*x+v*y,cy=-v*x+u*y;
+      const [lo,hi]=span(poly,-v,u),[l,r]=span(poly,u,v);
+      const [i,j]=project(add(a,cut.u,k.r)),[m,n]=project(add(a,cut.v,k.ry??k.r));
+      const p=u*(i-x)+v*(j-y),q=u*(m-x)+v*(n-y);
+      const s=-v*(i-x)+u*(j-y),t=-v*(m-x)+u*(n-y);
+      const X=Math.hypot(p,q),Y=Math.hypot(s,t),kxy=p*s+q*t;
+      if(!(X>eps&&Y>eps)||lo>=cy+Y-eps||hi<=cy-Y+eps)return [poly];
+      const support=sign=>{
+        const z=Math.min(hi-cy,Math.max(lo-cy,sign*kxy/X));
+        return cx+kxy*z/(Y*Y)+sign*Math.abs(p*t-q*s)/Y*Math.sqrt(Math.max(0,1-(z/Y)**2))
+      };
+      const a0=support(-1),a1=support(1);
+      if(r<=a0+eps||l>=a1-eps)return [poly];
+      warnings.add('Контакт пересекает вырез. Оставлены только участки полной ширины.');
+      return [half(poly,[u,v,a0],-1),half(poly,[u,v,a1])].filter(significant);
     }
     const box=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
       project(add(add(a,cut.u,k.w*i/2),cut.v,k.h*j/2)));
@@ -336,7 +388,13 @@ const Mesh13=(()=>{
       if(a.trim){a.o=a.trim.o;a.w=a.trim.w;delete a.trim}
       a.o=metres(a.o);a.mapOffset=a.mapOffset.map(x=>x*.001);
       a.w*=.001;a.h*=.001;a.t*=.001;
-      for(const k of a.holes)for(const f of ['x','y','w','h','r'])if(k[f]!=null)k[f]*=.001;
+      for(const k of a.holes){
+        for(const f of ['x','y','w','h','r','ry'])if(k[f]!=null)k[f]*=.001;
+        if(k.outline){
+          const s=k.outline;
+          k.outline={...s,w:s.w*.001,h:s.h*.001,r:s.r*.001}
+        }
+      }
     });
     return {plates,seams,warnings:[...warnings]};
   }

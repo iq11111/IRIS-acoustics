@@ -1,14 +1,14 @@
 </script><script>/* RIS Box · Folded labyrinth editor. Millimetres, front-left-top origin.
  * Camera projects the exact partition coordinates used by the acoustic model.
  */
-function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
+function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
   'use strict';
   if(typeof onEdit!=='function')onEdit=()=>{};
   const g=canvas.getContext('2d'),tau=2*Math.PI;
   const initial=[-.897,.818];
   let [az,el]=initial,zoom=1,panX=0,panY=0,raf=0,P,current,geometry={},view={};
   let ca,sa,ce,se,scale,X,Y,W,H,A,B,C,offset,handles=[],drag=null,hover='',driver,lidRight,lidRise;
-  let boxHud=null;
+  let boxHud=null,orbit;
   const canSize=()=>typeof onBoxResize==='function'&&typeof RISSceneSolids!=='undefined'&&typeof RISSceneSolids.boxHandles==='function';
   const grain=document.createElement('canvas');
   grain.width=grain.height=144;
@@ -50,9 +50,9 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
   }
   const paintPiston=(typeof RISCone9!=='undefined'?RISCone9:
     typeof require==='function'?require('./cone9.js'):null)?.create(document);
-  function speaker(r){
+  function speaker(r,cos=ca,sin=sa){
     if(paintPiston?.(g,current,r,scale,Math.min(3,window.devicePixelRatio||1),
-      ca,sa,ce,se,(drag?drag.key:hover)==='driver'))return;
+      cos,sin,ce,se,(drag?drag.key:hover)==='driver'))return;
     // Keep the legacy standalone canvas renderer when no insert was loaded.
     g.save();g.scale(r,r);
     // Outer flange, lip, countersunk mounting holes and rolled surround.
@@ -133,7 +133,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     if(length<43)return;
     const sign=(dy*((a[0]+b[0])/2-X)-dx*((a[1]+b[1])/2-Y))<0?-1:1;
     const nx=dy/length*sign,ny=-dx/length*sign;
-    const shift=(p,h)=>[p[0]+nx*h,p[1]+ny*h],tint=view.bg==='#223240'?'#9fb5c7':'#728292';
+    const shift=(p,h)=>[p[0]+nx*h,p[1]+ny*h],tint=irisStageDark29(view.bg)?'#9fb5c7':'#728292';
     const offset=W<400?18:22;
     const p=shift(a,offset),q=shift(b,offset);
     g.save();
@@ -153,7 +153,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       if(length/2>half)line([x,0],[sign*half,0],tint,.94);
       poly([[x,0],[x-sign*5,-1.7],[x-sign*5,1.7]],tint);
     }
-    g.fillStyle=view.bg==='#223240'?'#d9e7f2':'#455667';g.fillText(label,0,-.7);
+    g.fillStyle=irisStageDark29(view.bg)?'#d9e7f2':'#455667';g.fillText(label,0,-.7);
     g.restore();
   }
   // A repeatable procedural timber veneer and alternating ply layers.
@@ -210,7 +210,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
           g.fillStyle=selected==='error'?(top?'#db393cd6':'#fa24262b'):(top?'#fd8429bd':'#f574161f');g.fillRect(0,0,a,b);
         }
         g.restore();
-        g.strokeStyle=selected==='error'?'#ad242a':selected&&top?'#e4650c':view.wire?(view.bg==='#223240'?'#cfdeebd0':'#5c6878be'):end+'c5';
+        g.strokeStyle=selected==='error'?'#ad242a':selected&&top?'#e4650c':view.wire?(irisStageDark29(view.bg)?'#cfdeebd0':'#5c6878be'):end+'c5';
         g.lineWidth=(selected&&top?1.4:.85)/scale;
         g.strokeRect(0,0,a,b);
         if(!view.wire){
@@ -244,6 +244,12 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     g.strokeStyle='#fff7e7b0';g.lineWidth=4.5;g.stroke();
     g.setLineDash([6,5]);g.strokeStyle=mark;g.lineWidth=2.65;g.stroke();g.setLineDash([]);
     circle(...path[0],3.7,mark,'#fff9ef',1.25);
+    if(geometry.tap29){
+      const tap=P(geometry.tap29.x,y,geometry.tap29.z);
+      const head=DW29.point(current,current.t);
+      g.setLineDash([3,3]);line(P(head[0],y,head[2]),tap,'#096d6f',2);g.setLineDash([]);
+      circle(...tap,4.7,'#087a79','#fff',1.6)
+    }
     for(let i=1;i<path.length;i++){
       const [x,y]=path[i],[a,b]=path[i-1],len=Math.hypot(x-a,y-b);
       const last=i===path.length-1;
@@ -306,7 +312,8 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
         }
       };
     });
-    queue.push({depth:ca*(current.depth*.45-offset)-sa*current.x,paint:driverBasket});
+    const [tx,,tz]=DW29.side(current)?DW29.point(current,current.depth*.45-offset):[current.x,current.y,current.depth*.45-offset];
+    queue.push({depth:ca*tz-sa*tx,paint:driverBasket});
     // Compare depths on the same sight line, even for long angled boards.
     const atRay=(p,u)=>Math.abs(p.b-p.a)<1e-6?p.depth:p.da+(p.db-p.da)*(u-p.a)/(p.b-p.a);
     for(const a of queue)a.behind=[];
@@ -418,19 +425,20 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
   function ventilation(span,apertureOnly=false){
     if(view.cool!==true||!Number.isFinite(view.coolGap)||view.coolGap<0)return;
     const {x,y,depth,ventDia}=current,gap=view.coolGap;
-    const a=P(x,y,depth),b=P(x,y,depth+gap),ink=view.coolWarn?'#bd2d32':'#046e71';
-    const u=(a[0]+b[0])/2,v=(a[1]+b[1])/2,length=Math.hypot(C[0],C[1]);
-    const nx=length>1e-5?-C[1]/length:1,ny=length>1e-5?C[0]/length:0;
+    const beam=DW29.side(current)?[A[0]*(current.driverWall29==='right'?-1:1),A[1]*(current.driverWall29==='right'?-1:1)]:C;
+    const a=projectHead29(x,y,depth),b=projectHead29(x,y,depth+gap),ink=view.coolWarn?'#bd2d32':'#046e71';
+    const u=(a[0]+b[0])/2,v=(a[1]+b[1])/2,length=Math.hypot(...beam);
+    const nx=length>1e-5?-beam[1]/length:1,ny=length>1e-5?beam[0]/length:0;
     g.save();g.lineCap='round';g.lineJoin='round';
     const tick=(pt,r)=>[[pt[0]-nx*r,pt[1]-ny*r],[pt[0]+nx*r,pt[1]+ny*r]];
     const stroke=(pts,width=1.6,dashes=[])=>{
       poly(pts,null,'#ffffffcd',width+2,false);
       g.setLineDash(dashes);poly(pts,null,ink,width,false);g.setLineDash([]);
     };
-    if(offset&&!apertureOnly)stroke([P(x,y,depth-offset),a],1,[2,4]);
+    if(offset&&!apertureOnly)stroke([projectHead29(x,y,depth-offset),a],1,[2,4]);
     if(apertureOnly){
       if(ventDia>0){
-        const ring=Array.from({length:65},(_,i)=>P(x+ventDia*.5*Math.cos(tau*i/64),
+        const ring=Array.from({length:65},(_,i)=>projectHead29(x+ventDia*.5*Math.cos(tau*i/64),
           y+ventDia*.5*Math.sin(tau*i/64),depth));
         poly(ring,ink+'55','#fff',3.3);
         poly(ring,null,ink,1.8);
@@ -467,16 +475,19 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
 
   function draw(){
     raf=0;handles=[];boxHud=null;
-    W=canvas.clientWidth;H=canvas.clientHeight;
+    W=still?.size||canvas.clientWidth;H=still?.size||canvas.clientHeight;
     if(!current||!W||!H)return;
-    const ratio=Math.min(3,window.devicePixelRatio||1);
+    const ratio=still?1:Math.min(3,window.devicePixelRatio||1);
     const bw=Math.round(W*ratio),bh=Math.round(H*ratio);
     if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh}
     g.setTransform(ratio,0,0,ratio,0,0);
+    if(still)g.clearRect(0,0,W,H);
+    else{
     g.fillStyle=view.bg||'#e5eee7';g.fillRect(0,0,W,H);
-    g.fillStyle=view.bg==='#223240'?'#98c4da38':'#637b842d';
+    g.fillStyle=irisStageDark29(view.bg)?'#98c4da38':'#637b842d';
     for(let b=H/2%20;b<H;b+=20)for(let a=W/2%20;a<W;a+=20){
       g.beginPath();g.arc(a,b,.72,0,tau);g.fill();
+    }
     }
     const {w,h,d,t,x,y,diam,walls}=current;
     if(!(w>0&&h>0&&d>0&&t>0&&diam>0))return;
@@ -490,17 +501,14 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     const spanX=Math.abs((w+extra)*ca)+Math.abs((d+extra)*sa);
     const spanY=(h+extra)*ce+Math.abs((w+extra)*sa*se)+Math.abs((d+extra)*ca*se);
     const pad=showSize?(W<430||H<280?34:42):view.dims?(W<400?25:32):14;
-    scale=Math.max(.001,Math.min((W-pad*2-gutter)/(spanX+lidWidth),(H-pad*1.72)/spanY))*zoom;
-    X=(W-gutter-lidWidth*scale)/2;
-    Y=H/2-(view.dims&&!showSize?11:0);
-    const mount=typeof RISSceneSolids!=='undefined'?RISSceneSolids.mounting(current):null;
+    const mount=RISSceneSolids.mounting(current);
+    orbit=RISSceneSolids.frame(current,offset,W,H,pad,mount,null,detached);
+    ({X,Y,scale}=RISSceneSolids.place(orbit,W,H,zoom,ca,sa,ce,se));
     lidRight=spanX/2;lidRise=0;
-    if(mount?.paired){
-      const {left,right,top,bottom}=RISSceneSolids.frame(current,mount,offset,ca,sa,ce,se,spanX,spanY);
-      scale=Math.max(.001,Math.min((W-pad*2-gutter)/(right-left+lidWidth),(H-pad*1.72)/(bottom-top)))*zoom;
-      lidRight=right;lidRise=(top+bottom)/2;
-      X=(W-gutter-lidWidth*scale)/2-(left+right)*scale/2;
-      Y=H/2-lidRise*scale;
+    if(mount.paired){
+      for(const [z,r] of mount.bounds)
+        lidRight=Math.max(lidRight,ca*(x-w/2)+sa*(z-offset-d/2)+Math.abs(ca)*r);
+      lidRise=(H/2-Y)/scale;
       if(drag?.frozen)({X,Y,scale,lidRight,lidRise}=drag.frozen);
     }
     // The projected centre follows half the signed change. This keeps
@@ -516,14 +524,17 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     // through the next camera movement or while a new frame is queued.
     const [ax,ay]=A,[,by]=B,[cx,cy]=C,ox=X,oy=Y;
     P=(a,b,c=0)=>[ox+ax*(a-w/2)+cx*(c-d/2),oy+ay*(a-w/2)+by*(b-h/2)+cy*(c-d/2)];
-    driver=mount?RISSceneSolids.assembly(current,mount,g,P,A,B,ca,sa,ce,se,offset,(drag?drag.key:hover)==='driver',!view.lid||!!view.wire):null;
-    const cone=()=>speaker(diam/2);
+    const lateral=DW29.side(current),wall=DW29.key(current),cos=lateral?(wall==='right'?sa:-sa):ca,sin=lateral?-ca:sa;
+    driver=mount?RISSceneSolids.assembly(current,mount,g,projectHead29,lateral?C:A,B,cos,sin,ce,se,offset,(drag?drag.key:hover)==='driver',!view.lid||!!view.wire):null;
+    const cone=()=>speaker(diam/2,cos,sin);
     const long=spanX*scale, tall=spanY*scale;
+    if(!still){
     g.save();
     g.translate(X,Y+tall*.37);g.scale(long*.61,Math.max(14,tall*.195));
     circle(0,0,1,radial(1,'#0c17264f','#14233538','#24354916','#24354900'));g.restore();
+    }
     // Floor, then the far walls. At height t the openings align with the lid.
-    if(ca<=.001&&driver)driver.outside(cone);
+    if(cos<=.001&&driver)driver.outside(cone);
     board(0,h-t+offset,0,w,t,d,'y',true);
     const {free,boards,exitZ,exitW}=current;
     const leftExit=free?current.exitSide==='left':walls.length%2===1;
@@ -565,10 +576,11 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       for(const [a,b] of sideRuns(left)){
         board(left?-offset:w-t+offset,t,a,t,h-2*t,b-a,'x',left===(sa>=0));
       }
+      if(lateral&&left===(wall==='left')&&cos>.001)driver?.outside(cone);
     };
     const front=()=>{
       board(0,t,-offset,w,h-2*t,t,'z',ca<0);
-      if(ca>.001){
+      if(!lateral&&ca>.001){
         if(driver)driver.outside(cone);
         else face(x,y,-offset,A,B,cone);
       }
@@ -611,6 +623,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       board(0,0,0,w,t,d,'y');
       g.restore();
     }
+    if(still)return;
     if(editable())airPath(partitionY);
     if(!showSize&&view.dims&&mount?.paired)RISSceneSolids.pairDims(current,offset,ca,sa,se,P,dimension);
     else if(!showSize&&view.dims){
@@ -627,9 +640,10 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     }
     if(drag&&drag.key==='driver'){
       g.save();g.setLineDash([4,4]);
-      const mx=view.magnet&&x===w/2,my=view.magnet&&y===h/2;
-      line(P(x,0,-offset),P(x,h,-offset),mx?'#00ebe0':'#ffc590',mx?2:1);line(P(0,y,-offset),P(w,y,-offset),my?'#00ebe0':'#ffc590',my?2:1);
-      g.restore();circle(...P(x,y,-offset),4,'#fb802e','#fff',1.4);
+      const width=lateral?d:w,mx=view.magnet&&x===width/2,my=view.magnet&&y===h/2;
+      line(projectHead29(x,0,-offset),projectHead29(x,h,-offset),mx?'#00ebe0':'#ffc590',mx?2:1);
+      line(projectHead29(0,y,-offset),projectHead29(width,y,-offset),my?'#00ebe0':'#ffc590',my?2:1);
+      g.restore();circle(...projectHead29(x,y,-offset),4,'#fb802e','#fff',1.4);
     }
     if(canSize()&&(showSize||!view.draw)){
       boxHud=RISSceneSolids.boxHandles(current,P,g,scale,offset,W,H,drag?drag.key:hover,view.resize===true);
@@ -642,8 +656,9 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     if(typeof onProject==='function'){
       const data={width:W,height:H,scale,project:P,ribs:[],boards:[]};
       if(Number.isFinite(x)&&Number.isFinite(y)){
-        data.driver=P(x,y,(mount?.paired?mount.mate:mount?.front??0)-offset);
-        if(Number.isFinite(current.depth))data.motor=P(x,y,current.depth-offset);
+        data.headWall29=wall;data.separation=offset;
+        data.driver=projectHead29(x,y,(mount?.paired?mount.mate:mount?.front??0)-offset);
+        if(Number.isFinite(current.depth))data.motor=projectHead29(x,y,current.depth-offset);
       }
       if(Number.isFinite(outletStart+outletEnd)&&outletEnd>outletStart)
         data.outer=P(leftExit?-offset:w+offset,h/2,(outletStart+outletEnd)/2);
@@ -657,7 +672,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
         }else{
           const [a,b]=path,dx=b.x-a.x,dz=b.z-a.z;
           const u=Math.min(1,Math.max(0,(geometry.tap||0)/(Math.hypot(dx,dz)||1)));
-          data.inner=P(a.x+dx*u,partitionY,a.z+dz*u);
+          data.inner=geometry.tap29?P(geometry.tap29.x,partitionY,geometry.tap29.z):P(a.x+dx*u,partitionY,a.z+dz*u);
         }
       }
       if(free)boards.forEach(({x1,x2,z1,z2},i)=>{
@@ -693,7 +708,30 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     const bounds=canvas.getBoundingClientRect();
     return [(e.clientX-bounds.left)*W/bounds.width,(e.clientY-bounds.top)*H/bounds.height];
   }
+  function projectHead29(u,v,n=0){
+    return DW29.side(current)?P(...PR25.pos(current,{face:current.driverWall29,u,v},-n)):P(u,v,n)
+  }
+  function facing29(f){return (f==='front'?ca:f==='right'?sa:-sa)*ce}
+  function moveHead29(q){
+    // Visible vertical faces meet along a single projected edge. Resolve
+    // the cursor in panel axes, allowing a few px of tolerance at the seam.
+    if(!drag||!drag.moved)return;
+    const faces=['front','right','left'];
+    let pick=null,best=Infinity;
+    for(const f of faces){
+      if(facing29(f)<.045)continue;
+      const [u,v]=PR25.project(current,f,P,offset).uv(q),[w,h]=PR25.dims(current,f);
+      const error=Math.hypot(Math.max(-u,0,u-w),Math.max(-v,0,v-h));
+      if(error<best){best=error;pick={f,u,v}}
+    }
+    if(!pick||best*scale>Math.max(28,current.diam*scale*.42))return;
+    const {f,u,v}=pick,change=f!==drag.wall;
+    if(canvas.risQWHead29(f,u-(change?0:drag.dx),v-(change?0:drag.dy),'move',change)&&change){
+      drag.wall=f;drag.dx=drag.dy=0
+    }
+  }
   function baffle([x,y],z=0){
+    if(DW29.side(current))return PR25.project(current,DW29.key(current),P,offset-z).uv([x,y]);
     const [a,b]=P(0,0,z-offset);
     const u=(x-a)/(scale*ca);
     return [u,((y-b)/scale-se*sa*u)/ce];
@@ -718,7 +756,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       const a=((q[0]-x)*u+(q[1]-y)*v)/(u*u+v*v);
       if(a>=0&&a<=1&&Math.hypot(q[0]-x-a*u,q[1]-y-a*v)<5)return item;
     }
-    if(ca>.1&&ce>.1){
+    if(facing29(DW29.side(current)?DW29.key(current):'front')>.045){
       const [x,y]=baffle(q);
       if(driver?RISSceneSolids.hit(current,z=>baffle(q,z)):Math.hypot(x-current.x,y-current.y)<=current.diam*.5)return {key:'driver'};
     }
@@ -760,6 +798,12 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
   function pan(q){
     panX=drag.panX+q[0]-drag.q[0];panY=drag.panY+q[1]-drag.q[1];
   }
+  if(still){
+    const p=still.project;
+    current={...p,walls:p.walls||[],boards:p.boards||[]};geometry=still.geometry||{};
+    view={...still.options,path:false};
+    return (a,b,cut)=>{az=a;el=b;view.lid=!cut;draw()}
+  }
   for(const name of ['mousedown','auxclick'])canvas.addEventListener(name,e=>{if(e.button===1)e.preventDefault()});
   canvas.addEventListener('pointerdown',e=>{
     if(drag||!P||e.button!==0&&e.button!==1)return;
@@ -789,6 +833,10 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       const [u,v]=baffle(q);
       drag.frozen={X,Y,scale,lidRight,lidRise};
       drag.dx=u-current.x;drag.dy=v-current.y;
+      if(canvas.risQWHead29&&current.fold==='qw'&&DW29.eligible(current)){
+        drag.wall=DW29.key(current);
+        canvas.risQWHead29(null,0,0,'start')
+      }
       drag.cx=e.clientX;drag.cy=e.clientY;
     }else if(hit){
       const {z,gap}=current.walls[hit.i];
@@ -814,7 +862,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
     const dx=q[0]-drag.q[0],dy=q[1]-drag.q[1];
     if(drag.type==='pan')pan(q);
     else if(drag.type==='box')resizeBy(dx,dy);
-    else if(drag.free){freeMove(q)}else if(drag.key==='driver'){
+    else if(drag.free){freeMove(q)}else if(drag.wall){moveHead29(q)}else if(drag.key==='driver'){
       const [u,v]=baffle(q);
       onMove(Math.round(u-drag.dx),Math.round(v-drag.dy));
     }else if(drag.key){
@@ -839,6 +887,10 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       }
       finishSize();
       hover='';canvas.style.cursor='grab';render();return;
+    }
+    if(drag.wall){
+      if(e.type==='pointerup')moveHead29(at(e));
+      canvas.risQWHead29(null,0,0,e.type==='pointerup'?'end':'cancel')
     }
     if(drag.type==='new'&&e.type==='pointerup'){
       const q=at(e);
@@ -876,6 +928,16 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize){
       if(drag&&drag.free&&(!p.free||(drag.type==='new'&&!v?.draw)))drag=null;
       current={...p,walls:Array.isArray(p.walls)?p.walls:[],boards:Array.isArray(p.boards)?p.boards:[]};
       geometry=g||{};view={material:'ply',dims:true,path:true,...v};render();
+    },
+    getCamera(){return {az,el,zoom,panX,panY,orbit}},
+    setCamera(camera){
+      if(!camera||drag)return;
+      if(Number.isFinite(camera.az))az=camera.az;
+      if(Number.isFinite(camera.el))el=Math.min(Math.PI/2,Math.max(-Math.PI/2,camera.el));
+      if(Number.isFinite(camera.zoom))zoom=Math.min(3,Math.max(.5,camera.zoom));
+      if(Number.isFinite(camera.panX))panX=camera.panX;
+      if(Number.isFinite(camera.panY))panY=camera.panY;
+      hover='';render()
     },
     reset(){pose(...initial)},
     front(){pose(0,0)},

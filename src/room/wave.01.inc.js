@@ -82,14 +82,30 @@ const RoomWave14=(()=>{
       const delay=num(s.delay??0,0,500,'Задержка')/1000;
       const phase=num(s.phase??0,-3600,3600,'Фаза')*pi/180;
       distances[index]=Math.hypot(listener.x-s.x,listener.y-s.y,listener.z-s.z);
-      sources.push({index,s,phase,delay,trim,sign:s.invert?-1:1});
+      const angle=(options.bpAngles?.[index]||0)*pi/180;
+      for(const [port,{dx}] of (options.bpDrive?.[0]?.bpPorts||[{dx:0}]).entries()){
+        const mouth=dx?{...s,x:s.x+dx*Math.cos(angle),y:s.y+dx*Math.sin(angle)}:s;
+        if(dx)checkPoint(mouth,'Порт '+(port+1)+' АС '+(index+1));
+        sources.push({index,s:mouth,port,phase,delay,trim,sign:s.invert?-1:1});
+      }
       power+=trim*trim;
     }
     if(!sources.length&&!modal)fail('Включите хотя бы один источник.');
     for(const s of sources)weights[s.index]=s.trim/(room.equalPower?Math.sqrt(power):1);
     function drive(s,f){
       const a=s.phase-tau*f*s.delay,b=s.sign*weights[s.index];
-      return [b*Math.cos(a),b*Math.sin(a)];
+      const x=b*Math.cos(a),y=b*Math.sin(a);
+      if(!options.bpDrive)return [x,y];
+      // Exact at each integer frequency. Interpolate complex pressure
+      // for modal coupling only. No extrapolation beyond the source band.
+      const j=f-20,i=Math.floor(j),t=j-i;
+      const lo=options.bpDrive[i]?.bpPorts[s.port],hi=options.bpDrive[Math.ceil(j)]?.bpPorts[s.port];
+      if(!lo||!hi){
+        if(modal)return [0,0];
+        fail('Нет данных портов для частоты '+f+' Гц.');
+      }
+      const re=lo.re*(1-t)+hi.re*t,im=lo.im*(1-t)+hi.im*t;
+      return [x*re-y*im,x*im+y*re];
     }
     if(!frequencies||!(frequencies.length>=1&&frequencies.length<=4096))
       fail('Укажите от 1 до 4096 частот.');

@@ -1,11 +1,11 @@
 'use strict';
-// node tests/physics.cjs [path/to/IRIS-29.1.html]
+// node tests/physics.cjs [path/to/IRIS.html]
 // Only load a trusted local build. vm here isolates the script globals, not hostile code.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = process.argv[2] || path.resolve(__dirname, '../dist/IRIS-29.1.html');
+const source = process.argv[2] || path.resolve(__dirname, '../dist/IRIS-' + require('../layout.json').preview.release + '.html');
 const html = fs.readFileSync(source, 'utf8');
 function loadSolvers() {
   const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]);
@@ -164,6 +164,25 @@ for (const row of ideal.rows) {
   near('sealed high-pass '+row.f,row.db,20*Math.log10(t*t/denom),.03);
 }
 
+// YT-04. Reference solution in SI for a 1 V RMS sine, lossless sealed air spring.
+// No measured distortion or nonlinear displacement limit is inferred here.
+const sine = volts => simulate({...q,fill:'0',le:0,x:245,y:180,volts});
+const one = sine(1), raised = sine(Math.SQRT2);
+for(const [i, row] of one.rows.entries()) {
+  const omega=tau*row.f;
+  const xrms = 1000*bl/(q.re*m*Math.hypot(wc*wc-omega*omega,omega*wc/qtc));
+  const xpp = 2*Math.SQRT2*xrms;
+  near('1 V RMS peak mm '+row.f, row.exc, Math.SQRT2*xrms);
+  near('peak to peak mm '+row.f, 2*row.exc,xpp);
+  near('voltage scaling '+row.f,raised.rows[i].exc,Math.SQRT2*row.exc);
+  near('power scaling '+row.f,raised.rows[i].power,2*row.power);
+}
+const peak1=Math.max(...one.rows.map(r=>r.exc));
+assert.ok(peak1>0);
+const atLimit = sine(q.xmax/peak1);
+near('voltage at one-sided Xmax',Math.max(...atLimit.rows.map(r=>r.exc)),q.xmax);
+console.log('ok RMS, one-way peak, peak-to-peak and sealed Xmax voltage, 513 points');
+
 // Helmholtz law in SI. Port wall 3 mm, baffle 18 mm, end correction 0.732D.
 const tube = (d,l) => Math.PI*(d/2+.003)**2*(l-.018);
 const tune = (d,l,v,speed=c) => speed/tau*Math.sqrt(Math.PI*(d/2)**2/((l+.732*d)*v));
@@ -268,3 +287,32 @@ const cancelled = Room9.simulate(tone,{...room,sources:[point,{...point,invert:t
 assert.ok(cancelled.rows[0].db < -180,'opposite identical sources should cancel');
 console.log('ok Room9, direct, plane image, modes, delay and two-source interference');
 console.log('PASS',path.basename(source), '9 enclosures + Room9,',comparisons,'numeric comparisons');
+
+// YT-27. Independent differentiation of each saved phase curve, in degrees.
+// A Lagrange polynomial on three nonuniform Hz samples also tests both ends.
+let delayBins=0, wrapped=0;
+for (const [name,{rows}] of Object.entries(runs)) {
+  const angle=[];
+  for(const [i,r] of rows.entries()) {
+    if(!i){angle.push(r.phase);continue;}
+    const delta=r.phase-rows[i-1].phase, rad=delta*Math.PI/180;
+    if(Math.abs(delta)>180)wrapped++;
+    angle.push(angle[i-1]+180/Math.PI*Math.atan2(Math.sin(rad),Math.cos(rad)));
+  }
+  for(const [i,r] of rows.entries()) {
+    const origin=Math.min(Math.max(i-1,0),rows.length-3);
+    const indices=[origin,origin+1,origin+2];
+    let derivative=0;
+    for(const a of indices){
+      const [b,c]=indices.filter(k=>k!==a);
+      const fa=rows[a].f,fb=rows[b].f,fc=rows[c].f;
+      derivative+=(angle[a]-angle[i])*(2*r.f-fb-fc)/((fa-fb)*(fa-fc));
+    }
+    const ms=-1000*derivative/360;
+    assert.ok(Math.abs(ms-r.gd)<1e-8,name+' group delay at '+r.f+' Hz, '+ms+' vs '+r.gd+' ms');
+    delayBins++;
+  }
+}
+assert.equal(delayBins,4104);
+assert.ok(wrapped>0);
+console.log('PASS delay', delayBins,'samples including',wrapped,'phase wraps');

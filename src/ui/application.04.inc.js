@@ -1,8 +1,14 @@
+// Private resource builds replace the original base record. Keep the
+// optional port routing key in the current schema in either edition.
+base.driverWall29??='front';
+base.portEdge29=null;
+base.flare29=null;
+base.basket29='stamped';
 const fields={magTemp:['Магнит','°C',-80,350],magLimit:['Предел','°C',0,350],blBefore:['BL при замере','Тл·м',0,500],blAfter:['BL сейчас','Тл·м',0,500],blCoefficient:['Коэффициент BL','%/°C',-1,1],bevelOuter:['На фасаде','мм',0,89],bevelInner:['Внутри','мм',0,89],driverDepth:['Глубина G','мм',5,1000],flange:['Фланец F','мм',.01,650],isoGap:['Проставка','мм',1,500],refVolume:['M-Vd','л',-1,1500],ribX2:['Центр 2','мм',0,3000],ribCount:['Рёбра','шт.',1,2],density:['Плотность','кг/м³',50,12000],eta:['Потери η','',.001,.6],nu:['Коэфф. ν','',0,.49],exitZ:['Центр Z','мм',0,3000],exitW:['Ширина','мм',1,3000],ribT:['Толщина','мм',1,200],ribH:['Высота','мм',1,3000],ribX:['Центр X','мм',0,3000],elastic:['Модуль E','ГПа',.01,400],ventDia:['Ø вентиляции','мм',0,300],ventMin:['Мин. зазор','мм',0,500],measureTemp:['При замере','°C',-80,350],coilTemp:['Катушка сейчас','°C',-80,400],hotRe:['Горячее Re','Ом',0,500],gapA:['Зазор 1','мм',0,3000],gapB:['Зазор 2','мм',0,3000],reA:['Re 1','Ом',0,500],reB:['Re 2','Ом',0,500],goal:['Цель','Гц',10,200],ratio:['Сечение','× Sd',.1,6],loss:['Потери','дБ/м',0,10],
 s1:['Горло S1','см²',1,20000],s2:['Устье S2','см²',1,100000],len:['Длина L12','см',1,650],vtc:['Камера Vtc','л',0,200],
 sw:['Ширина','мм',5,3000],sh:['Высота','мм',5,3000],end:['Торцы','D',.5,1.2],speed:['Звук','м/с',300,380],airlimit:['Порог','м/с',1,150],
-w:['Ширина','мм',100,3000],h:['Высота','мм',100,3000],d:['Глубина','мм',60,3000],t:['Стенка','мм',3,90],brace:['Распорки','л',0,500],pd:['Ø внутри','мм',10,600],pl:['Длина','мм',3,5000],px:['Центр X','мм',0,3000],py:['Центр Y','мм',0,3000],x:['Центр X','мм',0,3000],y:['Центр Y','мм',0,3000],diam:['Ø фланца','мм',20,1300],depth:['Глубина','мм',5,1740],cut:['Ø выреза','мм',0,1300],disp:['Вытеснение','л',-600,600],fs:['Fs','Гц',1,2000],qes:['Qes','',.01,100],qms:['Qms','',.01,300],re:['Re','Ом',.01,500],vas:['Vas','л',.001,10000],le:['Le','мГн',0,100],sd:['Sd','см²',1,10000],xmax:['Xmax ±','мм',0,150],pe:['Pe','Вт',0,50000],volts:['Напряжение','В RMS',.01,500],rs:['Кабели + усил.','Ом',0,50],ql:['Утечки Ql','',.1,1000],hp:['Срез по низким','Гц',0,1000],lp:['Срез по высоким','Гц',0,1000],angle:['Угол','°',-80,80],dist:['Расстояние','м',.25,100]};
-const curves={db:['АЧХ','дБ'],spl:['SPL','дБ'],exc:['Ход','мм'],prExc:['Ход ПИ','мм'],air:['Порт','м/с'],z:['Импеданс','Ом'],phase:['Фаза суммы','°'],gd:['Задержка','мс'],power:['Мощность','Вт'],lineZ:['Нагрузка линии','кПа·с/м³']};
+w:['Ширина','мм',100,3000],h:['Высота','мм',100,3000],d:['Глубина','мм',60,3000],t:['Стенка','мм',3,90],brace:['Распорки','л',0,500],pd:['Ø внутри','мм',10,600],ph29:['Высота внутри','мм',10,600],pl:['Длина','мм',3,5000],px:['Центр X','мм',0,3000],py:['Центр Y','мм',0,3000],x:['Центр X','мм',0,3000],y:['Центр Y','мм',0,3000],diam:['Ø фланца','мм',20,1300],depth:['Глубина','мм',5,1740],cut:['Ø выреза','мм',0,1300],disp:['Вытеснение','л',-600,600],fs:['Fs','Гц',1,2000],qes:['Qes','',.01,100],qms:['Qms','',.01,300],re:['Re','Ом',.01,500],vas:['Vas','л',.001,10000],le:['Le','мГн',0,100],sd:['Sd','см²',1,10000],xmax:['Xmax ±','мм',0,150],pe:['Pe','Вт',0,50000],volts:['Напряжение','В RMS',.01,500],rs:['Кабели + усил.','Ом',0,50],ql:['Утечки Ql','',.1,1000],hp:['Срез по низким','Гц',0,1000],lp:['Срез по высоким','Гц',0,1000],angle:['Угол','°',-80,80],dist:['Расстояние','м',.25,100]};
+const curves={db:['АЧХ','дБ'],spl:['SPL','дБ'],exc:['Ход · пик','мм'],prExc:['Ход ПИ · пик','мм'],air:['Порт','м/с'],z:['Импеданс','Ом'],phase:['Фаза суммы','°'],gd:['Задержка','мс'],power:['Мощность','Вт'],lineZ:['Нагрузка линии','кПа·с/м³']};
 const core=['fs','qes','qms','vas','re','sd'],driverKeys=[...core,'le','xmax','pe','diam','depth','disp','cut'];
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),fmt=(v,n=1)=>Number.isFinite(v)?v.toFixed(n).replace('.',','):'—',round=v=>+v.toFixed(5);
 
@@ -18,7 +24,7 @@ function stretchPR25(old,q,negative,magnet){
 function focusWall26(){if(p.activePR25&&p.pr25)cameraPR25(p.pr25.spots[prIndex25]?.face||p.pr25.spots[0].face);else if(Dock26.active(p))cameraPR25(p.portWall26)}
 function cameraPR25(k){
  const [az,el]=({front:[.13,.09],right:[1.23,.14],left:[-1.23,.14],back:[2.98,.14],top:[.28,1.26],bottom:[.28,-1.26]})[k];
- scene.setCamera({az,el,zoom:1,panX:0,panY:0})
+ activeScene().setCamera({az,el,zoom:1,panX:0,panY:0})
 }
 function seekPr25(){
  $('go20_box')?.click();if(tab!=='box')changeTab('box');switchPanel10('size');
@@ -193,10 +199,22 @@ function validate(data){
   for(let k in base){
     let v=data[k];
     if(k==='overlays29'){q[k]=readOverlays29(v);continue}if(k==='duo29'){q[k]=cleanDuo29(v);continue}
+    if(k==='basket29'){
+      if(v!=null&&!['stamped','cast'].includes(v))throw Error('Проверьте тип корзины.');
+      q[k]=v??'stamped';continue
+    }
+    if(k==='contour29'){q[k]=Frame29.clean(v);continue}
+    if(k==='analysis29'){q[k]=Analysis29.clean(v);continue}
+    if(k==='flare29'){q[k]=Bell29.clean(v);continue}
+    if(k==='ph29'){
+      if(v!=null&&!valid(k,v))throw Error('Высота трубы должна быть от 10 до 600 мм.');
+      q[k]=v==null||v===data.pd?null:v;continue
+    }
     if(k==='tubeId28'){if(v!=null&&![1,2,3,4].includes(v))throw Error('Номер трубы должен быть от 1 до 4.');q[k]=v??1;continue}
     if(k==='panel31'){q[k]=['ply','birch','mdf','chip','custom'].includes(v)?v:null;continue}
     if(k==='driverWall29'){if(v!=null&&!Object.hasOwn(PR25.names,v))throw Error('Неизвестная стенка динамика.');q[k]=v??'front';continue}
-    if(k==='portWall26'){if(v!=null&&!Object.hasOwn(Dock26.names,v))throw Error('Неизвестная стенка порта.');q[k]=v??'front';continue}
+    if(k==='portEdge29'){if(v!=null&&(typeof v!=='string'||!Object.hasOwn(Dock26.names,v)))throw Error('Неизвестная кромка Г-порта.');q[k]=v??null;continue}
+    if(k==='portWall26'){if(v!=null&&(typeof v!=='string'||!Object.hasOwn(Dock26.names,v)))throw Error('Неизвестная стенка порта.');q[k]=v??'front';continue}
     if(k==='ortho27'){if(v!=null&&typeof v!=='boolean')throw Error('Оформление ORTHO');q[k]=v===true;continue}
     if(k==='nosov26'){q[k]=v==null?null:noClean26(v);continue}
     if(k==='pr25'){q[k]=v==null?null:PR25.clean(v);continue}
@@ -205,7 +223,7 @@ function validate(data){
     if(k==='stock22'){if(v!=null&&(!['w','h'].every(j=>Number.isFinite(v[j])&&v[j]>=100&&v[j]<=12500)||!Number.isFinite(v.kerf)||v.kerf<0||v.kerf>30||typeof v.rotate!=='boolean'))throw Error('Проверьте размер листа и пропил.');q[k]=v?{w:v.w,h:v.h,kerf:v.kerf,rotate:v.rotate}:null;continue}
     if(k==='rated21'){if(v!=null&&(!Number.isFinite(v)||v<.1||v>200))throw Error('Проверьте номинал нагрузки.');q[k]=v??null;continue}
     if(k==='bp22'){q[k]=bp22Clean(v);continue}
-    if(k==='twin21'){q[k]=cleanTwin21(v);continue}
+    if(k==='twin21'){q[k]=Drivers29.clean(v);continue}
     if(k==='ports20'){q[k]=v==null?null:cleanPorts20(v,q.portWall26,q.tubeId28);continue}
     if(k==='side22'){if(v!=null&&v!=='left'&&v!=='right')throw Error('Проверьте сторону щели.');q[k]=v??null;continue}
     if(k==='foam20'){q[k]=v==null?null:cleanFoam20(v);continue}
@@ -265,18 +283,28 @@ function validate(data){
   if(!['none','1','2','3','4'].includes(q.fill)||q.bend&&(!q.slot||!q.floor))throw Error('Проверьте заполнение и форму порта.');
   if(!['h','v'].includes(q.ribDir)||![1,2].includes(q.ribCount))throw Error('Проверьте рёбра порта.');
   if(!['front','flush','rear'].includes(q.mount)||!['single','series','parallel'].includes(q.isobaric)||isPair(q)&&(q.mount!=='front'||q.horn))throw Error('Проверьте монтаж и схему подключения.');
-  if(!['unknown','paper','carbon','metal','poly'].includes(q.coneMaterial)||!['unknown','single','double'].includes(q.surround))throw Error('Неизвестный материал диффузора или профиль подвеса.');
+  if(!['unknown','paper','carbon','metal','poly','heavy'].includes(q.coneMaterial)||!['unknown','single','double'].includes(q.surround))throw Error('Неизвестный материал диффузора или профиль подвеса.');
+  if(q.twin21?.more?.length&&(q.horn||q.fold))throw Error('Для этого оформления оставьте один динамик.');
+  if(q.twin21&&isPair(q))throw Error('Проверьте схему подключения. Изобарик и группа на фасаде несовместимы.');
   if(q.bp22&&(q.fold||q.vent||q.horn||q.twin21||isPair(q)))throw Error('Бандпасс несовместим с выбранным оформлением.');
   if(q.activePR25&&(!q.pr25||q.bp22||q.fold||q.vent||q.horn))throw Error('ПИ требует отдельного оформления и параметров мембраны.');
   syncDriverVolume(q);migrateEstimate9(q,data);if(q.fold&&!q.free)Maze.structure(q);
   if(q.free){if(q.boards.some(b=>lenBoard(b)<9.99||Math.min(b.x1,b.x2,b.z1,b.z2)<q.t-.01||Math.max(b.x1,b.x2)>q.w-q.t+.01||Math.max(b.z1,b.z2)>q.d-q.t+.01))throw Error('Панель вне короба');normFree(q)}
+  if(q.bend&&!Elbow29.valid(q)||Elbow29.on(q)&&!Dock26.eligible(q))throw Error(Dock26.elbowWarning);
+  if(!q.bend)q.portEdge29=null;
   if(!q.slot||q.floor)q.side22=null;
-  if(DW29.key(q)!=='front'&&!DW29.eligible(q))throw Error('Сначала верните динамик на фасад.');
+  if(q.twin21&&[q.twin21,...(q.twin21.more||[])].some(d=>DW29.key(d)!=='front')&&(!Drivers29.active(q)||!DW29.eligible(q)))throw Error('Для головок на разных панелях нужен прямоугольный ЗЯ или ФИ без распорок.');
+  if(DW29.key(q)!=='front'&&!DW29.eligible(q.ortho27?{...q,ortho27:false}:q))throw Error('Сначала верните динамик на фасад.');
   if(q.ortho27&&!q.nosov26)throw Error('Нет размеров ORTHO.');if(q.vent&&q.bend&&!portGeometry(q).fitBend)throw Error('Проверьте длину и зазор над Г-портом.');
   if(q.vent&&q.slot&&q.fins18?.length){q.fins18=q.fins18.map(a=>attachFin29(q,a));if(q.rib)throw Error('Выберите один режим перегородок.');finGeom18(q)}
   if(Dock26.active(q)&&!Dock26.eligible(q))throw Error(Dock26.warning);
+  if(q.vent&&Bell29.any(q)){
+   for(const v of tubes20(q)){const problem=Bell29.problem(v,q.t);if(problem)throw Error(problem)}
+  }
   if(q.vent&&q.slot&&!fitPort(q))throw Error('Щель не помещается');
   if(!['exp','con'].includes(q.profile)||q.horn&&q.vent)throw Error('Проверьте тип оформления');
   if(Math.min(q.w,q.h,q.d)<=2*q.t)throw Error('Стенки толще короба');
+  if(q.shape29&&shape29.active(q)&&!shape29.calc(q))throw Error('При этой толщине стенок у профиля нет внутреннего объёма.');
+  if(Bell29.any(q)){const why=BellUI29.issue(q);if(why)throw Error(why)}
   return q
 }

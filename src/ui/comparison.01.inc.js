@@ -9,18 +9,19 @@ function context(q,r){
  if(!r||!r.rows?.length)throw Error('Для сравнения нужен рассчитанный проект. Проверьте раздел «Риски».');
  const b=r.bp22,kind=b?'bp'+b.order:q.activePR25||q.fold||q.horn?'other':q.vent?'vented':'sealed',a=working(q),faults=[];
  if(kind==='other')faults.push(q.activePR25?'Для ПИ сравните импортированную АЧХ. Автоматический перенос в другие оформления отключён.':'Для рупоров и линий доступны импорт нормированной АЧХ и отдельные контрольные примеры.');
- if(kind==='vented'&&(q.slot||multi20(q)||q.bend||q.bevelInner||q.bevelOuter))faults.push('Сравнительные формулы рассчитаны на одну прямую круглую трубу без раструбов. Щель или несколько труб автоматически не заменяем.');
+ if(kind==='vented'&&(q.slot||multi20(q)||Bell29.any(q)||q.bend||q.bevelInner||q.bevelOuter))faults.push('Сравнительные формулы рассчитаны на одну прямую круглую трубу без раструбов. Щель или несколько труб автоматически не заменяем.');
  if(isPair(q)||hasTwin21(q))faults.push('Нужна одна головка без изобарической пары.');
  if(q.hp||q.lp)faults.push('Для одинаковой полосы отключите срезы в «Сигнал».');
  if(q.tsData?.fit||q.thermal!=='cold'||q.blMode!=='baseline'||q.foam20?.length||r.foamCalc20?.volume)faults.push('Уточнённая модель мотора, нагрев или локальное поглощение требуют отдельного переноса.');
  if(q.tsData?.bulk||q.angle||q.dist!==1)faults.push('Для стандартной сверки нужны штатные условия воздуха и точка на оси в 1 м.');
  if(!fin(r.net)||r.net<=0)faults.push('Нет подтверждённого чистого объёма.');
+ if(Tube29.has(q))faults.push('Формат сравнения принимает только круглые трубы. Для эллипса загрузите рассчитанную кривую.');
  if(q.shape29)faults.push('Форма полости не переносится. Сравните загруженные отклики в общей полосе.');
  if(q.driverWall29&&q.driverWall29!=='front'||q.portWall26&&q.portWall26!=='front'&&q.vent)faults.push('Положение источников на разных стенках не переносится.');
  const input={kind,name:String(q.name||'IRIS'),simple:!faults.length};
  for(const k of Object.keys(fields))if(fin(a[k]))input[k]=a[k];
  Object.assign(input,{net:r.net,fb:r.fb,fc:r.fc,qtc:r.qtc,f3:r.f3,fill:q.fill,gamma:r.gamma,qa:r.qa,qp:r.portQ,hi:b?.fHi});
- if(kind!=='vented'||multi20(q)||q.slot){delete input.pd;delete input.pl;delete input.qp}
+ if(kind!=='vented'||multi20(q)||q.slot||Bell29.any(q)||Tube29.has(q)){delete input.pd;delete input.pl;delete input.qp}
  if(b){
   input.end=q.bp22.end;delete input.ql;
   for(const key of ['front','rear']){const c=b[key];input[key]={net:c.V,ql:c.ql,...(c.D?{pd:c.D,pl:c.L,qp:c.qp,fb:c.fb}:{})}}
@@ -43,7 +44,7 @@ function records(a){
 }
 const F=(x,n=2)=>fin(x)?Number(x.toFixed(n)).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:n}):'—';
 function card(a,id){
- return ['IRIS 29.1 → '+names[id],kinds[a.kind],a.name,'Одна головка, малый сигнал. Перенесите чистые объёмы без повторного вычета труб и динамика. Укажите физическую длину с фасадом.',...records(a).map(([,label,n])=>label+' = '+F(n,6)),'Сверьте единицы, модель потерь, поправки торцов, отсчёт уровня и фильтры. Снимите нормированную АЧХ.'].join('\r\n')
+ return ['IRIS @IRIS_VERSION@ → '+names[id],kinds[a.kind],a.name,'Одна головка, малый сигнал. Перенесите чистые объёмы без повторного вычета труб и динамика. Укажите физическую длину с фасадом.',...records(a).map(([,label,n])=>label+' = '+F(n,6)),'Сверьте единицы, модель потерь, поправки торцов, отсчёт уровня и фильтры. Снимите нормированную АЧХ.'].join('\r\n')
 }
 function estimateBB(c){
  const {input:a,q}=c,notes=[];

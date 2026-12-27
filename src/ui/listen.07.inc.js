@@ -6,7 +6,7 @@
   const label=clip.title,original=engine;exporting=true;transport();note('Обрабатываем '+label+'…');
   try{
    const a=full?0:+el('from').value,b=full?engine.duration:+el('to').value,blob=await original.wav(a,b);
-   download('IRIS 29.1 · '+label+'.wav',blob,'audio/wav');
+   download('IRIS @IRIS_VERSION@ · '+label+'.wav',blob,'audio/wav');
    note('WAV · '+label+' · '+n18(b-a,2)+' с. Снижение пиков защитой до '+n18(original.exportReductionDb)+' дБ.')
   }catch(e){note(e.message,true)}finally{exporting=false;transport()}
  }

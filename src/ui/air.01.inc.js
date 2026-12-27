@@ -254,7 +254,26 @@ function airPainter16(canvas){
  }
  return {render,pick:pickNearest};
 }
+// These local labs assume one cone and a supported mouth in a plane. Never show
+// the response of the first cone as a map of a distributed array.
+function limitedFlow29(title,reason){
+ const d=lab18(title,'Границы модели','<p class="i18note" id="flowScope29"></p><div class="i18row" id="flowChoices29"></div>');
+ d.id='limitedFlow29';
+ d.querySelector('#flowScope29').textContent=reason;
+ const bar=d.querySelector('#flowChoices29');
+ for(const [key,caption] of [['spl','SPL'],['phase','Фаза'],...(p.vent?[['air','Скорость воздуха']]:[])]){
+   const b=document.createElement('button');b.type='button';b.dataset.curve29=key;
+   b.textContent=caption;b.onclick=()=>{d.close();setCurve(key);$('graph').scrollIntoView({block:'center'})};
+   bar.append(b)
+ }
+}
 function openAir16(example=false){
+ if(!example&&!p.bp22&&!p.fold&&!p.horn&&!multi20(p)){
+  const why=Tube29.has(p)?'Для овального устья карта перед фасадом ещё не проверена.':
+    Drivers29.active(p)?'Карта перед фасадом рассчитана на одну головку. На графиках учтена вся группа.':
+    p.driverWall29&&p.driverWall29!=='front'?'Карта требует динамик на фасаде. Для текущей стенки доступны графики.':'';
+  if(why)return limitedFlow29('Движение воздуха',why)
+ }
  if(!example&&Dock26.active(p))return notify('Поле перед фасадом рассчитано только для фронтального выхода. Для другого положения смотрите АЧХ, фазу и график скорости порта.');
  if(p.bp22)return bp22Blocked();
  if(!example&&multi20(p))return warnOneTube20();
@@ -845,6 +864,12 @@ function section17(q,f,volts,edges,channel=-1){
  if(!(f>=10&&f<=1000&&volts>0&&volts<=1000))throw Error('Проверьте частоту и напряжение.');
  const slot=q.slot===true, floor=slot&&!!q.floor, cfg={...q,volts,source13:true,phasorTrace15:true,sourceHz13:f};
  if(slot)Object.assign(cfg,edges);
+ else if(edges&&Bell29.on(q)){
+   // A saved collar replaces the one-off end-coefficient experiment.
+   cfg.flare29=Bell29.clean({in:edges.bevelInner,out:edges.bevelOuter});
+   const why=BellUI29.issue(cfg);
+   if(why)throw Error(why)
+ }
  else if(edges){
    // Trial circular flare. Average inertance integral for a quarter-circle
    // area law. Divide original end correction equally, then scale by D/Dmouth.
@@ -869,7 +894,7 @@ function section17(q,f,volts,edges,channel=-1){
   const phase=shared?Math.atan2(pair[1],pair[0])-Math.atan2(fl[i][1],fl[i][0]):0;
   let lip=inner&&floor?'top':'both';
   if(parallel&&!shared)lip=i===0?'upper':i===fl.length-1?(inner&&floor?'top':'lower'):'none';
-  const size=slot?g['bevel'+key]:(edges?.['bevel'+key]||0);
+  const size=slot?g['bevel'+key]:(edges?.['bevel'+key]??(inner?Bell29.inside(q):Bell29.outside(q)));
   if(inner&&g.wall22){
    if(g.wall22==='left'&&(!parallel||i===0))lip='bottom';
    if(g.wall22==='right'&&(!parallel||i===fl.length-1))lip='top';
@@ -1215,13 +1240,16 @@ function openVortex17(example=false,startHz=null,startVolts=null){
  document.body.append(dlg);dlg.innerHTML="<div class=\"v17bar v17head\"><h2>Вихри и шум порта</h2><span id=\"vLabel\"></span><button id=\"vClose\" aria-label=\"Закрыть\">×</button></div>\n<div class=\"v17body\">\n<div id=\"vIntro\"></div>\n<div class=\"v17bar v17_controls\">\n<label>Частота, Гц <input type=\"number\" step=\"0.1\" min=\"10\" max=\"1000\" id=\"vHz\"></label>\n<input aria-label=\"Частота тестового тона\" type=\"range\" min=\"0\" max=\"1000\" step=\"1\" id=\"vSweep\">\n<button id=\"vFb\" title=\"Проверить на текущей настройке порта\">На Fb</button>\n<label>Сигнал, В RMS <input type=\"number\" id=\"vDrive\" min=\".001\" max=\"1000\" step=\".1\"></label>\n<select id=\"vBranch\" aria-label=\"Выбор канала\"><option value=\"-1\">Быстрый канал</option></select>\n<select id=\"vRes\" aria-label=\"Шаг сетки\"><option value=\"0\">Сетка · авто</option><option value=\"12\">Сетка · 12</option><option value=\"16\">Сетка · 16</option><option value=\"22\">Сетка · 22</option></select>\n</div>\n<div id=\"vError\" class=\"v17notice\" role=\"alert\" hidden></div>\n<div class=\"v17bar v17modes\"><div class=\"v17bar\">\n<button data-field17=\"swirl\" aria-pressed=\"true\">Вихри</button><button data-field17=\"eddy\" aria-pressed=\"false\">Турбулентность</button><button data-field17=\"u\" aria-pressed=\"false\">Скорость</button></div>\n<label><input id=\"vBack\" type=\"checkbox\" checked> Обратный поток</label>\n<label><input id=\"vVec\" type=\"checkbox\" checked> Стрелки</label>\n<button id=\"vDepth\" aria-pressed=\"true\">3D</button>\n</div>\n<div class=\"v17grid\" id=\"vFaces\"></div>\n<div class=\"v17dark\">\n<div class=\"v17bar v17key\"><i id=\"vRamp\"></i><span id=\"vUnits\"></span><span id=\"vRevText\">Красный контур · воздух идёт против потока</span></div>\n<div class=\"v17bar\"><button id=\"vPlay\">Пауза</button><input id=\"vStep\" aria-label=\"Фаза потока\" type=\"range\" min=\"0\" max=\"23\" step=\"1\" value=\"0\"><b id=\"vTime\"></b><span id=\"vStatus\" aria-live=\"polite\"></span></div>\n</div>\n<div class=\"v17sub\">Потяните оранжевую ручку вверх для увеличения радиуса. Поверните срез мышью за фон. Оба конца порта работают попеременно на вход и выход.</div>\n<div class=\"v17grid v17readout\">\n<div><h3>Режим течения</h3><div id=\"vTurb\"></div></div>\n<div><h3>Где искать свист</h3><div id=\"vSong\"></div></div>\n</div>\n<div id=\"vExplain\"></div>\n<div id=\"vWarn\" class=\"v17notice\" hidden></div>\n<details id=\"vWavBox\"><summary>Проверить свист по записи WAV</summary><div id=\"vWav\"></div></details>\n<details><summary>Как устроен расчёт и где его границы</summary>\n<div id=\"vGridInfo\"></div>\n<p><b>Кромки.</b> U — амплитуда средней по сечению скорости в прямой части, √2 |Q| / S. Q — комплексный RMS-расход модели IRIS. При наличии раструба площадь устья больше, его скорость приведена отдельно. Для общего выхода после поворота расходы каналов складываются комплексно. У входа в короб знак потока развёрнут. Ноль фазы соответствует пику излучения воздуха из порта на фасаде. Для общего выхода фаза округлена до ближайшего кадра.</p>\n<p>Амплитуда смещения воздуха ξ = U / (2πf). Для гладкого радиуса St = R / ξ. При St ниже единицы ход воздуха превышает радиус. Это ориентир повышенного риска отрыва по опытам с круглыми трубами, см. <a href=\"https://doi.org/10.1121/1.423762\" target=\"_blank\" rel=\"noopener noreferrer\">Roozen и др., 1998, ур. 14</a>. Для щели, несимметричных кромок и скосов нет универсального порога. Цвет относится к обработанной кромке. Острая кромка или прямой скос не имеют плавного R.</p>\n<p><b>Канал.</b> Толщина слоя Стокса δ = √(ν / πf), Reδ = Uδ / ν. Динамическая вязкость воздуха взята 1,81·10⁻⁵ Па·с при 20 °C. Dг = 4S / P, где P — смоченный периметр. Область Reδ порядка 500–550 — ориентир по опытам с колебательным течением в гладкой трубе. Переход зависит от геометрии, шероховатости, частоты и возмущений. См. <a href=\"https://doi.org/10.1017/S0022112076000177\" target=\"_blank\" rel=\"noopener noreferrer\">Hino и др.</a> и <a href=\"https://doi.org/10.1017/S0022112091002100\" target=\"_blank\" rel=\"noopener noreferrer\">Akhavan и др.</a></p>\n<p><b>Цветной срез.</b> Нестационарные уравнения Навье — Стокса для несжимаемого воздуха в продольной плоскости. На входе из канала задана синусоидальная скорость, на стенках прилипание. Локальная сетка со ступенчатой границей, проекция скорости на бездивергентное поле. Два конца решаются раздельно. Экструзия среза даёт объёмный вид. Поперечные структуры, соседние стенки короба, конечная толщина полки, взаимное влияние вихрей у разных выходов, сжимаемость и обратное влияние потерь на АЧХ не рассчитаны. Для круглого порта срез плоский, осесимметрия струи не воспроизводится. Для нижней щели внутри показана опорная стенка. Рёбра учтены в расходах и доступных площадях, вихри на их торцах не рассчитаны.</p>\n<p>«Вихри» показывают λci со знаком завихренности. λci — модуль мнимой части собственного значения градиента скорости. В слое чистого сдвига он равен нулю. «Турбулентность» показывает отношение вихревой вязкости модели Смагоринского к молекулярной νₜ / ν, где νₜ = (0,17 Δ)² |S|. Это зависящая от сетки оценка перемешивания. Она не измеряет интенсивность турбулентности. «Скорость» показывает осевую компоненту. Красным обведены ячейки вблизи кромки, где обратная скорость больше 3 % амплитуды при текущем расходе от 20 % пикового. Возврат может сопровождать отрыв, но точка отрыва на стенке такой сеткой не определяется. Для сравнения выберите одинаковую сетку и фазу, повторите с меньшей ячейкой.</p>\n<p><b>Шум.</b> Срыв может возбуждать резонансы канала. Ориентир первой продольной моды f₁ ≈ c / (2Lэфф) использует низкочастотную концевую поправку. Сопоставление с гармоникой сигнала помогает искать призвук, но не определяет наличие, тон или громкость самовозбуждённого свиста. См. <a href=\"https://doi.org/10.1121/1.423760\" target=\"_blank\" rel=\"noopener noreferrer\">Roozen и др., вихри и резонансы</a>. Для проверки сравните записи до и после у порта и диффузора при одном напряжении и неизменной позиции микрофона. Избегайте попадания струи на мембрану микрофона. При отсутствии сильной нелинейности U пропорциональна входному напряжению. Напряжение при St = 1 получено умножением заданного напряжения на St. Это численный ориентир, за пределами Xmax и тепловых ограничений экстраполяция ненадёжна. Перед изготовлением проверьте результат на макете.</p>\n</details>\n</div>\n<div class=\"v17bar v17foot\"><span id=\"vCompare\"></span><button id=\"vReset\">Вернуть исходное</button><button id=\"vApply\">Применить кромки</button></div>";
  const E=id=>dlg.querySelector('#v'+id),put=(id,val)=>{E(id).textContent=val},F=fmtJet17;
  const label=(id,msg)=>{put(id,msg);E(id).hidden=!msg};
- const titles={Inner:'Внутри короба',Outer:'На фасаде'},ends=Object.keys(titles);
+ const titles={Inner:'Внутри короба',Outer:'Снаружи'},ends=Object.keys(titles);
  const sample=!!example,slotExample=sample&&example!==true;
  const trial=slotExample?{...base,slot:true,bevelInner:10,bevelOuter:16,volts:3.2,d:440}:base;
  let q,G;
  try{
   if(!sample&&(!result||!p.vent||p.horn||p.fold))throw Error('Для расчёта кромок нужен проект с открытым фазоинвертором. В ЧВ, рупоре и закрытом ящике выходы устроены иначе.');
   q=sample?working({...trial}):working(p,cooling);
+  if(Tube29.has(q))throw Error('Для овального сечения расчёт вихрей у кромок пока не проверен. Скорость в канале и АЧХ доступны на основных графиках.');
+  if(Bell29.on(q)&&Math.max(Bell29.outside(q),Bell29.inside(q))>Math.floor(Math.min(q.pd/2,(q.pl-1)/2)))
+     throw Error('Для такого радиуса сетка плоского среза не проверена. Оценку скорости по сечениям смотрите в проекте.');
   G=section17(q,40,q.volts);
  }catch(e){
   dlg.querySelector('.v17body').innerHTML='<p id="vWhy"></p><button id="vStudy">Открыть учебный ФИ со щелью</button>';
@@ -1229,7 +1257,7 @@ function openVortex17(example=false,startHz=null,startVolts=null){
   E('Study').onclick=()=>{dlg.addEventListener('close',()=>openVortex17('slot'),{once:true});dlg.close()};
   dlg.onclose=()=>dlg.remove();dlg.showModal();return
  }
- const slot=q.slot,baseline={edgeInner:slot?G.g.edgeInner:'radius',edgeOuter:slot?G.g.edgeOuter:'radius',bevelInner:G.g.bevelInner,bevelOuter:G.g.bevelOuter};
+ const slot=q.slot,baseline={edgeInner:slot?G.g.edgeInner:'radius',edgeOuter:slot?G.g.edgeOuter:'radius',bevelInner:slot?G.g.bevelInner:Bell29.inside(q),bevelOuter:slot?G.g.bevelOuter:Bell29.outside(q)};
  let edits={...baseline},m=null,field='swirl',depth=true,angle=.72,run=!matchMedia('(prefers-reduced-motion: reduce)').matches,idx=0,stamp=0,raf=0,timer=0,seq=0,url=null;
  const sections={},jobs={},maps={},problems={},cache=gridCache17;
  const mic=whistle17(E('Wav'));
@@ -1237,8 +1265,8 @@ function openVortex17(example=false,startHz=null,startVolts=null){
  const setHz=hz=>{E('Hz').value=+clamp(hz,10,1000).toFixed(1);E('Sweep').value=500*Math.log10(E('Hz').value/10)};
  setHz(initialF);E('Drive').value=+initialV.toPrecision(6);
  put('Label',(sample?'Учебный пример':'Проект')+' · '+q.name+' · '+(slot?'щель '+G.g.sw+' × '+G.g.sh:'труба Ø'+q.pd)+' мм');
- put('Intro',(sample?'Учебный ФИ. Проект не меняется. ':'')+(slot?'Один тон. Модель двух продольных срезов. Пробные частота и напряжение не сохраняются.':'Труба. Радиусы доступны для эксперимента на плоском срезе. В проекте круглая труба остаётся без раструбов.')+(startHz!==null?' Взят выделенный тон из раздела «Воздух».':''));
- if(!slot)E('Intro').title='Сравнение с круглой трубой без раструбов. Акустическая масса пересчитывается по площади вдоль скругления. Объём короба и трение фиксированы.';
+ put('Intro',(sample?'Учебный ФИ. Проект не меняется. ':'')+(slot?'Один тон. Модель двух продольных срезов. Пробные частота и напряжение не сохраняются.':Bell29.on(q)?'Торцы проекта. Проба на плоском срезе. Для изменения профиля откройте «Короб» → «Порт».':'Проба на плоском срезе без изменения проекта. Для изготовления задайте оба радиуса в разделе «Порт».')+(startHz!==null?' Взят выделенный тон из раздела «Воздух».':''));
+ if(!slot&&!Bell29.on(q))E('Intro').title='Сравнение с круглой трубой без раструбов. Акустическая масса пересчитывается по площади вдоль скругления. Объём короба и трение фиксированы.';
  E('Apply').hidden=sample||!slot;
  G.g.areas.forEach((v,i)=>E('Branch').add(new Option('Канал '+(i+1)+' · '+F(v/100)+' см²',i)));
  E('Branch').hidden=G.g.areas.length<2;
@@ -1441,9 +1469,9 @@ function labSummary15(){
  if(changed('name','fs','qes','qms','sd','vas','re','le'))parts.push('Параметры динамика задают механическую и электрическую нагрузку и частоту резонанса.');
  if(changed('volts'))parts.push('В линейном режиме увеличение напряжения вдвое даёт вдвое больше давления и хода при прочих равных. Относительная АЧХ может не измениться. Сравните SPL.');
  if(changed('hp','lp'))parts.push('Фильтр меняет напряжение на динамике в зависимости от частоты. Сравните SPL и ход на частоте среза.');
- if(changed('dist','angle','x','y','px','py'))parts.push('Положение меняет путь звука до слушателя. Для нескольких выходов важна и разность фаз. Проверьте её в разделе «Фаза».');
+ if(changed('dist','angle','x','y','px','py','driverWall29','portWall26','portEdge29'))parts.push('Положение меняет путь звука до слушателя. Для нескольких выходов важна и разность фаз. Проверьте её в разделе «Фаза».');
  if(changed('coilTemp','measureTemp','hotRe','thermal'))parts.push('При нагреве обмотки меняются сопротивление и ток, а вместе с ними электрическое демпфирование.');
- if(p.vent&&old.vent&&changed('pl','sh','sw','pd','rib','ribUp','bevelInner','bevelOuter','bend','ribT','slot','ribCount','end'))parts.push('Геометрия порта определяет массу колеблющегося воздуха и потери. При неизменных сечении и объёме удлинение канала снижает настройку.');
+ if(p.vent&&old.vent&&(JSON.stringify(p.flare29)!==JSON.stringify(old.flare29)||changed('pl','sh','sw','pd','ph29','rib','ribUp','bevelInner','bevelOuter','bend','ribT','slot','ribCount','end')))parts.push('Геометрия порта определяет массу колеблющегося воздуха и потери. При неизменных сечении и объёме удлинение канала снижает настройку.');
  if(result.net&&ref.r.net&&Math.abs(result.net-ref.r.net)>.001)parts.push('Чистый объём изменился с '+fmt(ref.r.net,2)+' до '+fmt(result.net,2)+' л. В меньшем объёме воздух сильнее сопротивляется сжатию.');
  if(changed('fill','fillMaterial'))parts.push('Заполнение меняет потери и эффективный объём камеры.');
  const seen=parts.length?parts.slice(0,2).join(' '):'Измените один параметр и сравните кривые при одинаковом сигнале. Пунктир показывает исходное состояние.';

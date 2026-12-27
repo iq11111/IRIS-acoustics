@@ -40,7 +40,11 @@
         x=2*x-values[0];y*=2;
         const a=ar*x-ai*y,b=ar*y+ai*x,[real,imag]=drive(sources[s],f);
         re+=a*real-b*imag;im+=a*imag+b*real;
-        if(parts)parts.push({id:sources[s].index,re:a*real-b*imag,im:a*imag+b*real});
+        if(parts){
+          const id=sources[s].index,prev=parts.find(p=>p.id===id);
+          if(prev){prev.re+=a*real-b*imag;prev.im+=a*imag+b*real}
+          else parts.push({id,re:a*real-b*imag,im:a*imag+b*real});
+        }
       }
       const phase=Math.hypot(re,im)<1e-12?0:Math.atan2(im,re)*180/pi;
       return {f,re,im,db:db(re,im),phase,...(parts?{parts}:{})};

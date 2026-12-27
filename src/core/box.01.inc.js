@@ -7,25 +7,34 @@
 // preset 1 is a distinct, finite absorption loss even though gamma = 1.
 // Rigid open porous layer on a rigid wall. Coordinates use mm.
 function foamCuts20(p){
- const {w,h,d,t,x,y}=p,out=[],rad=Math.max(p.cut||0,p.diam||0)/2;
- out.push([x-rad,y-rad,t,x+rad,y+rad,Math.min(d-t,(p.depth||p.driverDepth||0)+Math.max(p.ventMin||0,(p.ventDia||0)/4))]);
- if(p.ventDia>0){const r=p.ventDia/2;out.push([x-r,y-r,t,x+r,y+r,d-t])}
- if(p.twin21&&!p.fold&&!p.horn&&p.isobaric==='single'){const X=p.twin21.x,Y=p.twin21.y;out.push([X-rad,Y-rad,t,X+rad,Y+rad,out[0][5]]);if(p.ventDia){const r=p.ventDia/2;out.push([X-r,Y-r,t,X+r,Y+r,d-t])}}
+ const {w,h,d,t}=p,out=[],rad=Math.max(p.cut||0,p.diam||0)/2;
+ // Reserve the basket and the pole vent on the actual driver axis.
+ const housing=(face,u,v,r,reach,s=r)=>{
+  const a=PR25.pos(p,{face,u:u-r,v:v-s},-t),b=PR25.pos(p,{face,u:u+r,v:v+s},-reach);
+  out.push([...a.map((z,i)=>Math.min(z,b[i])),...a.map((z,i)=>Math.max(z,b[i]))])
+ };
+ for(const head of Drivers29.all(p)){
+  const face=DW29.any(p)?DW29.key(head):'front',depth=PR25.dims(p,face)[2];
+  const end=Math.min(depth-t,(p.depth||p.driverDepth||0)+Math.max(p.ventMin||0,(p.ventDia||0)/4));
+  const [rx,ry]=p.contour29?Frame29.ext(p.contour29.frame,p.contour29.angle):[rad,rad];
+  housing(face,head.x,head.y,rx,Math.max(t,end),ry);
+  if(p.ventDia>0)housing(face,head.x,head.y,p.ventDia/2,depth-t)
+ }
  if(p.activePR25&&p.pr25&&!p.vent&&!p.horn&&!p.fold&&!p.bp22){const a=p.pr25;for(const s of a.spots){const n=PR25.axis(s.face),depth=Math.max(t+1,a.depth+a.x),m=PR25.pos(p,s,-depth/2),rad=a.diam/2,sz=m.map((_,j)=>j===n?depth/2:rad);out.push([...m.map((v,j)=>v-sz[j]),...m.map((v,j)=>v+sz[j])])}}
 
-  if(multi20(p)){for(const tube of tubes20(p))out.push(Dock26.box({...p,...tube},tube.pd))}
-  else if(Dock26.active(p)){out.push(Dock26.box(p,p.slot?Math.min(p.sh,p.sw):p.pd));if(!p.slot)for(const v of p.ports20||[])out.push(Dock26.box({...p,...v},v.pd))}
+  if(Elbow29.on(p))out.push(...Elbow29.frame(p).blocks(p.sh));
+  else if(multi20(p)){for(const tube of tubes20(p))out.push(Dock26.box({...p,...tube},Tube29.major(tube)))}
+  else if(Dock26.active(p)){out.push(Dock26.box(p,p.slot?Math.min(p.sh,p.sw):Tube29.major(p)));if(!p.slot)for(const v of p.ports20||[])out.push(Dock26.box({...p,...v},Tube29.major(v)))}
  else if(p.vent){
   if(p.slot){
    if(p.floor){
-    out.push([t,h-2*t-p.sh,t,w-t,h-t,p.bend?d-t:p.pl+p.sh]);
-    if(p.bend)out.push([t,h-2*t-p.sh-(p.pl-d)-p.sh,d-2*t-p.sh,w-t,h-t,d-t])
+    out.push([t,h-2*t-p.sh,t,w-t,h-t,p.pl+p.sh])
    }else{
     const a=p.sw/2+t,b=p.sh/2+t;
     out.push([p.px-a,p.py-b,t,p.px+a,p.py+b,p.pl+Math.min(p.sh,p.sw)])
    }
   }else for(const v of [p,...(p.ports20||[])]){
-   const r=(v.pd+6)/2;out.push([v.px-r,v.py-r,t,v.px+r,v.py+r,v.pl+v.pd])
+   const r=Bell29.width(v)/2,b=Bell29.width(v,true)/2;out.push([v.px-r,v.py-b,t,v.px+r,v.py+b,v.pl+Tube29.major(v)])
   }
  }
  for(const r of p.stiffeners||[]){
@@ -118,11 +127,24 @@ function fillParameters(p) {
 // currently sealed system. Only simulate() applies the actual vent switch.
 // Parallel neck inertances: https://pmc.ncbi.nlm.nih.gov/articles/PMC10609198/
 // Ignore mutual end interaction and use the user's end correction per branch.
+function attachFin29(q,a){
+  const k=a.link29;
+  if(!k)return a;
+  const [u,v]=[a.x2-a.x1,a.z2-a.z1],L=Math.hypot(u,v);
+  if(!L)return a;
+  const x=k==='left'||k==='right',axis=x?'x':'z',lo=k==='left'||k==='front';
+  const half=.5*a.t*Math.abs(x?v:u)/L;
+  const size=x?(Elbow29.on(q)?Elbow29.frame(q).sw:q.floor?q.w-2*q.t:q.sw):q.pl;
+  const b=a[axis+1],c=a[axis+2],delta=lo?half-Math.min(b,c):size-half-Math.max(b,c);
+  if(Math.abs(delta)<1e-10)return a;
+  return {...a,[axis+1]:b+delta,[axis+2]:c+delta}
+}
 function finGeom18(p){
+ if(Elbow29.rotated(p))p=Elbow29.frame(p).local();
  // Straight plates in an unfolded slit. Slices between corner ordinates
  // have affine blocked widths. Integrate 1/S exactly on every open band.
  const W=p.floor?p.w-2*p.t:p.sw,H=p.sh,L=p.pl,A=W*H;
- const polys=[],cuts=[0,p.t,L],fins=p.slot?p.fins18||[]:[];
+ const polys=[],cuts=[0,p.t,L],fins=p.slot&&p.fins18?.length?p.fins18.map(a=>attachFin29(p,a)):[];
  if(!fins.length||p.rib)return {volume:0,inside:0,extra:0,loss:0,minArea:A-(p.rib?p.ribT*p.ribH*p.ribCount:0),polys};
  let volume=0,inside=0,extra=0,loss=0,minArea=A,angle=0;
  if(W<=0||H<=0||L<p.t)throw Error('Проверьте габариты щели.');
@@ -177,7 +199,7 @@ function finGeom18(p){
 function multi20(p){
  return !!(p?.vent&&!p.slot&&!p.fold&&!p.horn&&p.ports20?.length)
 }
-function tube20({pd,pl,px,py,portWall26='front',tubeId28=1}){return {pd,pl,px,py,portWall26,tubeId28}}
+function tube20({pd,ph29=null,pl,px,py,portWall26='front',tubeId28=1,flare29=null}){return {pd,ph29,pl,px,py,portWall26,tubeId28,flare29}}
 function tubes20(p){
  const first=tube20(p),list=[first];
  if(multi20(p)){
@@ -196,45 +218,58 @@ function duct28(p,v){
  const flat=face==='top'||face==='bottom',axis=flat?1:side?0:2;
  const length=flat?p.h:side?p.w:p.d,reverse=face==='right'||face==='back'||face==='bottom';
  const center=flat?[v.px,0,v.py]:side?[0,v.py,v.px]:[v.px,v.py,0];
- return {face,side,flat,axis,center,height:flat?p.d:p.h,length,width:side?p.d:p.w,u:v.px,y:v.py,r:v.pd/2+3,flange:Math.max(.59*v.pd,v.pd/2+3),
+ return {face,side,flat,axis,center,height:flat?p.d:p.h,length,width:side?p.d:p.w,u:v.px,y:v.py,r:Bell29.width(v)/2,ry:Bell29.width(v,true)/2,
+  flange:Bell29.rim(v),flangeY:Bell29.rim(v,true),
   lo:reverse?length-v.pl:p.t,hi:reverse?length-p.t:v.pl}
 }
 function crossed28(a,b){
  if(a.axis===b.axis){
-  if(a.face===b.face)return Math.hypot(a.u-b.u,a.y-b.y)<a.flange+b.flange-1e-6;
-  return Math.min(a.hi,b.hi)>=Math.max(a.lo,b.lo)-1e-6&&Math.hypot(a.u-b.u,a.y-b.y)<a.r+b.r-1e-6
+  if(a.face===b.face)return Tube29.gap(a.u-b.u,a.y-b.y,a.flange,a.flangeY,b.flange,b.flangeY)<-1e-6||
+    Tube29.gap(a.u-b.u,a.y-b.y,a.r,a.ry,b.r,b.ry)<-1e-6;
+  return Math.min(a.hi,b.hi)>=Math.max(a.lo,b.lo)-1e-6&&Tube29.gap(a.u-b.u,a.y-b.y,a.r,a.ry,b.r,b.ry)<-1e-6
  }
  const i=a.axis,j=b.axis,k=3-i-j;
+ const radius=(c,d)=>d===(c.side?2:0)?c.r:c.ry;
  const x=Math.max(0,b.lo-a.center[j],a.center[j]-b.hi),z=Math.max(0,a.lo-b.center[i],b.center[i]-a.hi);
- return x<a.r&&z<b.r&&Math.abs(a.center[k]-b.center[k])<Math.sqrt(a.r*a.r-x*x)+Math.sqrt(b.r*b.r-z*z)-1e-6
+ const ax=radius(a,j),bz=radius(b,i);
+ return x<ax&&z<bz&&Math.abs(a.center[k]-b.center[k])<
+   radius(a,k)*Math.sqrt(1-(x/ax)**2)+radius(b,k)*Math.sqrt(1-(z/bz)**2)-1e-6
 }
 function driverGap28(p,v){
+ if(Drivers29.distributed(p))return Drivers29.clearance(p,d=>driverGap28(Drivers29.local(p,d),v));
  if(DW29.on(p))return driverGap28(DW29.local(p),DW29.local(p,v));
  const a=duct28(p,v);
  const gap=d=>{
+  if(p.contour29)return Frame29.tube(p,d,a);
   const r=(p.cut||p.diam)/2;
-  if(a.face==='front')return Math.hypot(d.x-a.u,d.y-a.y)-p.diam/2-a.flange;
+  if(a.face==='front'){
+   const atPanel=Tube29.distance(d.x-a.u,d.y-a.y,a.flange,a.flangeY)-p.diam/2;
+   if(!Bell29.on(v))return atPanel;
+   const rear=Tube29.distance(d.x-a.u,d.y-a.y,a.r,a.ry)-Math.max(r,(p.dims?.d||p.magnetDiam||0)/2);
+   return Math.min(atPanel,rear)
+  }
   if(a.flat){
    const dy=Math.max(0,a.lo-d.y,d.y-a.hi),dz=Math.max(0,p.t-a.y,a.y-p.depth);
-   if(dy>=r||dz>=a.r)return Math.max(dy-r,dz-a.r);
-   return Math.abs(a.u-d.x)-Math.sqrt(r*r-dy*dy)-Math.sqrt(a.r*a.r-dz*dz)
+   if(dy>=r||dz>=a.ry)return Math.max(dy-r,dz-a.ry);
+   return Math.abs(a.u-d.x)-Math.sqrt(r*r-dy*dy)-a.r*Math.sqrt(1-(dz/a.ry)**2)
   }
-  if(!a.side)return Math.max(Math.hypot(d.x-a.u,d.y-a.y)-r-a.r,a.lo-p.depth);
+  if(!a.side)return Math.max(Tube29.distance(d.x-a.u,d.y-a.y,a.r,a.ry)-r,a.lo-p.depth);
   // Conservative bounding cylinder for the basket and motor; exact intersection
   // of orthogonal cylindrical envelopes in their common vertical plane.
   const dx=Math.max(0,a.lo-d.x,d.x-a.hi),dz=Math.max(0,p.t-a.u,a.u-p.depth);
   if(dx>=r||dz>=a.r)return Math.max(dx-r,dz-a.r);
-  return Math.abs(a.y-d.y)-Math.sqrt(r*r-dx*dx)-Math.sqrt(a.r*a.r-dz*dz)
+  return Math.abs(a.y-d.y)-Math.sqrt(r*r-dx*dx)-a.ry*Math.sqrt(1-(dz/a.r)**2)
  };
- return Math.min(gap(p),p.twin21&&p.isobaric==='single'?gap(p.twin21):Infinity)
+ return Drivers29.clearance(p,gap)
 }
 function portProblem20(p,list=tubes20(p)){
  const {h,t}=p,placed=[];
  for(const [i,v] of list.entries()){
   const {px,py,pl,pd}=v,a=duct28(p,v),label='Труба №'+(v.tubeId28||i+1)+' · ';
-  if(![px,py,pl,pd].every(Number.isFinite)||pd<10||pd>600||pl<t||pl>5000)
-   return label+'диаметр от 10 до 600 мм, длина не меньше толщины панели.';
-  if(Math.min(px,a.width-px,py,a.height-py)<Math.max(a.r+t,a.flange)-1e-6)return label+'вырез пересекает стенку. Сдвиньте центр или уменьшите диаметр.';
+  if(Bell29.problem(v,t))return label+Bell29.problem(v,t);
+  if(![px,py,pl,pd,Tube29.height(v)].every(Number.isFinite)||Tube29.minor(v)<10||Tube29.major(v)>600||pl<t||pl>5000)
+   return label+'обе оси от 10 до 600 мм, длина не меньше толщины панели.';
+  if(Math.min(px,a.width-px)<Math.max(a.r+t,a.flange)-1e-6||Math.min(py,a.height-py)<Math.max(a.ry+t,a.flangeY)-1e-6)return label+'вырез пересекает стенку. Сдвиньте центр или уменьшите диаметр.';
   if(a.length-t-pl<=1e-7)return label+'нет зазора до противоположной стенки. Уменьшите длину.';
   if(driverGap28(p,v)<-1e-6)return label+'канал или фланец пересекает габарит динамика.';
   for(let j=0;j<i;j++)if(crossed28(a,placed[j]))return label+'пересечение с трубой №'+(list[j].tubeId28||j+1)+'. Разнесите центры или укоротите каналы.';
@@ -268,19 +303,22 @@ function parallelPorts20(p,g,rho,wb){
 function portGeometry(p) {
   'use strict';
   const world28=p;
-  if(Dock26.flat(p))p={...p,h:p.d,d:p.h,portWall26:'front'};else if(Dock26.side(p))p={...p,w:p.d,d:p.w,portWall26:'front'};
+  if(Elbow29.on(p))p=Elbow29.frame(p).local();
+  else if(Dock26.flat(p))p={...p,h:p.d,d:p.h,portWall26:'front'};else if(Dock26.side(p))p={...p,w:p.d,d:p.w,portWall26:'front'};
   const pi=Math.PI, {w,h,t,pd,pl=0,end=.732}=p;
   const slot=p.slot===true, floor=slot && !!p.floor;
   const wall22=slot&&!floor&&p.side22;
-  const sw=slot?(floor?w-2*t:p.sw):pd, sh=slot?(wall22?h-2*t:p.sh):pd;
+  const sw=slot?(floor?w-2*t:p.sw):pd, sh=slot?(wall22?h-2*t:p.sh):Tube29.height(p);
+  const oval=!slot&&Tube29.oval(p)?Tube29.shape(sw,sh):null;
+  const shapeFactor=oval?.factor??1;
   const px=floor?w/2:wall22?(wall22==='left'?t+sw/2:w-t-sw/2):p.px, py=floor?h-t-sh/2:wall22?h/2:p.py;
   // The full-width vent shares the cabinet bottom and both sidewalls.
   const u=slot?(floor?sw:wall22?sw+t:sw+2*t):pd+6;
-  const v=slot?(floor?sh+t:wall22?sh:sh+2*t):pd+6;
+  const v=slot?(floor?sh+t:wall22?sh:sh+2*t):sh+6;
   const out=slot?u*v:pi*u*v/4;
   // The elbow's centreline runs from z=0 to the turn centre and up
   // to the internal mouth. Ltotal=d+up. Shelf starts at z=t, ribs at z=0.
-  // The outlet points upward; the Rayleigh radiator remains at the front.
+  // The inner outlet points along -V. Radiation is integrated on the selected panel.
   const bend=!!(p.vent&&floor&&p.bend);
   const up=bend?pl-p.d:0;
   const topGap=bend?h-3*t-sh-up:p.d-t-pl;
@@ -313,10 +351,10 @@ function portGeometry(p) {
   const lipLength=slot?(acrossY?sw:sh):0;
   const edgeOuter=p.edgeOuter==='radius'?'radius':'chamfer';
   const edgeInner=p.edgeInner==='radius'?'radius':'chamfer';
-  const a=(slot?sw*sh:pi*pd*pd/4)-blocked;
+  const a=(slot?sw*sh:pi*pd*sh/4)-blocked;
   const turnArea=bend&&!ribUp?sw*sh:a;
   const ribsMm3=p.vent&&rib?blocked*Math.max(0,ribLen-t+(ribUp?ribH+t+up:0)):0;
-  const stock=slot?sw*sh:pi*pd*pd/4;
+  const stock=slot?sw*sh:pi*pd*sh/4;
   // Bands between ribs. When a rib stops short, its tip has a free
   // rectangle behind it carrying the same particle velocity as the bands.
   const bands=[];
@@ -326,9 +364,9 @@ function portGeometry(p) {
     cursor=z+ribT/2;
   }
   if(rib)bands.push({from:cursor,size:centre+span/2-cursor});
-  const valid=!rib||(ribT>=0&&ribH>=0&&ribH<=run&&a>0&&
+  const valid=(!oval||sw>0&&sh>0&&Number.isFinite(sw+sh))&&(!rib||(ribT>=0&&ribH>=0&&ribH<=run&&a>0&&
     bands.every(b=>b.size>=-1e-8)&&
-    (ribCount!==2||ribX2>ribX));
+    (ribCount!==2||ribX2>ribX)));
   const left=rib?Math.max(0,bands[0].size):span;
   const right=rib?Math.max(0,bands[bands.length-1].size):0;
   const airAreaL=rib?left*run:a,airAreaR=rib?right*run:0;
@@ -336,7 +374,7 @@ function portGeometry(p) {
   const split=rib&&ribT>0&&ribH===run&&free.length>1;
   const diam=area=>Math.sqrt(4*area/pi);
   const areas=split?free.map(b=>b.size*run):[a];
-  const diameters=slot?areas.map(diam):[pd];
+  const diameters=slot?areas.map(diam):[oval?Math.sqrt(sw*sh):pd];
   // Lip segments are absolute x (wide or floor slots) or y (tall slots)
   // coordinates in mm, shared by both long edges. A perpendicular fin
   // leaves a flat on BOTH edges, even if it obstructs only part of the slot.
@@ -394,14 +432,14 @@ function portGeometry(p) {
   const corrections=diameters.map((d,i)=>{
     const u=bevelOuter*outerSpans[i]/areas[i];
     const v=shared?commonRise:bevelInner*innerSpans[i]/areas[i];
-    return end*d*.5*(1/Math.sqrt(1+u)+1/Math.sqrt(1+v))+
+    return end*d*shapeFactor*.5*(1/Math.sqrt(1+u)+1/Math.sqrt(1+v))+
       taper(bevelOuter,u,edgeOuter)+(shared?0:taper(bevelInner,v,edgeInner));
   });
   const conductances=areas.map((area,i)=>area/(branchLength+corrections[i]));
   const total=conductances.reduce((x,y)=>x+y,0);
   const fracs=split?conductances.map((u,i)=>total>0&&Number.isFinite(total)?u/total:areas[i]/a):[1];
   const eq=diameters.reduce((s,d,i)=>s+d*fracs[i],0);
-  const shift=bevelOuter||bevelInner?corrections.reduce((s,v,i)=>s+v*fracs[i],0):end*eq;
+  const shift=bevelOuter||bevelInner?corrections.reduce((s,v,i)=>s+v*fracs[i],0):end*eq*shapeFactor;
   const leff=branchLength+shift+(shared?(pl-ribLen+turnShift)*a/turnArea:0);
   const windows=[];
   if(valid && blocked>0){
@@ -432,21 +470,26 @@ function portGeometry(p) {
   // Full dividers create separate rectangular ducts. A partial fin replaces
   // the width of its root with its tip and adds two exposed sides. Adjacent
   // fins or fins against the wall do not add a pair of wetted sides there.
-  const perimeters=areas.map(A=>!slot?pi*pd:blocked>0&&ribH===run?
+  const perimeters=areas.map(A=>!slot?(oval?.perimeter??pi*pd):blocked>0&&ribH===run?
     2*(run+A/run):2*(sw+sh+(blocked>0?ribH*(free.length-1):0)));
   if(split && (p.portFriction===true || (p.source13 && p.phasorTrace15))){
     // The full-depth windows precede the extra flared mouth strips.
     windows.forEach((rect,i)=>{rect.channel=i<areas.length?i:strips[i-areas.length].channel;});
   }
-  const g={wall22,edgeOuter,edgeInner,lipSpanOuter,lipSpanInner,lipSegmentsOuter,lipSegmentsInner,
+  const g={shapeFactor,wall22,edgeOuter,edgeInner,lipSpanOuter,lipSpanInner,lipSegmentsOuter,lipSegmentsInner,
           branchLength,shared,perimeters,outerSpans,innerSpans,outerCuts,innerCuts,
           outerCutMm3,innerCutMm3,ribUp,bevelOuter,bevelInner,bevelMaxOuter,bevelMaxInner,mouthOuter,mouthInner,
           airMm3,boardsMm3,ribsMm3,corrections,turnShift,shift,
           a,eq,u,v,out,blocked,airAreaL,airAreaR,split,leff,fracL:fracs[0],sw,sh,px,py,
           ribT,ribH,ribX,ribX2,ribCount,left,right,dL:diam(airAreaL),dR:diam(airAreaR),
-          valid,areas,diameters,fracs,windows,bend,up,topGap,shelfLen,ribLen,dispMm3,fitBend,turnArea};
+          valid,areas,diameters,fracs,windows,localD:p.d,localH:h,bend,up,topGap,shelfLen,ribLen,dispMm3,fitBend,turnArea};
   if(p.vent&&slot&&!p.rib&&p.fins18?.length){try{const ff=finGeom18(p);g.fin18=ff;g.shift+=ff.extra;g.leff+=ff.extra;g.corrections[0]+=ff.extra;g.ribsMm3+=ff.inside*1e6;g.airMm3-=ff.inside*1e6}catch(err){g.finError18=err.message;g.valid=false}}
-  g.gap13=portGapEngine13()?.geometry(p,g)??null;
+  if(p.vent&&!slot&&Bell29.on(p))Bell29.apply(p,g);
+  if(p.shape29&&p.vent&&!bend){
+    const reach=globalThis.irisShape29?.portReach?.(p,g)??p.portReach29;
+    if(Number.isFinite(reach)){g.topGap=reach-pl;g.localD=reach+t}
+  }
+  g.gap13=g.bell29?Bell29.gap(p,g,portGapEngine13()):portGapEngine13()?.geometry(p,g)??null;
   if(g.gap13?.active)g.leff+=g.gap13.extra;
   if(multi20(world28)){
    // Geometry is also queried in the editor for invalid drafts.
@@ -454,6 +497,7 @@ function portGeometry(p) {
    g.parallel20=tubes20(world28).map(ref=>({ref,shape:portGeometry({...world28,...ref,ports20:null})}));
    const sum=k=>g.parallel20.reduce((a,t)=>a+t.shape[k],0);
    g.dispMm3=sum('dispMm3');g.airMm3=sum('airMm3');g.boardsMm3=sum('boardsMm3');
+   if(g.parallel20.some(a=>a.shape.flareError29))g.valid=false;
    g.sumArea20=sum('a');
    g.inertance20=g.parallel20.reduce((a,t)=>a+t.shape.a/t.shape.leff,0);
   }
@@ -473,6 +517,7 @@ function portLength(p,net,fb) {
   const b=portGeometry(p);
   const L=b.a/(net*fillParameters(p).gamma*(2*Math.PI*fb/(p.speed??343))**2);
   const nominal=portLengthOpen13(p,b,L);
+  if(Bell29.on(p)&&(!b.bell29||nominal<Bell29.minLength(p)-1e-7))return NaN;
   if(!b.gap13)return nominal;
   return portGapEngine13().solve(p,b,L,nominal,portGeometry);
 }
@@ -498,7 +543,7 @@ function portLengthOpen13(p,b,L){
   }
   const want=Math.min(b.bevelMaxOuter,Math.max(0,Number(p.bevelInner)||0));
   if(!want)return inverse(b);
-  const base=(b.bend?p.d:p.t)+1, full=base+want;
+  const base=(b.bend?b.localD:p.t)+1, full=base+want;
   if(b.bevelInner<want&&Math.abs(L-(b.gap13?.leff0??b.leff))<1e-10)return p.pl;
   // Do not cap the new cut at the OLD port length.
   const uncut=b.bevelInner===want?b:portGeometry({...p,pl:full});

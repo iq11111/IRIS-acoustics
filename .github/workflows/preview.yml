@@ -8,7 +8,8 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # The serial browser suite includes the catalogue and six-face drilling tests.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,6 +25,13 @@ jobs:
           python3 tools/build.py
           python3 tools/build.py --check
           node tests/physics.cjs
+          node tests/shapes.cjs
+          node tests/platforms.cjs
+          node tests/segments.cjs
+          node tests/step.cjs
+          node tests/delay.cjs
+          node tests/nosov.cjs
+          node tests/contour.cjs
       - name: Chromium regression on local files
         run: |
           python3 -m venv "$RUNNER_TEMP/iris-env"
@@ -34,3 +42,42 @@ jobs:
           export CHROMIUM_PATH
           python3 tests/browser.py --standard-only
           python3 tests/catalog.py
+          python3 tests/shape-ui.py
+          python3 tests/pad-ui.py
+          python3 tests/segments-ui.py
+          python3 tests/fill-ui.py
+          python3 tests/early-review.py
+          python3 tests/late-review.py
+          python3 tests/bp-review.py
+          python3 tests/step-ui.py
+          python3 tests/language.py
+          python3 tests/yt-auto.py
+          python3 tests/yt-camera.py
+          python3 tests/yt-excursion.py
+          python3 tests/yt-lt.py
+          python3 tests/yt-reference.py
+          python3 tests/yt-signal.py
+          python3 tests/yt-slot.py
+          python3 tests/elbow.py
+          python3 tests/elbow-sheets.py
+          python3 tests/nosov.py
+          python3 tests/journal.py
+          python3 tests/elbow-ribs.py
+          python3 tests/analysis-lock.py
+          python3 tests/oval-port.py
+          python3 tests/curved-mount.py
+          python3 tests/facet-ui.py
+          python3 tests/shapes-preview.py
+          python3 tests/toolbar.py
+          python3 tests/snapshot.py
+          python3 tests/ui-ink.py
+          python3 tests/isobaric.py
+          python3 tests/driver-look.py
+          python3 tests/driver-bank.py
+          python3 tests/port-flare.py
+          python3 tests/driver-walls.py
+          python3 tests/port-gap-ui.py
+          python3 tests/qw-driver.py
+          python3 tests/driver-shape.py
+          python3 tests/lab-routing.py
+          python3 tests/vas-import.py

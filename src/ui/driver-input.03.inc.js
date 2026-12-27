@@ -1,4 +1,4 @@
- '<div id="tsPaste" hidden><textarea rows="4" id="tsRaw" placeholder="Скопируйте результаты T/S из REW и вставьте сюда" aria-label="Текст параметров"></textarea><button id="tsParse" class="outline">Разобрать текст</button></div><div id="tsFileError" class="bad" role="alert"></div>'+
+ '<div id="tsVasHint8" hidden>Vas без единицы считается в литрах. Можно указывать л, L, м³ или m³.</div><div id="tsPaste" hidden><textarea rows="4" id="tsRaw" placeholder="Скопируйте результаты T/S из REW и вставьте сюда" aria-label="Текст параметров"></textarea><button id="tsParse" class="outline">Разобрать текст</button></div><div id="tsFileError" class="bad" role="alert"></div>'+
  '<div class="tsColumns">'+groups.map(card).join('')+'</div>'+
  '<div class="tsKeys"><span>Опора расчёта</span><span>Сверка</span><span>Расхождение</span><span>Пустые поля считаются по формулам, если хватает данных.</span></div>'+
  '<div class="tsResult"><section><h3>Свободный воздух · Ом / Гц</h3><div id="tsPlot"></div></section><section id="tsNotes" aria-live="polite"></section></div>'+
@@ -11,7 +11,7 @@
  '<p>Значение Mms уже учитывает результат измерения. Добавочную массу оставьте в отчёте REW. Dd — эффективный диаметр излучения. Размеры фланца, выреза и магнита введите отдельно. Значение Re в REW может отличаться от показания омметра.</p>'+
  '<p><a target="_blank" rel="noopener" href="https://www.roomeqwizard.com/help/help_en-GB/html/thielesmall.html">REW · параметры и модель катушки</a> · <a target="_blank" rel="noopener" href="https://www.artalabs.hr/download/LIMP-user-manual.pdf#page=32">LIMP · формулы T/S</a></p></details>'+
  '<footer><span aria-hidden="true"></span><button id="tsBack">Назад</button><button id="tsApply" class="primary">'+(done?'В мастер':'Применить к коробу')+'</button></footer></div>');
- let state=null,coil29=structuredClone(d.coil14||null);
+ let fileRev169=0,state=null,coil29=structuredClone(d.coil14||null);
  const xmax29=$('ts_xmax'),getX29=()=>xmax29.value.trim()===''?0:/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(xmax29.value.trim())?Number(xmax29.value.trim().replace(',','.')):NaN;
  xmax29.oninput=update;
  $('tsXCalc29').onclick=()=>xDialog29(coil29,xmax29.value.trim(),(v,c)=>{
@@ -23,6 +23,7 @@
   $('modalTitle').prepend(icon)
  }
  function update(){
+  fileRev169++;
   state=null;$('tsApply').disabled=true;
   if(partial29)$('tsApply').textContent='В мастер';
   const xOk=valid('xmax',getX29());
@@ -66,22 +67,37 @@
   xmax29.value=String(raw.xmax??(!isNew&&d.xmax||'')).replace('.',',');
   $('tsName').value=name;newDriver=isNew;$('tsFileError').textContent='';
   for(const k in defs)$('ts_'+k).value=raw[k]!=null?String(raw[k]).replace('.',','):'';
-  $('tsPaste').hidden=true;$('tsRaw').value='';update()
+  $('tsPaste').hidden=true;$('tsVasHint8').hidden=true;$('tsRaw').value='';update()
  }
+ // Never apply a previous reading while new input is pending or rejected.
+ const pending169=()=>{
+  state=null;$('tsApply').disabled=true;
+  return ++fileRev169
+ };
+ $('tsRaw').oninput=()=>{
+  if($('tsRaw').value.trim())pending169();
+  else if(!$('tsFileError').textContent)update()
+ };
  const parse=(s,name)=>{
-  const raw=parseRewText(s);
-  if(!raw){$('tsFileError').textContent='Не распознаны параметры T/S. Нужен отчёт REW с подписями полей.';return}
+  pending169();
+  let raw;
+  try{raw=meterText169(s)}catch(e){
+   state=null;$('tsApply').disabled=true;$('tsFileError').textContent=e.message;return
+  }
+  if(!raw){state=null;$('tsApply').disabled=true;$('tsFileError').textContent='Не распознаны параметры T/S. Нужен отчёт REW с подписями полей.';return}
   load(raw,name)
  };
- $('tsText').onclick=()=>{$('tsPaste').hidden=!$('tsPaste').hidden;if(!$('tsPaste').hidden)$('tsRaw').focus()};
+ $('tsText').onclick=()=>{$('tsVasHint8').hidden=$('tsPaste').hidden=!$('tsPaste').hidden;if(!$('tsPaste').hidden)$('tsRaw').focus()};
  $('tsParse').onclick=()=>parse($('tsRaw').value,'Мой замер · REW');
  $('tsFile').onclick=()=>$('tsRead').click();
  $('tsRead').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
+  const id=pending169(),meter=$('tsMeter');
+  const current=()=>id===fileRev169&&meter===$('tsMeter')&&meter.isConnected&&$('dialog').open;
   if(file.size>2e6){$('tsFileError').textContent='Выберите отчёт до 2 МБ.';return}
   try{
    const bytes=await file.arrayBuffer();let s=new TextDecoder().decode(bytes);
    if(s.includes('�'))s=new TextDecoder('windows-1251').decode(bytes);
-   if($('tsMeter'))parse(s,file.name.replace(/\.[^.]+$/,'').slice(0,150))
-  }catch{if($('tsFileError'))$('tsFileError').textContent='Не удалось прочитать файл.'}
+   if(current())parse(s,file.name.replace(/\.[^.]+$/,'').slice(0,150))
+  }catch{if(current())$('tsFileError').textContent='Не удалось прочитать файл.'}
  };

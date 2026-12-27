@@ -40,7 +40,7 @@ const FlexView13=(()=>{
         rx:bilinear(rx),ix:bilinear(ix),ry:bilinear(ry),iy:bilinear(iy)};
     };
   }
-  const inHole=(h,u,v)=>h.r>0?(u-h.x)**2+(v-h.y)**2<h.r*h.r:
+  const inHole=(h,u,v)=>h.outline?Frame29.within(h,u,v):h.r>0?((u-h.x)/h.r)**2+((v-h.y)/(h.ry??h.r))**2<1:
     Math.abs(u-h.x)<h.w*.5&&Math.abs(v-h.y)<h.h*.5;
   function geometry(p,index,field){
     const sample=sampler(p,field),nodes=[],cells=[],rims=[];
@@ -68,7 +68,7 @@ const FlexView13=(()=>{
       const a=grid[j-1][i-1],b=grid[j-1][i],c=grid[j][i],d=grid[j][i-1];
       let skip=false,mask=null;
       for(const h of holes){
-        const x=h.r>0?h.r:h.w/2,y=h.r>0?h.r:h.h/2;
+        const x=h.r>0?h.r:h.w/2,y=h.r>0?h.ry??h.r:h.h/2;
         if(h.x+x<a.u||h.x-x>c.u||h.y+y<a.v||h.y-y>c.v)continue;
         if([a,b,c,d].every(k=>inHole(h,k.u,k.v))){skip=true;break}
         if(!mask)mask=[];
@@ -102,10 +102,10 @@ const FlexView13=(()=>{
     rect(0,0,p.w,p.h);
     for(const h of holes){
       if(h.r>0){
-        const n=clamp(Math.ceil(tau*h.r/Math.min(du,dv)*2),72,192);
-        let a=knot(h.x+h.r,h.y);
+        const n=clamp(Math.ceil(tau*Math.max(h.r,h.ry||0)/Math.min(du,dv)*2),72,192);
+        let a=h.outline?knot(...Frame29.boundary(h,0)):knot(h.x+h.r,h.y);
         for(let i=1;i<=n;i++){
-          const angle=tau*i/n,b=knot(h.x+h.r*Math.cos(angle),h.y+h.r*Math.sin(angle));
+          const angle=tau*i/n,b=h.outline?knot(...Frame29.boundary(h,angle)):knot(h.x+h.r*Math.cos(angle),h.y+(h.ry??h.r)*Math.sin(angle));
           addRim(a,b,h);a=b;
         }
       }else rect(h.x-h.w/2,h.y-h.h/2,h.x+h.w/2,h.y+h.h/2,h);
@@ -162,7 +162,9 @@ const FlexView13=(()=>{
       const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
       const right=[ca,0,sa],down=[se*sa,ce,-se*ca],eye=[sa*ce,-se,-ca*ce];
       const size=v=>Math.abs(v[0])*span[0]+Math.abs(v[1])*span[1]+Math.abs(v[2])*span[2];
-      const sx=size(right),sy=size(down),scale=.84*zoom*Math.min(width/sx,height/sy);
+      const sx=size(right),sy=size(down);
+      const scale=.84*zoom*ratio*Math.min(canvas.clientWidth/Math.hypot(span[0],span[2]),
+        canvas.clientHeight/Math.hypot(...span));
       const X=width/2+panX*ratio,Y=height/2+panY*ratio;
       const vector=v=>[dot(v,right)*scale,dot(v,down)*scale,dot(v,eye)*scale];
       const project=v=>{

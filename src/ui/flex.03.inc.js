@@ -11,7 +11,7 @@
  ['Короб',[
   ['Подбор оформления',()=>$('wizard').click(),'мастер'],
   ['Размеры и положение динамика',()=>jump14('box','size'),'корпус ширина глубина высота центр'],
-  ...p.vent?[['Несколько труб',openPorts20,'добавить трубы на бок тыл фасад стенка отдельно'],['Порт и разделители',()=>jump14('box','port'),'фазоинвертор щель труба г-образный раструбы'],['Как убрать «пение» порта',()=>song13?.message?openAdvice14():showPage('port',true),'фазоинвертор шум свист резонанс']]:[],
+  ...p.vent?[['Порт и разделители',()=>jump14('box','port'),'настройки настройка порта фазоинвертор щель труба г-образный раструбы port settings tuning vent'],['Как убрать «пение» порта',()=>song13?.message?openAdvice14():showPage('port',true),'фазоинвертор шум свист резонанс']]:[],
   ...p.fold||p.horn?[['Канал и геометрия',()=>jump14('box','line'),'рупор чв лабиринт']]:[['Заполнение',()=>jump14('box','fill'),'синтепон поглощение']],
   ['Рёбра и вибрации',()=>$('wallsTab').click(),'жесткость распорки стенки'],
   ['Сборка, швы и АЧХ',()=>openFlex13(),'клей колебания панели'],
@@ -23,7 +23,7 @@
  ['Эксперименты',[
   ['Улица, комната и машина',()=>openEnvironment15(),'среда помещение авто салон земля рэв rew расстояние передаточная функция'],
   ['Прослушивание',()=>openMusic19(),'музыка бас ABX'],['ЧВ для автомобиля и MCP',()=>openAgent19(),'агент багажник раскрой'],
-  ['Лаборатория IRIS 29.1',overview18,'формы корректор мебель экспо'],['Формы и волны · STL',openSolid18,'импорт'],['ЗЯ + LT и ФИ',openLT18,'линквиц'],['Подбор ребра',openBrace18,'стенка'],['Рупоры и экспо',openHorn18,'камера'],['Поток 3D',openFlow18,'вихри'],['Перегородки щели',openFins18,'пластины'],['Мебель в комнате',openRoom18,'стол'],
+  ['Лаборатория IRIS @IRIS_VERSION@',overview18,'формы корректор мебель экспо'],['Выбор формы · STEP / STL',openSolid18,'импорт'],['ЗЯ + LT и ФИ',openLT18,'линквиц'],['Подбор ребра',openBrace18,'стенка'],['Рупоры и экспо',openHorn18,'камера'],['Поток 3D',openFlow18,'вихри'],['Перегородки щели',openFins18,'пластины'],['Мебель в комнате',openRoom18,'стол'],
   ['Вихри и шум порта',()=>openVortex17(),'срыв свист кромка раструб турбулентность wav'],
   ['Воздух · порт и динамик',()=>openAir16(),'скорость поток движение анимация порт мультитон все частоты'],
   ['Фаза · сложение давлений',()=>openPhasor15(),'волны планар полярность интерференция сумма давление задержка'],
@@ -34,6 +34,7 @@
   ['Дом, пол и опоры',()=>openSpace14(null,'floor'),'вибрации шипы ножки резина кирпич панель 60 гц']]]
  ];
  if(p.ortho27)groups.splice(0,groups.length,['Ортогональная АС Носова',[
+   ['Восстановить проект',()=>openBackup21(),'автосохранение резервная копия'],
    ['Угол наклона перегородки',()=>$('o27_angle')?.focus(),'разрез градусы наклон луч'],
    ['Габариты корпуса',()=>$('o27_w')?.focus(),'высота ширина перегородка размеры'],
    ['Сигнал и фильтры',()=>$('o27_hp')?.focus(),'фвч фнч напряжение частота'],
@@ -44,12 +45,24 @@
   ]]);
   modal('Инструменты','<div class="tools14"><div class="entry"><input id="query14" type="search" autocomplete="off" aria-label="Найти инструмент" placeholder="Например, Xmax, свист, шипы"></div><div id="list14"></div></div>');
  const input=$('query14'),list=$('list14'),norm=s=>s.toLowerCase().replaceAll('ё','е');
+ // Include natural queries with inflections, as well as translated command names.
+ const synonyms=new Map([
+  ['Добавить динамик','добавление динамика установить одинаковый одинакового add speaker driver duplicate'],
+  ['Добавить другой динамик','добавление другого динамика add different speaker driver two way crossover'],
+  ['Восстановить проект','восстановление проекта предыдущая версия история папка резервные копии restore project backup history autosave'],
+  ['Несколько труб','добавить трубы на бок тыл фасад стенка отдельно multiple ports vents'],
+  ['Катушка · Рассчитать Xmax','расчет хода катушки voice coil excursion']
+ ]);
+ const en=window.irisLanguage?.english===true;
+ const index=groups.map(([title,entries])=>[title,entries.map(([label,go,keywords])=>[
+   label,go,norm([title,label,keywords,synonyms.get(label)||'',en?window.irisLanguage.translate(title):'',en?window.irisLanguage.translate(label):''].join(' '))
+ ])]);
  function update(){
   list.replaceChildren();const words=norm(input.value).trim().split(/\s+/);
-  for(const [title,entries] of groups){
+  for(const [title,entries] of index){
    const section=document.createElement('section');section.innerHTML='<h3>'+title+'</h3>';
    for(const [label,go,keywords] of entries){
-    if(!words.every(w=>norm(title+' '+label+' '+keywords).includes(w)))continue;
+    if(!words.every(w=>keywords.includes(w)))continue;
     const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('dialog').close();setTimeout(go,0)};section.append(b)
    }
    if(section.childElementCount>1)list.append(section)
@@ -227,12 +240,40 @@ function openCoil14(section='size'){
  function run(){
   try{
    error(null);const s=read(),g=projectLine(p),info=ventClearance(p);
+   if(Drivers29.active(p))throw new RangeError('Тепловой расчёт группы пока недоступен. На основном графике мощность дана для всей группы, а тепловые параметры относятся к одной катушке.');
    const oneTone=(re,hz)=>{
     const q=working({...p,thermal:'hot',hotRe:re,source13:true,sourceHz13:hz},info);
-    return solveModel(q,g)?.rows?.[0]
+    // Some enclosures return a full sweep even for a single-tone request.
+    // Never use the first or the closest row as the requested frequency.
+    const rows=solveModel(q,g)?.rows;
+    const point=rows?.find(x=>x.f===hz);
+    if(point)return point;
+    if(p.bp22&&rows?.length){
+     const lo=rows.filter(v=>v.f<hz).at(-1),hi=rows.find(v=>v.f>hz);
+     const err=new RangeError('Для бандпасса нагрев доступен в точках расчётной сетки. Выберите частоту для отдельного расчёта.');
+     err.bracket29=[lo,hi].filter(Boolean).map(v=>v.f);
+     throw err
+    }
+    throw new RangeError('Для этой частоты нет согласованного расчёта. Проверьте проект и частоту.')
    };
    showHeat(Coil14.simulate(p,s,oneTone),s)
-  }catch(e){el('result').textContent=e.message;el('result').classList.add('warn');el('result').scrollIntoView({block:'nearest'})}
+  }catch(e){
+   const box=el('result');box.textContent=e.message;box.classList.add('warn');
+   if(e.bracket29?.length){
+    const row=document.createElement('div');row.className='i18row';box.append(row);
+    for(const f of e.bracket29){
+     const b=document.createElement('button');b.type='button';b.className='outline';b.dataset.hz29=String(f);
+     b.textContent=fmt(f,5)+(document.documentElement.lang==='en'?' Hz':' Гц');
+     b.title=String(f)+(document.documentElement.lang==='en'?' Hz':' Гц');
+     b.onclick=()=>{
+      const inp=el('hz');inp.value=String(f);inp.dispatchEvent(new Event('input',{bubbles:true}));
+      inp.focus();el('run').scrollIntoView({block:'nearest'})
+     };
+     row.append(b)
+    }
+   }
+   box.scrollIntoView({block:'nearest'})
+  }
  }
  el('sizeTab').onclick=()=>tab14('size');el('heatTab').onclick=()=>tab14('heat');
  el('calc').onclick=calculate;
@@ -322,17 +363,49 @@ function shapeFrom9(r,box){
 function spaceSource14(){
  // Compute each frequency directly, including phase and port cancellation.
  const input={...p,dist:1,angle:0},q=working(input,ventClearance(input)),g=projectLine(input);
- const {known,system}=Flex13.mass14(q);
- const source=Array.from({length:181},(_,i)=>{
+ let stock;
+ if(q.bp22){
+  // Uniform sheet stock and ribs, excluding cutouts. Pipes, adhesives
+  // and hardware are not weighed here. Prefer an entered total mass.
+  const {w,h,t,d,cut}=q,{front,rear,H,Z}=bp22Layout(q);
+  const holes=Math.PI/4*((cut||0)**2+front.D**2+rear.D**2);
+  stock=((2*w*h+2*w*Z+3*H*Z-holes)*t/1e9+(front.ribs+rear.ribs)/1000)*(q.density||720)
+ }
+ const {known,system}=Flex13.mass14(q,q.flex13,stock);
+ const source=q.bp22?bp22Solve(q,Array.from({length:181},(_,i)=>20+i)).rows:Array.from({length:181},(_,i)=>{
   const f=i+20,a=solveModel({...q,source13:true,sourceHz13:f},g)?.rows[0];
   if(!a?.source13||!Number.isFinite(a.spl))throw Error('Нет отклика короба на '+f+' Гц.');
   const {force,pa}=a.source13;
   return {f,force,sourcePhase:Math.atan2(pa[1],pa[0])*180/Math.PI,spl:a.spl,exc:a.exc}
  });
- return {source,meta:{known,mass:system,w:q.w,h:q.h,d:q.d,x:q.x,y:q.y,depthToBack:roomBox9(p).d*1000}}
+ return {source,meta:{known,mass:system,w:q.w,h:q.h,d:q.d,x:q.bp22?q.w/2:q.x,y:q.bp22?q.h/2:q.y,depthToBack:roomBox9(p).d*1000}}
+}
+// A first-order image-source path is meaningful here only for an empty
+// rectangular hull. Timing starts at emission and excludes electronic delay.
+function bassTiming14(room,rt60){
+ const i=room.sources.findIndex(s=>s.enabled),s=room.sources[i],l=room.listener;
+ const decay=rt60/Math.log(1000),out={channel:i+1,rise90:decay*Math.log(10),decay};
+ const {w,d,h,poly}=room;
+ const rectangular=poly.length===4&&[[0,0],[w,0],[w,d],[0,d]].every(
+  ([x,y])=>poly.some(([a,b])=>Math.abs(x-a)<1e-8&&Math.abs(y-b)<1e-8));
+ if(!s||!rectangular||room.roof!=='flat'&&room.rise>0)return out;
+ const range=(x,y,z)=>Math.hypot(x-l.x,y-l.y,z-l.z);
+ const direct=range(s.x,s.y,s.z);
+ const paths=[range(-s.x,s.y,s.z),range(2*w-s.x,s.y,s.z),range(s.x,-s.y,s.z),
+  range(s.x,2*d-s.y,s.z),range(s.x,s.y,-s.z),range(s.x,s.y,2*h-s.z)];
+ const first=Math.min(...paths);
+ return {...out,wall:paths.indexOf(first),direct,first,lag:1000*Math.max(0,first-direct)/room.speed,arrival:1000*first/room.speed}
+}
+function bassHelp14(r,rt60,open){
+ const t=bassTiming14(r,rt60),wall=['левая стена','правая стена','стена Y = 0','стена Y = D','пол','потолок'][t.wall];
+ const paths=wall?'<p>АС '+t.channel+' · прямой путь '+fmt(t.direct,2)+' м. Кратчайшее отражение ('+wall+') проходит '+fmt(t.first,2)+' м за '+fmt(t.arrival,2)+' мс. Разница с прямой волной '+fmt(t.lag,2)+' мс. Это время от излучения при зеркальном отражении, без мебели и электронной задержки.</p>':
+  '<p>Для оценки первого отражения выберите прямоугольную комнату с плоским потолком.</p>';
+ return '<details id="labBassHelp"'+(open?' open':'')+'><summary>? Когда приходит отражение и нарастает бас</summary>'+paths+
+  '<p>Чем короче путь отражённой волны, тем раньше она приходит. Сдвиньте стену и сравните задержку. Затем оставьте стены на месте и измените RT60 или поглощение.</p>'+
+  '<p>При общем RT60 '+fmt(rt60,2)+' с давление отдельной моды на резонансе нарастает до 90 % примерно за '+fmt(1000*t.rise90,1)+' мс. После отключения оно падает на 60 дБ за RT60.</p>'+
+  '<p>Оценка для одной экспоненты с постоянной времени RT60 / ln(1000). Реальные моды теряют энергию по-разному. Вне резонанса нарастание зависит и от частоты сигнала. По одному объёму его определить нельзя.</p></details>'
 }
 function openSpace14(rect=null,start='shape'){
- if(p.bp22)return bp22Blocked();
  if(!result)return notify('Проверьте расчёт короба.');
  let input,room;
  const box=roomBox9(p),initial=rect||p.roomState;
@@ -435,7 +508,7 @@ function openSpace14(rect=null,start='shape'){
      try{paint()}catch(err){console.error(err);fail(err.message)}
     };
     worker.onerror=e=>{if(n===serial&&!closed)fail(e.message||'Ошибка расчёта комнаты.')};
-    worker.postMessage({...input,room:r,modal:mode==='mode',compare:room.compare,options:{quality:preview?0:r.quality,f:r.f,z:r.z}})
+    worker.postMessage({...input,room:r,modal:mode==='mode',compare:room.compare,options:{quality:preview?0:r.quality,f:r.f,z:r.z,bpDrive:input.source[0]?.bpPorts?input.source:null}})
    }catch(e){streaming=false;current=null;warn(e.message);updateView();legend();el('Summary').textContent='';el('Notes').textContent=e.message;el('Modes').textContent=''}
   },preview?0:wait)
  }
@@ -465,6 +538,7 @@ function openSpace14(rect=null,start='shape'){
     '<p>Сетка '+grid.nx+' × '+grid.ny+' × '+grid.nz+' · граница около '+Math.floor(limit)+' Гц</p>'+
     (cv?'<div class="converge14">Звук без вибраций · '+room.f+' Гц<br>Шаг сетки '+fmt(cv.step*100,1)+' → '+fmt(grid.step*100,1)+' см<br>'+fmt(cv.coarse,2)+' → '+fmt(cv.fine,2)+' дБ SPL <b>('+((cv.diff>0?'+':'')+fmt(cv.diff,2))+' дБ)</b><p>Разница показывает чувствительность к сетке. Погрешность относительно замера может быть другой.</p></div>':'')+
     issues.map(s=>'<p class="warn">'+esc(s)+'</p>').join('')+
+    bassHelp14(room,current.rt60,el('BassHelp')?.open)+
     '<details><summary>Как читать результат</summary><p>Воздушный объём разбит на ячейки с жёсткими границами и общим затуханием по RT60. Ступени сетки приближают скаты и стены. Сравните с уточнённой сеткой перед выводами. АЧХ рассчитана с шагом 1 Гц.</p><p>Карта звука показывает только воздушное поле. Вклад вибраций строения учитывается отдельно на графике у слушателя. В режиме «Пол» показано ускорение плиты, точка наблюдения находится под слушателем.</p></details>';
    for(const b of notes.querySelectorAll('[data-hz]'))b.onclick=()=>choose(+b.dataset.hz)
   }
@@ -632,7 +706,11 @@ function airSources16(q,frequencies){
  if(q.vent&&!open)notes.push('Внутренний выход перекрыт. IRIS рассчитывает короб как закрытый, работает только диффузор.');
  if(open){
    if(!g.valid||!(g.mouthOuter>0))throw RangeError('Проверьте сечение и рёбра порта.');
-   if(!q.slot)put('port',0,'disk',g.px/1000,(q.h-g.py)/1000,g.sw/1000,g.sh/1000,g.a/1e6,1);
+   if(!q.slot){
+     const delta=Bell29.extra(q);
+     put('port',0,'disk',g.px/1000,(q.h-g.py)/1000,(g.sw+delta)/1000,(g.sh+delta)/1000,g.mouthOuter/1e6,1);
+     if(delta>0)notes.push('Показана скорость на расширенном наружном устье. В горле она выше.')
+   }
    else {
      // Reuse every exact Rayleigh window. The auxiliary flare strips and
      // gaps beyond a partial rib carry the uniform speed of their branch.

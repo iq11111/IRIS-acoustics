@@ -1,26 +1,34 @@
 }
 function wallSelect(id,i){
+ if(shape29.active(p))return Surface29.select(id);
  const st=wallState;st.face=id;st.selected=i;refreshWalls()
 }
 function enterWalls(id='back',i=-1){
- if(DW29.on(p))return notify('Для расчёта жёсткости и добавления рёбер верните головку на фасад.');
+ if(DW29.any(p))return notify('Для расчёта жёсткости и добавления рёбер верните головки на фасад.');
+ const entering=sheet!=='walls';
  sheet='walls';view.draw=false;wallState.face=id;wallState.selected=i;wallState.draw=false;wallState.bare=false;
  if(!$('wallDraw'))updateWallPanel();display();
+ if(entering)wallView.setCamera(activeScene().getCamera());
 }
-const wallView=makeWallView($('wall3d'),wallChange,wallSelect);
-$('wallsTab').onclick=()=>{enterWalls(wallState.face,wallState.selected);wallView.reset()};
-$('wallOrbit').onclick=()=>wallView.reset();$('wallFace').onclick=()=>wallView.focus(wallState.face);
+const wallView=makeWallView($('wall3d'),wallChange,wallSelect,camera=>{
+ if(sheet==='walls')activeScene().setCamera(camera)
+});
+$('wallsTab').onclick=()=>enterWalls(wallState.face,wallState.selected);
+$('wallOrbit').onclick=()=>wallView.reset();$('wallFace').onclick=()=>shape29.active(p)?Surface29.focusPanel():wallView.focus(wallState.face);
 $('wallBare').onclick=()=>{wallState.bare=!wallState.bare;wallState.draw=false;refreshWalls()};
 new ResizeObserver(()=>{if(sheet==='walls')wallView.resize()}).observe($('wall3d'));
 document.addEventListener('keydown',e=>{if(sheet==='walls'&&e.key==='Escape'){wallState.draw=false;refreshWalls()}});
 
 function refreshWalls(){
  if(sheet!=='walls')return;
- const st=wallState,{faces,scale}=wallModes(),names=wallNames();
+ if(!$('wallDraw'))updateWallPanel();
+ if(shape29.active(p))return Surface29.update();
+ if($('surfaceList29'))Surface29.switchUI(false);
+ const st=wallState,{faces,scale,solids}=wallModes(),names=wallNames();
  if(!p.stiffeners[st.selected]||p.stiffeners[st.selected].face!==st.face)st.selected=-1;
  if($('bp29plate'))$('bp29plate').remove();
  if(p.bp22){
-  const z=bp22Layout(p),hole={x:z.Z/2,y:z.H/2,r:(p.cut||p.diam*.88)/2};
+  const z=bp22Layout(p),hole=p.contour29?Frame29.opening(p.contour29,z.Z/2,z.H/2):{x:z.Z/2,y:z.H/2,r:(p.cut||p.diam*.88)/2};
   const plate=wallResponse(z.Z,z.H,p.t,p,[],freq,[hole]);
   const delta=result?valueAt(result,'bp29delta'):null;
   const wrap=$('wallContacts12').parentElement.insertBefore(document.createElement('p'),$('wallContacts12'));
@@ -60,7 +68,10 @@ function refreshWalls(){
  $('wallOverlay').innerHTML='<small>'+shown+' · '+fmt(freq,1)+' Гц · '+fmt(pa,1)+' Па</small><b>'+(max?names[max.id]+' · '+displayAmp(max.response.peak*pa)+' мкм':'Нет расчёта')+'</b><small>Максимум по корпусу</small>';
  $('wallLegend').innerHTML='<span>0</span><i></i><span>'+displayAmp(scale*pa)+' мкм</span>';
  $('wallFoot').innerHTML=st.draw?'<b>Проведите линию по стенке · Esc для отмены</b>':'<b>'+names[st.face]+'</b> '+(active.a&&active.b?displayAmp(active.a.peak*pa)+' → '+displayAmp(active.b.peak*pa)+' мкм'+(factor!=null?' ('+(factor>0?'+':'')+fmt(factor)+' %)':''):'Проверьте вырезы')+'<div class="push"></div><span>Первая мода '+fmt(active.a?.hz)+' → '+fmt(active.b?.hz)+' Гц</span>';
- $('wallBare').setAttribute('aria-pressed',st.bare);$('wallDraw').textContent=st.draw?'Отмена':'＋ Нарисовать';
+ $('wallBare').textContent=st.bare?'Без рёбер':'С рёбрами';
+ $('wallBare').title=st.bare?'Показать с рёбрами':'Показать без рёбер';
+ $('wallBare').setAttribute('aria-pressed',String(!st.bare));
+ $('wallDraw').textContent=st.draw?'Отмена':'＋ Нарисовать';
  const code=p.stiffeners.map((v,i)=>'<button data-rib="'+i+'" title="'+names[v.face]+'" class="'+(i===st.selected?'on':'')+'">'+(i+1)+'</button>').join('');
  if($('ribIndex').dataset.code!==code){
   $('ribIndex').dataset.code=code;$('ribIndex').innerHTML=code;
@@ -73,23 +84,32 @@ function refreshWalls(){
  $('wallNumbers').textContent=(r?'№ '+(st.selected+1)+' · '+fmt(ribSize(r))+' мм · U/V = '+axes+' · ':'')+'Рёбра вручную · '+p.stiffeners.length+' шт. · '+fmt(ribLitres(p),3)+' л';
  const conflict=issues.find(o=>o.rib!=null);
  $('wallError').textContent=conflict?conflict.s+' Откройте «Замечания».':'';
- wallView.update(p,faces,{bg:isDark12()?'#223240':'#eaf0ee',scale,b:st.b,h:st.h,magnet:view.magnet,selected:st.selected,draw:st.draw,face:st.face,showRibs:!st.bare})
+ wallView.update(p,faces,{solids,bg:isDark12()?'#223240':'#eaf0ee',scale,b:st.b,h:st.h,magnet:view.magnet,selected:st.selected,draw:st.draw,face:st.face,showRibs:!st.bare})
 }
-$('wallHelp').onclick=()=>modal('Вибрации стенок','<p>Для расчёта всех стенок с общими швами и нагрузкой на раму откройте «Сборка и АЧХ». На этом экране показана быстрая оценка отдельных панелей.</p><p>Нажмите на стенку в таблице для вида прямо на неё. Нажмите «Нарисовать», затем проведите отрезок. Перетащите середину ребра или любую из его двух точек. Для вращения тяните за пустое место. Колесо меняет масштаб. Удерживайте колесо или Shift с левой кнопкой, чтобы сдвинуть вид. Home возвращает общий вид. Координаты отсчитаны от внутреннего края. X направлена вправо, Y вниз, Z в глубину.</p><p>Цвет показывает пиковую амплитуду перемещения на частоте под моделью. Пик отмечен точкой. Красный цвет означает большой прогиб относительно общей шкалы корпуса. Допустимый прогиб зависит от конструкции. «Было» и «Без рёбер» показывают отклик без рёбер и опор порта. «Сейчас» учитывает их при том же давлении и на той же шкале. Рёбра могут перенести резонанс ближе к частоте сигнала и увеличить амплитуду на ней.</p><p>Пунктиром показаны линии контакта со стенкой. Это могут быть детали щелевого порта, перегородки лабиринта и рёбра с других стенок. Модель предполагает проклейку стыков. Учитываются масса, изгиб и податливость опор. Укороченная распорка не связывает стенки через воздушный зазор. Опоры порта меняются вместе с его геометрией. Его детали уже входят в объём порта и не добавляются к объёму рёбер вручную.</p><p>Каждая из шести стенок рассчитана как отдельная тонкая пластина на шарнирных опорах. Использован метод Ритца, 36 функций. Изгибная жёсткость Et³/[12(1−ν²)]. Учитываются вырезы, масса и изгиб идеально приклеенных рёбер. Коэффициент потерь η задаёт демпфирование. E, плотность и потери по умолчанию приведены для примера.</p><p>Для ЗЯ, ФИ и задней камеры прямого рупора давление оценивается по сигналу, для ЧВ и складного рупора задаётся вручную. Вырезы, тонкие перемычки, старшие моды и толстые рёбра снижают точность. Расчёт не включает совместное движение соседних стенок, массу установленного динамика и излучение стенок. В АЧХ входит вытеснение рёбер. В лабиринте оно приближённо отнесено к ближайшим участкам пути.</p><p><a target="_blank" rel="noopener" href="https://users.math.msu.edu/users/weig/paper/p116.pdf">Собственные частоты пластин</a> · <a target="_blank" rel="noopener" href="https://doc.comsol.com/6.3/doc/com.comsol.help.sme/sme_ug_modeling.05.127.html">Расчёт потерь</a></p>');
+$('wallHelp').onclick=()=>shape29.active(p)?modal('Грани корпуса','<p>'+Surface29.hint()+'</p>'):modal('Вибрации стенок','<p>Для расчёта всех стенок с общими швами и нагрузкой на раму откройте «Сборка и АЧХ». На этом экране показана быстрая оценка отдельных панелей.</p><p>Нажмите на стенку в таблице для вида прямо на неё. Нажмите «Нарисовать», затем проведите отрезок. Перетащите середину ребра или любую из его двух точек. Для вращения тяните за пустое место. Колесо меняет масштаб. Удерживайте колесо или Shift с левой кнопкой, чтобы сдвинуть вид. Home возвращает общий вид. Координаты отсчитаны от внутреннего края. X направлена вправо, Y вниз, Z в глубину.</p><p>Цвет показывает пиковую амплитуду перемещения на частоте под моделью. Пик отмечен точкой. Красный цвет означает большой прогиб относительно общей шкалы корпуса. Допустимый прогиб зависит от конструкции. «Было» и «Без рёбер» показывают отклик без рёбер и опор порта. «Сейчас» учитывает их при том же давлении и на той же шкале. Рёбра могут перенести резонанс ближе к частоте сигнала и увеличить амплитуду на ней.</p><p>Пунктиром показаны линии контакта со стенкой. Это могут быть детали щелевого порта, перегородки лабиринта и рёбра с других стенок. Модель предполагает проклейку стыков. Учитываются масса, изгиб и податливость опор. Укороченная распорка не связывает стенки через воздушный зазор. Опоры порта меняются вместе с его геометрией. Его детали уже входят в объём порта и не добавляются к объёму рёбер вручную.</p><p>Каждая из шести стенок рассчитана как отдельная тонкая пластина на шарнирных опорах. Использован метод Ритца, 36 функций. Изгибная жёсткость Et³/[12(1−ν²)]. Учитываются вырезы, масса и изгиб идеально приклеенных рёбер. Коэффициент потерь η задаёт демпфирование. E, плотность и потери по умолчанию приведены для примера.</p><p>Для ЗЯ, ФИ и задней камеры прямого рупора давление оценивается по сигналу, для ЧВ и складного рупора задаётся вручную. Вырезы, тонкие перемычки, старшие моды и толстые рёбра снижают точность. Расчёт не включает совместное движение соседних стенок, массу установленного динамика и излучение стенок. В АЧХ входит вытеснение рёбер. В лабиринте оно приближённо отнесено к ближайшим участкам пути.</p><p><a target="_blank" rel="noopener" href="https://users.math.msu.edu/users/weig/paper/p116.pdf">Собственные частоты пластин</a> · <a target="_blank" rel="noopener" href="https://doc.comsol.com/6.3/doc/com.comsol.help.sme/sme_ug_modeling.05.127.html">Расчёт потерь</a></p>');
 function magnetic(x,span){
  return view.magnet&&Math.abs(x-span/2)<=clamp(span*.018,4,14)?span/2:x
 }
 function centerDriver(axis){
+ if(shape29.active(p)&&!hasTwin21(p)){
+  const f=shape29.mount(p);
+  if(!f)return notify('Сначала проверьте монтажную площадку.');
+  return commitFacet29(f.id,false,[axis==='y'?p.x:f.mid[0],axis==='x'?p.y:f.mid[1]],false)
+ }
  if(hasTwin21(p)){
- const ax=axis==='y'?0:(p.w-p.x-p.twin21.x)/2,ay=axis==='x'?0:(p.h-p.y-p.twin21.y)/2;
- const q={...p,x:p.x+ax,y:p.y+ay,twin21:{...p.twin21,x:p.twin21.x+ax,y:p.twin21.y+ay}};if(twinProblem21(q))return notify(twinProblem21(q));return replace(q)}
+ const pts=Drivers29.coords(p),mid=values=>(Math.min(...values)+Math.max(...values))/2;
+ const q=Drivers29.assign(p,pts.map(d=>{
+   const f=DW29.key(d),[w,h]=PR25.dims(p,f),own=pts.filter(a=>DW29.key(a)===f);
+   const ax=axis==='y'?0:w/2-mid(own.map(v=>v.x)),ay=axis==='x'?0:h/2-mid(own.map(v=>v.y));
+   return {...d,x:d.x+ax,y:d.y+ay}
+ }));if(twinProblem21(q))return notify(twinProblem21(q));return replace(q)}
  const [a29,b29]=DW29.dim(p);
  const q={...p,x:axis==='y'?p.x:a29/2,y:axis==='x'?p.y:b29/2};
- if(DW29.on(p)&&DW29.problem(q))return notify(DW29.problem(q));
+ if((DW29.on(p)||DW29.maze(p)&&DW29.eligible(p)||isElbow(p))&&DW29.problem(q))return notify(DW29.problem(q));
  if(q.x===p.x&&q.y===p.y)return notify('Динамик уже по центру выбранных осей.');
  replace(q);
  if(q.vent&&clearance(q)<0)notify('Центр занят портом. Откройте «Замечания» для исправления или нажмите Ctrl+Z.');
- else notify('Центр динамика · X '+fmt(q.x)+' · Y '+fmt(q.y)+' мм')
+ else notify((DW29.side(q)?'Центр динамика · Z ':'Центр динамика · X ')+fmt(q.x)+' · Y '+fmt(q.y)+' мм')
 }
 $('magnet').onclick=()=>{
  view.magnet=!view.magnet;$('magnet').setAttribute('aria-pressed',view.magnet);display();
@@ -138,7 +158,7 @@ function fixIssue(issue){
   ['bounds',/^Динамик выходит|^Фланец заходит|^Вырез динамика пересекает/],
   ['cut',/^Монтажный вырез|^Диаметр выреза/],['sd',/^Площадь Sd/],
   ['channel',/^Канал пересекает/],['touch',/^Динамик пересекается/],
-  ['length',/^Длина порта меньше/],['rear',/^Порт упирается|^Зазор за портом/],['elbow',/^Зазор над Г-портом/],
+  ['length',/^Длина порта меньше/],['rear',/^Порт упирается|^Зазор за портом/],['elbow',/^Зазор у выхода Г-порта/],
   ['narrow',/^Узкая щель/],['gap',/^Перекрыта ось|^Зазор за керном|^Площадь бокового выхода|^Магнит не помещается|^Глубина динамика превышает/],
   ['tap',/^Динамик попал на поворот/],['small',/^Узкое сечение/],
   ['mouth',/^Устье должно быть не меньше/],['throat',/^Горло шире/],['compression',/^Высокое отношение/],
@@ -224,10 +244,12 @@ function fixIssue(issue){
  }
  function rearFix(){
   if(isElbow(p)){
-   const d=step(Math.max(p.d,p.depth+needGap+2*t+p.sh+.5));
-   return d<=3000&&commit({...p,d,pl:p.pl+d-p.d},'Глубина увеличена с сохранением высоты подъёма. Проверьте настройку.')
+   const f=Elbow29.frame(p),k=['w','h','d'][PR25.axis(DW29.key(p))];
+   const q={...p,[k]:step(Math.max(p[k],p.depth+needGap+2*t+p.sh+.5))};
+   q.pl=round(Elbow29.frame(q).D+f.up);
+   return q[k]<=3000&&fitPort(q)&&commit(q,'Габариты увеличены с сохранением второй доски. Проверьте настройку.')
   }
-  const required=p.vent?Math.max(p.slot?Math.min(p.sw,p.sh):p.pd,port().gap13?.reference||0):0;
+  const required=p.vent?Math.max(p.slot?Math.min(p.sw,p.sh):Tube29.major(p),port().gap13?.reference||0):0;
   const req=p.vent?p.pl+t+required+1:0;
   let q=expand(0,0,Math.max(depthNeeded,req));
   if(q&&commit(q,'Глубина короба '+fmt(q.d)+' мм'))return true;
@@ -244,10 +266,11 @@ function fixIssue(issue){
  if(type==='rear'&&rearFix())return true;
  if(type==='elbow'&&isElbow(p)){
   const b=port(),required=Math.max(p.sh,b.gap13?.reference||0);
-  const up=Math.floor((p.h-3*t-p.sh-required)*10+1e-8)/10;
-  if(up>=1&&commit({...p,pl:round(p.d+up)},'Подъём укорочен до '+fmt(up)+' мм. Проверьте новую настройку Fb.'))return true;
-  const q=expand(0,p.h+required-b.topGap+.1,0);
-  if(q&&commit(q,'Высота короба увеличена до '+fmt(q.h)+' мм. Проверьте новую настройку Fb.'))return true;
+  const f=Elbow29.frame(p),up=Math.floor((f.H-3*t-p.sh-required)*10+1e-8)/10;
+  if(up>=1&&commit({...p,pl:round(f.D+up)},'Участок после поворота укорочен до '+fmt(up)+' мм. Проверьте новую настройку Fb.'))return true;
+  const dims=[0,0,0];dims[f.v]=f.H+required-b.topGap+.1;
+  const q=expand(...dims);
+  if(q&&commit(q,'Габариты увеличены для выхода порта. Проверьте новую настройку Fb.'))return true;
   return focus('pl','Не удалось открыть выход Г-порта без новых пересечений. Проверьте высоту и длину щели.')
  }
  // Preserve aperture, rib offset and the original driver wherever practical.
@@ -309,7 +332,17 @@ function fixIssue(issue){
    sw=wide?long:short;sh=wide?short:long
   }
   const q={...p,sw,sh};
-  if(p.rib){const a=portRibLayout(p);if(p.ribH===a.reach)q.ribH=portRibLayout(q).reach;if(q.floor){q.py=q.h-q.t-sh/2;q.px=q.w/2}if(view.magnet)alignPortRibs(q)}
+  if(isElbow(q)){
+   // Use the same local datum as a direct resize. A correction to the
+   // slot aspect ratio must not re-centre the user's offset dividers.
+   Elbow29.sync(q);
+   if(p.rib)Elbow29.follow(q,p)
+  }else if(p.rib){
+   const a=portRibLayout(p);
+   if(p.ribH===a.reach)q.ribH=portRibLayout(q).reach;
+   if(q.floor){q.py=q.h-q.t-sh/2;q.px=q.w/2}
+   if(view.magnet)alignPortRibs(q)
+  }
   if((!p.rib||portRibLayout(q).span>p.ribT*p.ribCount+1&&portRibLayout(q).reach>=q.ribH)&&place(q,'Щель '+fmt(sw)+' × '+fmt(sh)+' мм. Проверьте настройку'))return true;
   return focus('sh','Проверьте сечение и ребро. Отношение сторон щели желательно не выше 6.')
  }
@@ -534,14 +567,15 @@ function designBox(p,kind,goal={}) {
     return fail('Проверьте объём, настройку, добротность и ограничения габаритов.');
   const q0={speed:343,end:.732,airlimit:17,rs:0,ql:7,hp:0,lp:0,dist:1,angle:0,
     le:0,disp:0,cut:0,volts:2.83,ventDia:0,ventMin:0,pe:0,xmax:0,isobaric:'single',
-    pd:75,pl:180,sw:60,sh:100,px:0,py:0,...p,
+    pd:75,pl:180,sw:60,sh:100,px:0,py:0,...p,ph29:null,
     bevelOuter:p.bevelOuter??0,bevelInner:p.bevelInner??0,
     edgeOuter:p.edgeOuter??'chamfer',edgeInner:p.edgeInner??'chamfer',
     fold:'',free:false,boards:[],walls:[],stiffeners:[],brace:0,rib:false,ribCount:1,
-    activePR25:false,ribDir:'v',ribUp:false,horn:false,thermal:'cold',vent,slot,floor,bend};
-  const {t,diam,cut,airlimit,speed,end}=q0,depth=isPair(q0)&&q0.isoLayout22==='back'?t:q0.depth,disp=isPair(q0)&&q0.isoLayout22==='back'?-Math.PI*cut*cut*t/4e6:q0.disp;
+    activePR25:false,ribDir:'v',ribUp:false,horn:false,thermal:'cold',vent,slot,floor,bend,
+    portWall26:'front',portEdge29:null,driverWall29:'front',side22:null,ports20:null,fins18:null};
+  const {t,diam,cut,airlimit,speed,end}=q0,depth=isPair(q0)&&q0.isoLayout22==='back'?t:q0.depth,disp=isPair(q0)&&q0.isoLayout22==='back'?isoDimensions29(q0).displacement:q0.disp;
   if(!['fs','re','qes','qms','vas','sd','t','depth','diam','volts','speed','airlimit'].every(k=>Number.isFinite(q0[k])&&q0[k]>0)
-    || !(Number.isFinite(disp)&&(disp>=0||(q0.refVolume>=0||isPair(q0)&&q0.isoLayout22==='back')&&disp>=-pi*cut**2*t/4e6)&&cut>=0&&cut<diam&&q0.sd<=pi*diam**2/400))
+    || !(Number.isFinite(disp)&&(disp>=0||isPair(q0)&&q0.isoLayout22==='back'||q0.refVolume>=0&&disp>=-(q0.contour29?Frame29.area(q0.contour29.cut):pi*cut**2/4)*t/1e6)&&cut>=0&&cut<diam&&q0.sd<=(q0.contour29?Frame29.area(q0.contour29.frame)/100:pi*diam**2/400)))
     return fail('Проверьте исходные параметры, диаметр фланца, вырез и площадь Sd.');
   if(slot&&![q0.bevelOuter,q0.bevelInner].every(v=>Number.isFinite(v)&&v>=0))
     return fail('Укажите неотрицательные размеры фасок или скруглений щели в миллиметрах.');
@@ -591,6 +625,8 @@ function designBox(p,kind,goal={}) {
                 vas/gamma*inverseRatio**2/(1-inverseRatio**2);
   const warnings=[];
   let tested=0,best=null;
+  // Retain only the final costs per feasible Vb/Fb, never full response rows.
+  const ranked=[];
   // For a fixed pair of edge profiles and no dividers, the length correction
   // depends only on the throat. Reuse it across all Vb and Fb candidates.
   const profiles=outer||inner?new Map():null;
@@ -794,17 +830,18 @@ function designBox(p,kind,goal={}) {
         q.sw=l.sw;q.sh=l.sh;
         q.bevelOuter=outer;
         q.bevelInner=Math.min(inner,Math.max(0,Number((q.pl-(bend?q.d:t)-1).toFixed(8))));
-      }else q.pd=l.pd;
+      }else {q.pd=l.pd;q.ph29=null}
       if(floor){q.px=q.w/2;q.py=q.h-t-q.sh/2}
     }
     q.ribX=q.px;q.ribX2=Math.min(3000,phi(q.px+q.sw/4));
     return q;
   }
-  const high=Math.min(500,Math.max(100,fs*3.2));
+  const high=Math.min(500,Math.max(100,fs*3.2)),low=Math.min(high*.75,fs*1.35);
   function evaluate(l){
     const q=params(l),r=engine(equivalent(q));tested++;
     let exc=0,air=0,power=0,peakDb=-Infinity,peakHz=0,excHz=0,airHz=0;
     let err=0,count=0,edge=0,hump=0;
+    let run=0,overlap=0,covered=0,firstEdge=0;
     // Keep filters for all mechanical limits. For ranking only, remove the
     // known Butterworth attenuation to compare the boxes in the same band.
     for(const z of r.rows){
@@ -814,9 +851,18 @@ function designBox(p,kind,goal={}) {
       if(z.f>high)continue;
       if(z.db>peakDb){peakDb=z.db;peakHz=z.f}
       const db=z.db+10*Math.log10(1+(q.hp/z.f)**4)+(q.lp?10*Math.log10(1+(z.f/q.lp)**4):0);
-      if(!edge&&db>=-3.0103)edge=z.f;
+      // YT-03. A narrow isolated bass peak must not buy extension credit
+      // across a sub-threshold dip. Count the overlap of each contiguous
+      // passband with [low,high] on the uniform log-frequency grid.
+      // Keep the lower band on ties. No overlap uses the existing 2*high
+      // fallback. This preference never alters the actual response or F3.
+      if(db>=-10*Math.log10(2)){
+        if(!run)run=z.f;
+        if(!firstEdge)firstEdge=run;
+        if(z.f>=low&&++overlap>covered){covered=overlap;edge=run}
+      }else{run=0;overlap=0}
       hump=Math.max(hump,db);
-      if(z.f>=Math.min(high*.75,fs*1.35)){err+=db*db;count++}
+      if(z.f>=low){err+=db*db;count++}
     }
     const metrics={net:r.net,netEq:r.netEq,gamma:r.gamma,qa:r.qa,fb:r.fb,fc:r.fc,qtc:r.qtc,qts:r.qts,f3:r.f3,
       air,exc,power,peakDb,peakHz,airHz,excHz,clearance:pair&&q0.isoLayout22==='back'?q.isoGap:q.d-q.t-q.depth-(bend?q.t+q.sh:0),
@@ -825,12 +871,14 @@ function designBox(p,kind,goal={}) {
     const stress=(value,limit)=>limit>0?Math.max(0,value/limit-1):0;
     // Preference for a smooth passband, extension and reasonable volume.
     // Avoid sacrificing a substantial peak in exchange for a low F3.
-    const score=vent ?
-      1.15*Math.sqrt(err/Math.max(1,count)) + 1.5*Math.max(0,hump-.7) +
-      2.4*Math.log2((edge||high*2)/fs)+.6*Math.log2(1+r.net/vas)+
-      10*stress(air,airlimit)+(air>airlimit?1.8:0)+3*stress(exc,q.xmax)+stress(power,eq.pe)+l.penalty*.6 :
-      Math.abs(Math.log(r.qtc/target));
-    return {q,metrics,score,l};
+    // Same terms and left-to-right arithmetic as the original search.
+    // Delay is reported to the user but does not take part in this ranking.
+    const costs=vent ? [
+      1.15*Math.sqrt(err/Math.max(1,count)),1.5*Math.max(0,hump-.7),
+      2.4*Math.log2((edge||high*2)/fs),.6*Math.log2(1+r.net/vas),
+      10*stress(air,airlimit),air>airlimit?1.8:0,3*stress(exc,q.xmax),stress(power,eq.pe),l.penalty*.6
+    ] : [Math.abs(Math.log(r.qtc/target))];
+    return {q,metrics,score:costs.reduce((a,b)=>a+b),l,costs,edge,firstEdge};
   }
   function consider(vb,fb){
     if(!(vb>0&&vb<=maxLitres+.001&&(!vent||fb>0)))return;
@@ -849,6 +897,7 @@ function designBox(p,kind,goal={}) {
                .28*Math.max(0,Math.log(l.area/Math.max(1,need*1.5)));
       });
       if(chosen!==first)item=evaluate(chosen);
+      ranked.push({net:item.metrics.net,fb:item.metrics.fb,score:item.score,costs:item.costs});
     }
     if(!best||item.score<best.score)best=item;
   }
@@ -885,6 +934,14 @@ function designBox(p,kind,goal={}) {
     'Заданный объём не помещается с учётом фланца, глубины и вытеснения. Проверьте ограничения и объём.');
   const {q,l,metrics:m}=best;
   m.tested=tested;
+  if(vent){
+    // 80% is a display-only comparison, never a design constraint.
+    const smaller=goal.vb?null:ranked.filter(v=>v.net<=.8*m.net)
+      .reduce((a,b)=>!a||b.score<a.score?b:a,null);
+    m.ranking={score:best.score,costs:best.costs,smaller,high,low,edge:best.edge};
+    if(!best.edge)warnings.push('В целевой полосе нет точек выше порога −3 дБ. Проверьте настройку и АЧХ.');
+    else if(best.firstEdge!==best.edge)warnings.push('Между первым пересечением −3 дБ и основной полосой есть провал. Для подбора принята граница '+text(best.edge)+' Гц.');
+  }
   if(!vent&&(!goal.vb||goal.qtc)&&Math.abs(m.qtc-target)>.005){
     const why=goal.vb?'Задан приоритет объёма.':target<=Qfree?
       'Заданная Qtc ниже достижимой в конечном объёме.':inverseRatio<=0?
@@ -935,7 +992,7 @@ function designLine(p,kind,goal={}){
  if(horn&&pair)return fail('Для переднего рупора нужен одиночный динамик. Наружная пара занимает место горла.');
  if(![t,diam,sd,fs,depth,c,p.vas,p.qes,p.qms,p.re,p.volts,p.dist,p.airlimit].every(n=>Number.isFinite(n)&&n>0)||!Number.isFinite(disp)||disp<0&&!(p.refVolume>=0&&disp>=-pi*p.cut**2*t/4e6))
   return fail('Проверьте параметры Тиля — Смолла, толщину панели, диаметр, глубину и вытеснение.');
- if(!(p.cut>=0&&p.cut<diam)||sd>pi*diam*diam/400)return fail('Сверьте диаметр фланца, вырез и площадь Sd с паспортом динамика.');
+ if(!(p.cut>=0&&p.cut<diam)||sd>(p.contour29?Frame29.area(p.contour29.frame)/100:pi*diam*diam/400))return fail('Сверьте диаметр фланца, вырез и площадь Sd с паспортом динамика.');
  // A front horn already includes the adapter and flare. Do not count
  // a separate flange in front of this assembly. Folded horns use the
  // same driver mounting rule as closed and vented boxes.
@@ -1173,12 +1230,12 @@ function seatSelector(id,title,value,options,disabled=false){
  return '<label class="seatLabel">'+title+'<select id="'+id+'" '+(disabled?'disabled':'')+'>'+Object.entries(options).map(([v,s])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function mountControls(q,pre){
- const pairs={single:hasTwin21(q)?'Два на фасаде':'Один динамик',series:'Изобарик · последовательно',parallel:'Изобарик · параллельно'};
+ const pairs={single:hasTwin21(q)?'Головки × '+Drivers29.count(q):'Один динамик',series:'Изобарик · последовательно',parallel:'Изобарик · параллельно'};
  return '<div class="seatControls">'+seatSelector(pre+'isobaric','Схема подключения',q.isobaric,pairs)+seatSelector(pre+'mount','Установка',q.mount,{front:'Снаружи',flush:'В потай',rear:'Изнутри'},isPair(q))+'</div>'
 }
 function volumeLabel(q){
  const e=acousticPair(q);
- if(hasTwin21(q))return '<b>Две головки · '+fmt(2*q.disp,3)+' л</b>. На одну '+fmt(q.disp,3)+' л. Параметры T/S указаны для одной головки.';
+ if(hasTwin21(q))return '<b>Головки × '+Drivers29.count(q)+' · '+fmt(driverLitres21(q),3)+' л</b>. На одну '+fmt(q.disp,3)+' л. Параметры T/S указаны для одной головки.';
  return '<b>Вычет '+fmt(driverLitres21(q),3)+' л</b> · '+(q.refVolume>=0?'M-Vd '+fmt(q.refVolume,3)+' л':'прямой ввод')+(isPair(q)&&q.isoLayout22==='back'?'<br>Оба магнита снаружи':'<br>До магнита от фасада '+fmt(q.depth)+' мм')+
  (q.dims?' · '+(q.dims.basket==='cast'?'Литая':'Штампованная')+' корзина':'')+
  (isPair(q)?'<br><b>Пара</b> · Vas '+fmt(e.vas,2)+' л · Re '+fmt(e.re,3)+' Ом · Le '+fmt(e.le,2)+' мГн · Pe '+(e.pe?fmt(e.pe,0)+' Вт':'—')+'<br>Выступ вперёд '+fmt(driverExtension(q))+' мм. '+isoAdvice22(q)+'':'')
@@ -1186,9 +1243,9 @@ function volumeLabel(q){
 function bindMount(){
  const seat=()=>{
   if(p.horn&&$('isobaric').value!=='single'){$('isobaric').value='single';return notify('Сначала переключитесь с переднего рупора на другой тип короба.')}
-  try{replace(changeSeat(p,$('mount').value,$('isobaric').value))}catch(e){notify(e.message);editor()}
+  try{replace(wiredSignal21(changeSeat(p,$('mount').value,$('isobaric').value)))}catch(e){notify(e.message);editor()}
  };
- $('mount').onchange=$('isobaric').onchange=seat;if(isPair(p)){const link=document.createElement('button');link.type='button';link.className='outline full';link.textContent=isoLayoutName22(p)+' · изменить';link.onclick=openTwin21;$('isobaric').closest('.seatControls').after(link)}
+ $('mount').onchange=$('isobaric').onchange=seat;if(isPair(p)){const link=document.createElement('button');link.type='button';link.className='outline full';link.textContent=isoLayoutName22(p)+' · изменить';link.onclick=()=>{$('go20_box').click();$('iso29')?.click()};$('isobaric').closest('.seatControls').after(link)}
 }
 function proposalChart(r){
  const x=f=>36+Math.log(f/10)/Math.log(20)*406;
@@ -1332,7 +1389,7 @@ function openWizard(){
  function ext(a){return [a.metrics.width||a.q.w,a.metrics.height||a.q.h,a.metrics.totalDepth].map(x=>fmt(x,1)).join(' × ')+' мм'}
  function describe(a){
   const q=a.q,m=a.metrics;
-  if(q.vent)return (q.slot?(q.bend?'Г-порт ':q.floor?'Щель по дну ':'Щель ')+fmt(q.sw)+' × '+fmt(q.sh):'Труба Ø '+fmt(q.pd))+' мм'+(q.slot&&(q.bevelOuter||q.bevelInner)?' · фасад '+edgeName(q,'Outer')+' · внутри '+edgeName(q,'Inner'):'')+' · длина '+fmt(q.pl)+' мм'+(q.bend?' · подъём '+fmt(q.pl-q.d)+' мм':'');
+  if(q.vent)return (q.slot?(q.bend?'Г-порт ':q.floor?'Щель по дну ':'Щель ')+fmt(q.sw)+' × '+fmt(q.sh):'Труба '+Tube29.text(q,n=>fmt(n)))+' мм'+(q.slot&&(q.bevelOuter||q.bevelInner)?' · фасад '+edgeName(q,'Outer')+' · внутри '+edgeName(q,'Inner'):'')+' · длина '+fmt(q.pl)+' мм'+(q.bend?' · после поворота '+fmt(q.pl-Elbow29.frame(q).D)+' мм':'');
   if(q.horn)return 'S1 → S2   '+fmt(q.s1)+' → '+fmt(q.s2)+' см² · длина '+fmt(q.len)+' см';
   if(q.fold)return 'Путь '+fmt(m.lengthMm/1000,2)+' м · перегородок '+q.walls.length+' · ¼ волны '+fmt(m.quarter)+' Гц';
   return 'Резонанс Fc '+fmt(m.fc)+' Гц'
@@ -1428,7 +1485,7 @@ function stretchCabinet(src,axis,length,negative,magnet){
  const q={...src,[axis]:length},t=q.t;
  const W=q.w-2*t,H=q.h-2*t,D=q.d-2*t;
  if(Math.min(W,H,D)<=0)return null;
- if(!DW29.on(q)&&(W<Math.min(src.w-2*t,q.diam)||H<Math.min(src.h-2*t,q.diam)))return null;
+ if(!q.contour29&&!DW29.on(q)&&(W<Math.min(src.w-2*t,q.diam)||H<Math.min(src.h-2*t,q.diam)))return null;
  if(!DW29.on(q)&&q.d<Math.min(src.d,q.depth+t+Math.max(1,q.ventMin||0,(q.ventDia||0)/4)))return null;
  const xFactor=W/(src.w-2*t),zFactor=D/(src.d-2*t);
  function slide(k,dim,margin,hi=q[dim]-margin){
@@ -1441,13 +1498,14 @@ function stretchCabinet(src,axis,length,negative,magnet){
   // The slot spans the entire bottom. Its shelf, braces and clearances
   // follow the two side walls. A free port retains its actual section.
   if(q.bend){
-   q.pl=round(src.pl+q.d-src.d);
-   if(q.d<Math.min(src.d,q.depth+2*t+q.sh+Math.max(1,q.ventMin||0,(q.ventDia||0)/4)))return null;
+   q.pl=round(src.pl+Elbow29.frame(q).D-Elbow29.frame(src).D);
    if(!fitElbow(q,false))return null
   }else if(Dock26.length(q)<Math.min(Dock26.length(src),q.pl+t+1))return null;
   if(q.slot&&q.side22){
    if(W<q.sw+t||H<5||q.rib&&q.ribDir==='h'&&H<=q.ribCount*q.ribT+.3)return null;
    q.sh=H;q.px=q.side22==='left'?t+q.sw/2:q.w-t-q.sw/2;q.py=q.h/2;
+  }else if(Elbow29.on(q)){
+   if(q.rib&&q.ribDir==='v'&&q.sw<=q.ribCount*q.ribT+.3)return null
   }else if(q.slot&&q.floor){
    if(H<q.sh+t||q.rib&&q.ribDir==='v'&&W<=q.ribCount*q.ribT+.3)return null;
    q.sw=W;q.px=q.w/2;q.py=q.h-t-q.sh/2;
@@ -1455,18 +1513,23 @@ function stretchCabinet(src,axis,length,negative,magnet){
    const b=port(src);if(Dock26.width(q)-2*t<b.u||Dock26.height(q)-2*t<b.v)return null;
    if(multi20(q)){
      const moved=tubes20(src).map(a=>{
-       const v={...a},m=Math.max(t+a.pd/2+3,.59*a.pd);
+       const v={...a};
        for(const [k,dim] of [['px',duct28(src,a).side?'d':'w'],['py',duct28(src,a).flat?'d':'h']]){
         if(axis!==dim)continue;
+        const m=Bell29.margin(a,t,k==='py');
         const center=magnet&&Math.abs(a[k]-src[dim]/2)<.01;
         v[k]=round(clamp(center?q[dim]/2:a[k]+(negative?q[dim]-src[dim]:0),m,q[dim]-m))
        }
        return v
      });
      Object.assign(q,moved[0],{ports20:moved.slice(1)})
-    }else{slide('px',Dock26.side(q)?'d':'w',t+b.u/2);slide('py',Dock26.flat(q)?'d':'h',t+b.v/2)}
+    }else{
+     slide('px',Dock26.side(q)?'d':'w',Tube29.oval(q)||Bell29.on(q)?Bell29.margin(q,t):t+b.u/2);
+     slide('py',Dock26.flat(q)?'d':'h',Tube29.oval(q)||Bell29.on(q)?Bell29.margin(q,t,true):t+b.v/2)
+    }
   }
-  if(q.slot&&q.rib){
+  if(Elbow29.on(q)&&q.rib)Elbow29.follow(q,src);
+  else if(q.slot&&q.rib){
    const old=portRibLayout(src),now=portRibLayout(q);
    const shift=x=>round(now.mid+(x-old.mid)*now.span/old.span);
    q.ribX=shift(src.ribX);if(old.n===2)q.ribX2=shift(src.ribX2);
@@ -1476,11 +1539,19 @@ function stretchCabinet(src,axis,length,negative,magnet){
   if(!fitPort(q))return null
  }
  const [u29,v29]=DW29.on(q)?DW29.axes(q.driverWall29):[0,1];
- slide('x',['w','h','d'][u29],t+q.diam/2);
- const top=t+q.diam/2,bottom=q.h-top-(q.vent&&q.floor?q.sh+t:0);
- if(q.vent&&q.floor&&bottom<top-.001)return null;
- if(DW29.on(q))slide('y',['w','h','d'][v29],top);else slide('y','h',top,bottom);
+ const [lm,tm,rm,bm]=q.contour29?Frame29.margins(q):Array(4).fill(t+q.diam/2);
+ const width29=['w','h','d'][u29],height29=['w','h','d'][v29];
+ if(q.contour29&&(q[width29]<Math.min(src[width29],lm+rm)||q[height29]<Math.min(src[height29],tm+bm)))return null;
+ slide('x',width29,lm,q[width29]-rm);
+ const bottom=q[height29]-bm-(q.vent&&q.floor&&!Elbow29.rotated(q)&&!DW29.on(q)?q.sh+t:0);
+ if(q.vent&&q.floor&&bottom<tm-.001)return null;
+ slide('y',height29,tm,bottom);
+ if(q.contour29){
+  const fixed=Frame29.place(q,q[width29],q[height29],q.x,q.y);
+  if(fixed)Object.assign(q,fixed)
+ }
  if(DW29.on(q)&&DW29.problem(q))return null;
+ if(isElbow(q)&&elbowIssue29(q)&&!elbowIssue29(src))return null;
  if(q.vent&&clearance(q)<Math.min(0,clearance(src))-.01)return null;
  if(q.vent&&!q.slot&&(multi20(q)||Dock26.flat(q))&&portProblem20(q)&&!portProblem20(src))return null;
  if(q.fold){
@@ -1506,6 +1577,7 @@ function stretchCabinet(src,axis,length,negative,magnet){
  }
  if(multi20(q)&&(portProblem20(q)&&!portProblem20(src)||q.stiffeners.some((_,i)=>braceConflict(q,i)&&!braceConflict(src,i))))return null;
  if(src.activePR25){q.pr25=stretchPR25(src,q,negative,magnet);if(PR25.fault(q)&&!PR25.fault(src))return null}
+ if(shape29.invalidChange(q,src))return null;
  return q
 }
 function onBoxResize(axis,value,phase,negative=false){
@@ -1545,74 +1617,161 @@ function onBoxResize(axis,value,phase,negative=false){
  }
  return p[axis]
 }
-$('resizeBox').onclick=()=>{
- view.resize=!view.resize;view.draw=false;
- if(view.resize)view.exploded=false;
- syncFree();display()
-};
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$('dialog').open&&view.resize){view.resize=false;display()}
-});
-
-
-;// The elbow is one continuous slot. L is the centreline including the baffle.
-// d and L are the only stored lengths. Board rise = L - d.
-function isElbow(q){return !!(q.vent&&q.slot&&q.floor&&q.bend)}
+;// The dimensional convention is shared with import, drawings and simulation.
+// The default transfer holds the board after the turn and the throat height.
+// The optional fixed-length mode rejects a move if its return cannot fit.
+function isElbow(q){return Elbow29.on(q)}
 function fitElbow(q,resize){
- // One millimetre of board rise is sufficient. The outlet may touch
- // the lid, in which case the air path is closed, not intersecting it.
- const limit=Math.min(2000,q.d-3*q.t-1,q.h-3*q.t-1);
- if(limit<5)return false;
+ if(!Dock26.eligible(q))return false;
+ const {W,H,D}=Elbow29.frame(q),limit=Math.min(2000,D-3*q.t-1,H-3*q.t-1);
+ if(limit<5||W-2*q.t<5)return false;
  if(resize){
   q.sh=clamp(q.sh,5,limit);
-  q.pl=round(clamp(q.pl,q.d+1,Math.min(5000,q.d+q.h-3*q.t-q.sh)))
+  q.pl=round(clamp(q.pl,D+1,Math.min(5000,D+H-3*q.t-q.sh)))
  }
- return valid('pl',q.pl)&&portGeometry(q).fitBend
+ if(!valid('pl',q.pl)||q.sh<5||q.sh>limit+1e-8)return false;
+ Elbow29.sync(q);
+ return portGeometry(q).fitBend
 }
 function showElbow(){
  sheet='model';view.resize=false;view.draw=false;view.exploded=false;view.wire=false;
- xray=true;scene.xray(false);scene.reset();scene.xray(true);display()
+ xray=true;scene.xray(true);display()
+}
+let lockLength29=false;
+function elbowOptions29(list){
+ return list.map(k=>'<option value="'+k+'">'+Dock26.names[k]+'</option>').join('')
 }
 function elbowControls(q){
  if(!isElbow(q))return '';
- return '<div id="elbowPanel"><div class="bendLine"><b>По дну и вверх</b><button type="button" class="outline" id="viewElbow">Разрез</button></div><div class="bendLine"><svg viewBox="0 0 124 90" role="img" aria-label="Боковой разрез. Поворот у задней стенки"><path d="M5 68V6H117V84H5" fill="#fff" stroke="#435d72" stroke-width="4"/><path d="M5 68H101V27H117V84H5" fill="#b7e5ef"/><path d="M5 66H99V27" fill="none" stroke="#a16b3a" stroke-width="5"/><path d="M6 76H109V23M103 32L109 23L115 32" fill="none" stroke="#067790" stroke-width="2.8" stroke-linejoin="round"/><text x="50" y="46" text-anchor="middle" fill="#526474" font-size="12">Короб</text></svg><label class="field">Подъём доски<div class="entry"><input id="bendUp" type="number" step="any" min="1"><span>мм</span></div></label></div><input id="bendRange" aria-label="Высота вертикальной доски" type="range" min="1" step="0.1"><div id="bendNote"></div></div>'
+ return '<div id="elbowPanel"><div id="slotRoute29" class="elbowGrid29">'+
+  '<label class="field">Выход порта<select id="elbowWall29">'+elbowOptions29(Object.keys(Dock26.names))+'</select></label>'+
+  '<label class="field">Вдоль стенки<select id="elbowEdge29"></select></label></div>'+
+  '<label class="elbowLock29"><input type="checkbox" id="elbowLock29" '+(lockLength29?'checked':'')+'>Сохранять длину L при переносе</label>'+
+  '<div class="bendLine"><button type="button" class="outline" id="elbowFocus29">К устью</button><button type="button" class="outline" id="viewElbow">Разрез</button></div>'+
+  '<label class="field" id="return29">Доска после поворота<div class="entry"><input id="bendUp" type="number" step="any" min="1"><span>мм</span></div></label>'+
+  '<input id="bendRange" aria-label="Длина доски после поворота" type="range" min="1" step="0.1"><div id="bendNote"></div></div>'
+}
+function elbowIssue29(q){
+ const g=port(q);
+ if(g.finError18)return g.finError18;
+ if(!g.fitBend||!g.valid||g.gap13?.blocked||g.topGap<=1e-8)return 'Нет прохода после поворота. Укоротите канал или измените кромку.';
+ if(Elbow29.gap(q)<-1e-6)return 'Г-порт пересекает динамик. Выберите другую кромку или переместите динамик.';
+ if(q.stiffeners?.some((_,i)=>braceConflict(q,i)))return 'Г-порт пересекает ребро жёсткости. Переместите ребро или выберите другую кромку.';
+ const cool=ventClearance(q);
+ if(cool.minGap<=0||cool.minGap+1e-6<q.ventMin)return 'Проверьте зазор за магнитом.';
+ const volume=(q.w-2*q.t)*(q.h-2*q.t)*(q.d-2*q.t)-g.dispMm3;
+ let lining=0;
+ if(q.foam20)try{lining=foamGeometry20(q)?.solid||0}catch(e){return e.message}
+ const used=driverLitres21(q)+q.brace+ribLitres(q)+lining;
+ if(!(volume>used*1e6))return 'Недостаточно чистого объёма для Г-порта.';
+ return ''
+}
+function elbowCutIssue29(q){
+ const issue=elbowIssue29(q);
+ if(issue)return issue;
+ if(q.contour29){
+  const [w,h]=DW29.dim(q);
+  return Frame29.mounted(q,w,h)||(hasTwin21(q)?twinProblem21(q):'')
+ }
+ if(!(q.cut>0&&q.cut<q.diam))return 'Проверьте диаметр выреза под динамик.';
+ const m=q.t+q.cut/2;
+ for(const d of Drivers29.all(q)){
+  const [w,h]=PR25.dims(q,DW29.key(d));
+  if(Math.min(d.x,w-d.x,d.y,h-d.y)<m-1e-6)return 'Вырез динамика пересекает стенку.'
+ }
+ if(hasTwin21(q))return twinProblem21(q)||'';
+ return ''
+}
+function elbowTarget29(src,face,edges,initial=false){
+ const old=Elbow29.frame(src);
+ let reason='';
+ for(const edge of edges){
+  const q={...src,portWall26:face,portEdge29:edge};
+  const f=Elbow29.frame(q);
+  if(!initial&&!lockLength29)q.pl=round(f.D+old.up);
+  if(!fitElbow(q,false)){
+   reason ||= !initial&&lockLength29?'На этой стенке длина L не подходит. Снимите фиксацию длины или измените L.':'Г-порт не помещается. Измените длину второй доски или высоту щели.';
+   continue
+  }
+  if(q.rib)Elbow29.follow(q,src);
+  if(q.fins18?.length)try{q.fins18=q.fins18.map(a=>attachFin29(q,a));finGeom18(q)}catch(e){reason ||= e.message;continue}
+  const ribT=q.ribT,ribH=q.ribH,lip=q.bevelInner;
+  if(!fitPort(q)||q.rib&&(ribT!==q.ribT||ribH!==q.ribH)||q.bevelInner!==lip){
+   reason ||= 'Проверьте рёбра и скругления Г-порта.';continue
+  }
+  const problem=elbowIssue29(q);
+  if(!problem)return {q};
+  reason ||= problem
+ }
+ return {reason:reason||Dock26.elbowWarning}
+}
+function elbowDock29(src,face,u,v){
+ const [w,h]=PR25.dims(src,face),edges=Elbow29.edges(face);
+ const [a,b]=DW29.axes(face),proximity=k=>{
+  const dir=PR25.dirs[k];return dir[a]?(dir[a]<0?u:w-u):(dir[b]<0?v:h-v)
+ };
+ // Use the nearest buildable edge. Close to a corner, keep the current
+ // channel until the pointer clearly moves onto the other edge.
+ const rank=k=>proximity(k)-(face===Elbow29.face(p)&&k===Elbow29.edge(p)?8:0);
+ edges.sort((a,b)=>rank(a)-rank(b));
+ return elbowTarget29(src,face,edges)
 }
 function bindElbow(){
  if(!$('bendUp'))return;
  $('viewElbow').onclick=showElbow;
+ $('elbowFocus29').onclick=()=>cameraPR25(Elbow29.face(p));
+ $('elbowLock29').onchange=e=>{lockLength29=e.target.checked;syncElbow()};
+ function change(face,edges){
+  const {q,reason}=elbowTarget29(p,face,edges);
+  if(!q){syncElbow();return notify(reason)}
+  replace(q);cameraPR25(face)
+ }
+ $('elbowWall29').onchange=e=>{
+  const face=e.target.value,edges=Elbow29.edges(face),s=Elbow29.edge(p);
+  change(face,edges.includes(s)?[s,...edges.filter(k=>k!==s)]:edges)
+ };
+ $('elbowEdge29').onchange=e=>change(Elbow29.face(p),[e.target.value]);
  for(const el of [$('bendUp'),$('bendRange')]){
   el.onfocus=()=>{el.dataset.fresh='1'};
   el.onpointerdown=()=>el.dataset.fresh='1';
   el.oninput=()=>{
-   const q={...p,pl:round(p.d+el.valueAsNumber)};
-   if(!Number.isFinite(q.pl)||!fitElbow(q,false))return;
+   const q={...p,pl:round(Elbow29.frame(p).D+el.valueAsNumber)};
+   if(!Number.isFinite(q.pl)||!fitPort(q))return;
+   const why=elbowIssue29(q);if(why){notify(why);return}
    if(el.dataset.fresh){remember();delete el.dataset.fresh}
    p=tidyPortFeatures(q);schedule()
   };
-  el.onchange=()=>{el.value=round(p.pl-p.d);el.dataset.fresh='1'}
+  el.onchange=()=>{el.value=round(port().up);el.dataset.fresh='1'}
  }
  syncElbow()
 }
 function syncElbow(){
  if(!$('bendUp')||!isElbow(p))return;
- const b=port();
+ const b=port(),f=Elbow29.frame(p);
+ $('elbowWall29').value=f.face;
+ const edge=$('elbowEdge29');
+ if(edge.dataset.face!==f.face){edge.innerHTML=elbowOptions29(Elbow29.edges(f.face));edge.dataset.face=f.face}
+ edge.value=f.edge;
+ const limit=Math.min(5000-f.D,f.H-3*p.t-p.sh);
  for(const el of [$('bendUp'),$('bendRange')]){
-  el.max=round(Math.min(5000-p.d,p.h-3*p.t-p.sh));
+  el.max=round(limit);
   if(el.type==='range')el.step=Number.isInteger(10*Number(el.max))?'0.1':'0.00001';
   if(document.activeElement!==el)el.value=round(b.up)
  }
  const gap=b.gap13?.clearance??b.topGap;
- $('bendNote').innerHTML='Полка '+fmt(b.shelfLen)+' мм · до крышки <b class="'+(gap<=0?'bad':gap<p.sh?'warn':'good')+'">'+fmt(gap,2)+' мм</b><br>Длина по оси '+fmt(p.pl)+' мм';
- if($('v_pl'))$('v_pl').min=round(p.d+1)
+ $('bendNote').innerHTML='Полка '+fmt(b.shelfLen)+' мм · зазор <b class="'+(gap<=0?'bad':gap<p.sh?'warn':'good')+'">'+fmt(gap,2)+' мм</b><br>Щель '+fmt(f.sw,1)+' × '+fmt(p.sh,1)+' мм · '+(b.fin18?'min ':'')+fmt((b.fin18?.minArea??b.a)/100,2)+' см²';
+ if($('v_pl'))$('v_pl').min=round(f.D+1)
 }
 function elbowReport(q){
  if(!isElbow(q))return '';
- const b=portGeometry(q);
- return '<h3>Г-образный порт · выход вверх</h3>'+
- '<p>От фасада до оси поворота '+fmt(q.d-q.t-q.sh/2)+' мм, от поворота до выхода '+fmt(q.t+q.sh/2+b.up)+' мм. Всего <b>'+fmt(q.pl)+' мм</b>. Над выходом '+fmt(b.topGap)+' мм. Полка '+fmt(b.shelfLen)+' мм, подъём '+fmt(b.up)+' мм. Вертикальная доска стоит на полке в '+fmt(q.sh)+' мм от задней стенки.</p>'+
- (q.rib?'<p>'+(b.ribUp?'Рёбра идут через поворот до верхнего края.':'Рёбра заканчиваются перед поворотом.')+' Сечение на подъёме '+fmt(b.turnArea/100,2)+' см².</p>':'')+
+ const b=portGeometry(q),f=Elbow29.frame(q);
+ return '<h3>Г-образный порт · '+Dock26.names[f.face]+'</h3>'+
+ '<p>Общая стенка · '+Dock26.names[f.edge]+'. Поворот у стенки · '+Dock26.names[Elbow29.opposite(f.face)]+'.</p>'+
+ '<p>От устья до оси поворота '+fmt(f.D-q.t-q.sh/2)+' мм, от поворота до выхода '+fmt(q.t+q.sh/2+b.up)+' мм. Всего <b>'+fmt(q.pl)+' мм</b>. Зазор '+fmt(b.topGap)+' мм. Полка '+fmt(b.shelfLen)+' мм, вторая доска '+fmt(b.up)+' мм.</p>'+
+ (q.rib?'<p>'+(b.ribUp?'Рёбра идут через поворот до выхода.':'Рёбра заканчиваются перед поворотом.')+' Сечение после поворота '+fmt(b.turnArea/100,2)+' см².</p>':'')+
  '<p>Длина поворота на 90° измеряется по средней линии. '+
- (b.gap13?.blocked?'Доска касается крышки. Проход закрыт, резонанса ФИ нет. ':b.gap13?.active?'В настройке учтена дополнительная масса воздуха в зазоре до крышки. ':'')+
+ (b.gap13?.blocked?'Проход закрыт, резонанса ФИ нет. ':b.gap13?.active?'В настройке учтена дополнительная масса воздуха в зазоре. ':'')+
+ 'Порт и динамик суммируются с учётом фазы и пути до одной точки. Затенение корпусом, дифракция и отражения от пола здесь не учтены. '+
  'Вихри на повороте и срыв потока при большой мощности модель не оценивает. Проверьте настройку по импедансу готового короба.</p>'
 }
 function fillControls(q,pre=''){
@@ -1632,14 +1791,30 @@ function fillReport(q,r){
 // Solve tuning along that curve; unequal subdivided ports need a nonlinear
 // solve. Check the full bevel first and then the short, limited-bevel end.
 function solveElbowDepth(q,net,frequency){
- const b=portGeometry(q),A=(q.w-2*q.t)*(q.h-2*q.t);
+ // D is measured along the first leg. The variable dimension is
+ // cabinet width for a side opening and height for a lid/base opening.
+ const f=Elbow29.frame(q),dimension=['w','h','d'][f.z];
+ const b=portGeometry(q),A=(f.W-2*q.t)*(f.H-2*q.t);
  const V=(net+driverLitres21(q)+q.brace+ribLitres(q))*1e6;
- const depth=u=>2*q.t+(V+u*b.out)/(A-b.out);
+ function depth(u){
+  const d0=2*q.t+(V+u*b.out)/(A-b.out);
+  if(!q.foam20||!Number.isFinite(d0))return d0;
+  // A wall liner may be cut by either leg. Recompute its solid volume
+  // with the actual board positions rather than using its original area.
+  let d=d0;
+  for(let n=0;n<24;n++){
+   const liner=foamGeometry20({...q,[dimension]:d,pl:d+u});
+   const next=d0+(liner?.solid||0)*1e6/(A-b.out);
+   if(Math.abs(next-d)<1e-6)return next;
+   d=next
+  }
+  return NaN
+ }
  // An exact zero is available in manual mode only. No finite tuning
  // exists there. Keep a positive gap after rounding the built dimensions.
- const max=q.h-3*q.t-q.sh-.0001, full=Math.min(max,1+(q.bevelInner||0));
+ const max=f.H-3*q.t-q.sh-.0001, full=Math.min(max,1+(q.bevelInner||0));
  const goal=b.a/(net*fillParameters(q).gamma*(2*Math.PI*frequency/q.speed)**2);
- const diff=u=>{const d=depth(u);return portGeometry({...q,d,pl:d+u}).leff-goal};
+ const diff=u=>{const d=depth(u);return portGeometry({...q,[dimension]:d,pl:d+u}).leff-goal};
  function root(l,h){
   let x=diff(l),y=diff(h);
   if(Math.abs(y)<1e-8)return h;
@@ -1656,138 +1831,41 @@ function solveElbowDepth(q,net,frequency){
    u=root(full,max);
    if(full>1&&!Number.isFinite(u))for(let i=0;i<32&&!Number.isFinite(u);i++)u=root(full-(full-1)*(i+1)/32,full-(full-1)*i/32);
  }
- q.d=round(depth(u));q.pl=round(q.d+u);
- return Number.isFinite(u)?portGeometry(q).dispMm3/1e6:NaN
+ q[dimension]=round(depth(u));q.pl=round(q[dimension]+u);
+ if(!Number.isFinite(q.pl)||!valid(dimension,q[dimension]))return NaN;
+ Elbow29.sync(q);
+ if(q.fins18?.length)q.fins18=q.fins18.map(a=>attachFin29(q,a));
+ const solved=portGeometry(q);
+ // A plate crossing an endpoint can create a discontinuity in a trial
+ // geometry. Never accept a false root that missed the requested tuning.
+ if(!solved.valid||Math.abs(solved.leff-goal)>Math.max(.0001,goal*1e-6))return NaN;
+ return solved.dispMm3/1e6
 }
 
 // Acoustic alternatives only. The project, including its undo chain, stays untouched.
 function compareHeight13(){
- const limit=p.h-3*p.t-p.sh,up=p.pl-p.d,step=Math.min(50,Math.round(limit/4));
+ const {H,D,up}=Elbow29.frame(p),limit=H-3*p.t-p.sh,step=Math.min(50,Math.round(limit/4));
  const values=[up,up-step,up+step,limit-p.sh,limit-10,limit-1,limit];
  const rows=[];
  for(const a of [...new Set(values.map(round))].sort((a,b)=>a-b)){
-  const q=tidyPortFeatures({...p,pl:round(p.d+a)});
+  const q=tidyPortFeatures({...p,pl:round(D+a)});
   if(a<1||a>limit+.00001||q.pl>5000)continue;
   const g=port(q),trial=evaluateCandidate(q),r=trial?.result;
   const current=Math.abs(a-up)<.00001;
   const base=[(current?'<b>Сейчас · '+fmt(a,1)+'</b>':fmt(a,1)),fmt(g.topGap,2)];
   if(!r||!g.fitBend){rows.push([...base,'—','—','Проверьте размеры']);continue}
-  const bad=trial.issues.find(i=>i.level==='bad'&&!i.s.startsWith('Зазор над Г-портом'));
+  const bad=trial.issues.find(i=>i.level==='bad'&&!i.s.startsWith('Зазор у выхода Г-порта'));
   if(bad){rows.push([...base,'—','—','Есть пересечение или ошибка']);continue}
   if(r.gap13?.blocked){rows.push([...base,'Fc '+fmt(r.fc,1),'—','Перекрыт']);continue}
   const peak=(current?song13:Song13.analyze(working(q,trial.cooling),g,r))?.peak;
   const db=peak?((peak.db>0?'+':'')+fmt(peak.db,1)):'—';
   rows.push([...base,'Fb '+fmt(r.fb,1),peak?fmt(peak.f,0):'—',db]);
  }
- return '<p>Короб и фильтры остаются прежними. Меняются длина канала, свободное сечение у крышки и полезный объём. Сравнение не меняет проект.</p>'+
-  '<div class="heightTable13">'+table(['Подъём, мм','Зазор, мм','Настройка, Гц','Пик порта, Гц','Пик к опоре, дБ'],rows)+'</div>'+
-  '<p>При подъёме доски сильнейшим может стать другой резонанс. Высокая доска сама по себе не гарантирует снижения утечки. Оценку проверьте свипом у порта.</p>'
+ return '<p>Короб и фильтры остаются прежними. Меняются длина канала, свободное сечение у выхода и полезный объём. Сравнение не меняет проект.</p>'+
+  '<div class="heightTable13">'+table(['Длина доски, мм','Зазор, мм','Настройка, Гц','Пик порта, Гц','Пик к опоре, дБ'],rows)+'</div>'+
+  '<p>При изменении длины доски может усилиться другой резонанс. Удлинение канала само по себе не гарантирует снижения утечки. Оценку проверьте свипом у порта.</p>'
 }
 
 ;/* Beginner view. Presentation and shortcuts only: the project, editor,
    scene and validation remain the application's original instances. */
 function syncSimple(){syncDesk20()}
-function makeSimpleUI(){
-  const toggle=$('simpleToggle'),holder=$('quickStart'),root=document.body;
-  if(!toggle||!holder)return ()=>{};
-  const storageKey='ris.box.view';
-  let on=true;
-  try{on=localStorage.getItem(storageKey)!=='engineer'}catch{}
-  const controls=$('editor'),rail=document.querySelector('main > aside');
-  const labels=new Map();
-  const set=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value};
-  const goTo=el=>el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  // Only rename plain text nodes. The native controls keep their IDs, focus
-  // targets, validation and handlers. Revert labels when leaving this mode.
-  function renameText(el,s){
-    if(!el||!el.firstChild||el.firstChild.nodeType!==3)return;
-    const node=el.firstChild;
-    if(!labels.has(node))labels.set(node,node.nodeValue);
-    if(node.nodeValue!==s)node.nodeValue=s;
-  }
-  function restore(){
-    for(const [node,name] of labels)if(node.isConnected)node.nodeValue=name;
-    labels.clear();
-  }
-  holder.innerHTML='<nav aria-label="Работа с проектом">'+[
-    ['Driver','Динамик','Выбрать или добавить'],
-    ['Cabinet','Настроить короб','Размеры и тип'],
-    ['Review','Проверить','Замечания по проекту'],
-    ['Plan','Чертёж','Схема и размеры']
-  ].map(([id,title,sub],i)=>'<button type="button" id="quick'+id+'"><span class="qs-number">'+(i+1)+'</span><span class="qs-copy"><strong>'+title+'</strong><small>'+sub+'</small></span><span class="qs-next" aria-hidden="true">›</span></button>').join('')+'</nav>';
-  const driver=$('quickDriver'),cabinet=$('quickCabinet'),review=$('quickReview'),plan=$('quickPlan');
-  const driverText=driver.querySelector('small'),boxText=cabinet.querySelector('small'),issueText=review.querySelector('small'),planText=plan.querySelector('small');
-  const step=key=>{
-    for(const el of [driver,cabinet,review,plan]){
-      if(el===key)el.setAttribute('aria-current','step');
-      else el.removeAttribute('aria-current');
-    }
-  };
-  function updateEditor(){
-    restore();
-
-    if(!on)return;
-    for(const [id,title] of [['sealed','Закрытый'],['vented','С портом'],['qw','Четверть волны'],['bh','Складной рупор'],['floor','По дну'],['tube','Круглый'],['slot','Щелевой'],['portOpts','Метод расчёта порта'],['driverDims','Размеры динамика'],['tune','Подобрать размеры']])renameText($(id),title);
-    const heading=(id,s)=>renameText($(id)?.closest('.group')?.querySelector('h3'),s);
-    heading('enclosure','Тип короба');
-    heading('tube','Порт');
-    heading('v_fs','Параметры Тиля — Смолла');
-    for(const [id,title] of [['v_t','Толщина стенки'],['v_brace','Распорки'],['v_pd','Внутри, Ø'],['v_pl',p.bend&&p.floor?'Длина с поворотом':'Длина порта'],['v_sh','Высота щели'],['v_sw','Ширина щели'],['v_driverDepth','Глубина'],['v_flange','Фланец'],['v_cut','Вырез, Ø'],['v_disp','Занятый объём']])renameText($(id)?.closest('label'),title);
-    const h=controls.querySelector('#enclosure');
-    if(h)h.setAttribute('aria-label','Тип короба');
-  }
-  driver.onclick=()=>{step(driver);openDriver9('ts')};
-  cabinet.onclick=()=>{
-    if(sheet!=='model')$('modelTab').click();
-    if(tab!=='box')changeTab('box');
-    switchPanel10('size');
-    updateEditor();step(cabinet);
-    goTo(rail);
-    controls.querySelector('#enclosure button.active')?.focus({preventScroll:true});
-  };
-  review.onclick=()=>{step(review);$('check').click()};
-  plan.onclick=()=>{step(plan);$('drawingTab').click();goTo($('top'))};
-  function active(){
-    if(!on)return;
-    if(sheet==='drawing'||sheet==='parts')step(plan);
-    else if(tab==='speaker'&&sheet!=='walls')step(driver);
-    else step(cabinet);
-
-  }
-  // The host recreates the active tab without always calling render().
-  new MutationObserver(()=>{updateEditor();active()}).observe(controls,{childList:true});
-  document.querySelector('.sheetNav')?.addEventListener('click',active);
-  $('check').addEventListener('click',()=>{if(on)step(review)});
-  function sync(){
-    if(!on)return;
-    const kind=p.fold==='bh'?'Складной рупор':p.fold?'Четверть волны':p.horn?'Передний рупор':p.activePR25?'Пассивный излучатель':!p.vent?'Закрытый ящик':p.floor&&p.bend?'Г-образный порт':p.side22?(p.side22==='left'?'Щель слева':'Щель справа'):p.floor?'Порт по дну':p.slot?'Щелевой порт':'Круглый порт';
-    set(driverText,p.name||'Выбрать или добавить');
-    const net=result?.net;
-    set(boxText,kind+(Number.isFinite(net)?' · '+fmt(net,1)+' л':''));
-    const bad=issues.filter(z=>z.level==='bad').length;
-    set(issueText,bad?'Ошибок — '+bad:issues.length?'Замечаний — '+issues.length:result?'Нет замечаний':'Нет расчёта');
-    review.dataset.state=bad||!result?'bad':issues.length?'warn':'ok';
-    set(planText,[p.w,p.h,p.d].map(n=>fmt(n,0)).join(' × ')+' мм');
-
-  }
-  function mode(){
-    root.classList.toggle('ris-simple',on);
-    holder.hidden=!on;
-    toggle.setAttribute('aria-pressed',String(on));
-    toggle.setAttribute('aria-label',on?'Перейти в инженерный вид':'Перейти в простой вид');
-    toggle.title=on?'Показать все инструменты и настройки':'Оставить основные настройки';
-    toggle.innerHTML=on?'<span>Инженерный</span> вид':'<span>Простой</span> вид';
-    updateEditor();active();sync();
-  }
-  toggle.addEventListener('click',()=>{
-    on=!on;
-    try{localStorage.setItem(storageKey,on?'simple':'engineer')}catch{}
-    mode();
-    // ResizeObservers usually redraw both canvases; this also refreshes sheets
-    // and saved comparisons on browsers with delayed resize notifications.
-    requestAnimationFrame(()=>{display();draw()});
-  });
-  mode();
-  return sync;
-}
-

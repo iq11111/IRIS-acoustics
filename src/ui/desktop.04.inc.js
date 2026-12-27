@@ -1,7 +1,7 @@
   cross23:()=>Compare23.open(),
-  backup:()=>openBackup21(),bpTheory:()=>showPage('technical',true),twin:()=>openTwin21(),risk:()=>go('risk'),riskShow:()=>{$('riskToggle17').click();uiScroll20()},
+  backup:()=>openBackup21(),bpTheory:()=>showPage('technical',true),twin:()=>Bank29.add(),risk:()=>go('risk'),riskShow:()=>{$('riskToggle17').click();uiScroll20()},
   new:()=>openWelcome20(),legacy:click('wizard'),open:click('open'),save:click('save'),rename:click('title'),csv:click('csv'),svg:click('saveSvg'),
-  undo:click('undo'),redo:()=>undo(true),compare:click('compare'),tools:click('findTools14'),more:()=>{advanced=!advanced;body.classList.toggle('more20',advanced);cache='';syncDesk20();notify(advanced?'Инженерный вид включён':'Простой вид включён')},
+  undo:click('undo'),redo:()=>undo(true),compare:click('compare'),tools:click('findTools14'),
   layers:click('viewOptions'),cut:click('xray'),dims:click('dims'),explode:click('explode'),magnet:click('magnet'),front:click('front'),top:click('topCam'),home:click('resetCam'),
   model:click('modelTab'),rigidity:click('wallsTab'),draw:click('drawingTab'),pieces:click('partsTab'),
   report:()=>showPage('report',true),layout:()=>showPage('layout',true),modes:()=>showPage('modes',true),power:()=>showPage('limits',true),
@@ -15,13 +15,13 @@
  function helpProgram(){$('help').click()}
  function menus(){
   if(p.ortho27)return [
-   [['new','Новый проект с Ирис'],['open','Открыть проект'],['save','Сохранить проект'],['rename','Переименовать'],['oExport27','НЧ · экспорт CSV'],['oStock27','Чертёж и распил'],['backup','Автосохранение и восстановление']],
+   [['new','Новый проект с Ирис'],['open','Открыть проект'],['save','Сохранить проект'],['rename','Переименовать'],['oExport27','НЧ · экспорт CSV'],['oStock27','Чертёж и распил'],['backup','Автосохранение и история']],
    [['undo','Отменить действие · Ctrl+Z'],['redo','Вернуть действие · Ctrl+Shift+Z'],['oCompare27',oDesk27.ref?'Убрать сравнение':'Запомнить АЧХ'],['oHome27','Сменить оформление']],
    [['oCut27','Разрез',oDesk27.scene.section],['oView27','Сбросить вид']]
   ];
   const m=[
-   [['new','Новый проект с Ирис'],['open','Открыть проект или импортировать'],['save','Сохранить проект'],['rename','Переименовать'],['csv','Экспорт графика · CSV'],['svg','Скачать чертёж'],['backup','Автосохранение и восстановление'],['car','ЧВ для авто и MCP']],
-   [['undo','Отменить действие · Ctrl+Z'],['redo','Вернуть действие · Ctrl+Shift+Z'],['compare',ref?'Снять сравнение':'Запомнить для сравнения'],['measure','Импорт замеров'],['more',advanced?'Простой вид':'Инженерный вид'],['legacy','Расширенный подбор'],['about','Справка']],
+   [['new','Новый проект с Ирис'],['open','Открыть проект или импортировать'],['save','Сохранить проект'],['rename','Переименовать'],['csv','Экспорт графика · CSV'],['svg','Скачать чертёж'],['backup','Автосохранение и история'],['car','ЧВ для авто и MCP']],
+   [['undo','Отменить действие · Ctrl+Z'],['redo','Вернуть действие · Ctrl+Shift+Z'],['compare',ref?'Снять сравнение':'Запомнить для сравнения'],['measure','Импорт замеров'],['legacy','Расширенный подбор'],['about','Справка']],
    [['model','3D-модель'],['rigidity','Жёсткость'],['dims','Размеры',view.dims],['cut','Разрез или крышка',p.fold?view.lid:xray],['explode','Разнести детали',view.exploded],['magnet','Центрирование',$('magnet').getAttribute('aria-pressed')==='true'],['layers','Материал корпуса'],['home','Сбросить камеру']]
   ];
   
@@ -37,11 +37,36 @@
   menuBox.style.cssText='top:'+(top+ph+6<innerHeight?top:Math.max(6,Math.min(innerHeight-ph-6,r.top-ph-5)))+'px;left:'+Math.max(6,Math.min(innerWidth-menuBox.offsetWidth-8,r.left))+'px'
  };
  const item31=(kind,key,name,on=false,small='')=>'<button type="button" data-'+kind+'="'+key+'" aria-pressed="'+on+'"><span>'+name+(small?'<em>'+small+'</em>':'')+'</span><small>'+(on?'✓':'')+'</small></button>';
- const popupView31=()=>pop31(menu.querySelector('[data-menu="4"]'),4,
- '<h4>Фон модели</h4>'+Object.entries({auto:'По теме','#223240':'Тёмный','#a5bd9f':'Зелёный','#eef1f4':'Серый','#ffffff':'Белый'}).map(([v,n])=>item31('bg31',v,'<i style="background:'+(v==='auto'?'linear-gradient(115deg,#eef1f4 50%,#223240 50%)':v)+'"></i>'+n,view.bgChoice===v)).join('')+
- '<h4>Отображение</h4>'+(p.ortho27?['Объёмный вид','Фасад','Сзади','Слева','Справа','Сверху'].map((v,i)=>item31('cam31',i,v)).join(''):
- item31('look31','wire','Каркас',view.wire)+item31('look31','dark','Отделка «Графит»',view.darkFinish31))+
- item31('look31','reset','Вернуть исходный ракурс')+item31('look31','theme','Тёмная тема',isDark12()));
+ const swatches31={auto:'По теме','#223240':'Тёмный','#a5bd9f':'Зелёный','#eef1f4':'Серый'};
+ const validColor31=k=>typeof k==='string'&&/^#[0-9a-f]{6}$/i.test(k);
+ let personal31='';
+ function stage31(color,personal=false){
+  if(color!=='auto'&&!validColor31(color))return;
+  view.bgChoice=color.toLowerCase();
+  if(personal)personal31=view.bgChoice;
+  try{
+   localStorage.setItem('iris.stage31',view.bgChoice);
+   if(personal)localStorage.setItem('iris.customStage31',personal31)
+  }catch{}
+  displayMaterial31();
+  if(!p.ortho27)display()
+ }
+ function popupView31(){
+  const custom=!Object.hasOwn(swatches31,view.bgChoice);
+  const color=custom?view.bgChoice:personal31||view.bg;
+  pop31(menu.querySelector('[data-menu="4"]'),4,
+   '<h4>Фон модели</h4>'+Object.entries(swatches31).map(([v,n])=>item31('bg31',v,'<i style="background:'+(v==='auto'?'linear-gradient(115deg,#eef1f4 50%,#223240 50%)':v)+'"></i>'+n,view.bgChoice===v)).join('')+
+   '<form id="customStage31"><label for="stagePick31">Свой цвет</label><div><input id="stagePick31" type="color" value="'+color+'" title="Выбрать цвет фона"><input id="stageHex31" type="text" value="'+color+'" maxlength="7" pattern="#?[0-9a-fA-F]{6}" required aria-label="Код цвета HEX" spellcheck="false"><button class="outline" type="submit">Применить</button></div></form>'+
+   (p.ortho27?'<h4>Ракурс</h4>'+['Объёмный вид','Фасад','Сзади','Слева','Справа','Сверху'].map((v,i)=>item31('cam31',i,v)).join(''):''));
+  const pick=$('stagePick31'),text=$('stageHex31');
+  const value=()=>text.value.replace(/^#?/,'#').toLowerCase();
+  pick.oninput=()=>{text.value=pick.value;stage31(pick.value,true)};
+  text.oninput=()=>{if(validColor31(value()))pick.value=value()};
+  $('customStage31').onsubmit=e=>{
+   e.preventDefault();
+   if(validColor31(value())){stage31(value(),true);close();menu.querySelector('[data-menu="4"]').focus()}
+  }
+ }
  const matButton31=$('viewOptions');matButton31.setAttribute('aria-haspopup','true');matButton31.setAttribute('aria-expanded','false');
  matButton31.onclick=()=>{
   const was=menuId;close();if(was===31)return;

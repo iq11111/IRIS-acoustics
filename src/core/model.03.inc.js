@@ -88,7 +88,7 @@ function estimateDimensions(obj,t,mount='front'){
 function dimensionDefaults(q){
   const a=q.diam>0?q.diam:165,c=q.cut>0&&q.cut<a?q.cut:Math.round(.88*a),g=q.driverDepth||q.depth||62;
   const main={a,b:+((a+c)/2).toFixed(2),c,d:+(.56*c).toFixed(1),e:+(.36*g).toFixed(1),
-    f:q.flange||+Math.max(1,.02*a).toFixed(1),g,square:false,basket:'stamped',piston:'cone'};
+    f:q.flange||+Math.max(1,.02*a).toFixed(1),g,square:false,basket:q.basket29||'stamped',piston:'cone'};
   return {...main,...dimensionDetails(main)};
 }
 function dimensionDetails(o){
@@ -193,6 +193,7 @@ function dimensionFitNote(box){
 }
 function openDimensions(source=p,callback=null){
   if(source!==p&&!callback)source=p;
+  if(source.contour29&&!callback)return FrameEditor29.open();
   const initial=validateDimensions(source.dims),start=initial||dimensionDefaults(source),t=source.t;
   const labels={a:'Фланец, Ø',b:'Крепёж, Ø окружности',c:'Вырез, Ø',d:'Магнит, Ø или сторона',e:'Толщина магнита',f:'Толщина фланца',g:'Монтажная глубина',
     arms:'Спиц в корзине',holes:'Отверстий крепежа',width:'Ширина спицы',metal:'Толщина металла',rim:'Высота обода',bore:'Канал магнита, Ø',coneDia:'Диффузор, Ø',neck:'Горловина, Ø',coneDepth:'Глубина конуса'};
@@ -206,7 +207,7 @@ function openDimensions(source=p,callback=null){
   modal('Размеры динамика',[
     '<form id="dm_form" novalidate><div class="dm-selects">',
     '<label>Монтаж<select id="dm_mount"><option value="front">Снаружи</option><option value="flush">В потай</option><option value="rear">Изнутри</option></select></label>',
-    '<label>Материал диффузора<select id="dm_coneMaterial"><option value="unknown">Не указан</option><option value="paper">Целлюлоза</option><option value="poly">Полипропилен</option><option value="metal">Металл</option><option value="carbon">Карбон</option></select></label>',
+    '<label>Материал диффузора<select id="dm_coneMaterial"><option value="unknown">Не указан</option><option value="paper">Целлюлоза</option><option value="heavy">Плотный · сабвуфер</option><option value="poly">Полипропилен</option><option value="metal">Металл</option><option value="carbon">Карбон</option></select></label>',
     '<label>Корзина<select id="dm_basket"><option value="stamped">Штампованная</option><option value="cast">Литая</option></select></label>',
     '<label>Форма диффузора<select id="dm_piston"><option value="cone">Конус</option><option value="flat">Плоский</option><option value="dome">Купол наружу</option></select></label>',
     '<label>Магнит<select id="dm_magMaterial"><option value="unknown">Не указан</option><option value="ferrite">Феррит</option><option value="neo">Неодим · NdFeB</option><option value="other">Другой</option></select></label></div>',
@@ -369,8 +370,14 @@ function readRibs(a){
 }
 function ribSize(r){return Math.hypot(r.x2-r.x1,r.y2-r.y1)}
 function ribLitres(q){return (q.stiffeners||[]).reduce((a,r)=>a+ribSize(r)*r.b*r.h/1e6,0)}
-function seatDelta(q){return seatCorrection(q.mount,q.t,q.flange,q.diam,q.cut)}
+function seatDelta(q){return q.contour29?Frame29.seat(q):seatCorrection(q.mount,q.t,q.flange,q.diam,q.cut)}
 function syncDriverVolume(q){
+ if(q.contour29){
+  const c=q.contour29,issue=Frame29.reference(q);
+  if(issue)throw Error(issue);
+  // Conservative major axes only for legacy readers. Never derive Sd.
+  q.diam=Math.max(c.frame.w,c.frame.h);q.cut=Math.max(c.cut.w,c.cut.h)
+ }
  if(q.dims){
   const d=estimateDimensions(q.dims,q.t,q.mount);
   if(!d)throw Error('Проверьте размеры A–G.');
@@ -391,6 +398,7 @@ function changeSeat(src,mount,isobaric){
 }
 function setInstalledVolume(q,v){
  const m=v-seatDelta(q);
+ if(q.contour29&&(m<0||m>1500))return false;
  if(q.dims){
   if(m<0||m>600)return false;
   q.dims={...q.dims,override:m};delete q.dims.measured
@@ -473,7 +481,7 @@ function applyCorrection(item){
  if(item?.pi25){$('hideDetail20')?.click();seekPr25();if($('pi25_more'))$('pi25_more').open=true;return}
  if(item?.bp22){$('hideDetail20')?.click();changeTab(item.bp22);if(item.bp22==='box')switchPanel10('size');return}
  if(!item)return;
- if(item.twin21)return openTwin21();
+ if(item.twin21)return Bank29.focus();
  if(item.rib!=null)return repairRib(item.rib);
  if(item.s.includes('сечение канала и размеры рёбер')&&p.stiffeners.length)return repairRib(p.stiffeners.length-1,true);
  if(sheet==='walls')sheet='model';
@@ -527,13 +535,15 @@ function wallHoles(id){
   return id==='front'?[g.rear,g.front].filter(a=>a.D).map(a=>({x:a.x-t,y:a.y-t,r:a.D/2+3})):[]
  }
  if(p.vent&&!p.slot)for(const a of tubes20(p)){
-  if((a.portWall26||'front')===id)holes.push({x:a.px-t,y:a.py-t,r:a.pd/2+3})
+  if((a.portWall26||'front')===id)holes.push({x:a.px-t,y:a.py-t,r:Bell29.bore(a)/2,ry:Bell29.bore(a,true)/2})
  }
- if(p.vent&&p.slot&&id===(p.portWall26||'front'))holes.push({x:p.px-t,y:p.py-t,w:p.sw,h:p.sh});
+ if(p.vent&&p.slot&&id===(p.portWall26||'front')){
+  const m=isElbow(p)?Elbow29.frame(p).mouth:{u:p.px,v:p.py,w:p.sw,h:p.sh};
+  holes.push({x:m.u-t,y:m.v-t,w:m.w,h:m.h})
+ }
  if(p.activePR25)for(const s of p.pr25.spots)if(s.face===id)holes.push({x:s.u-t,y:s.v-t,r:p.pr25.cut/2});
- if(id===(DW29.on(p)?p.driverWall29:'front')){
-  if(p.cut)holes.push({x:p.x-t,y:p.y-t,r:p.cut/2});if(p.cut&&hasTwin21(p))holes.push({x:p.twin21.x-t,y:p.twin21.y-t,r:p.cut/2});
- }
+ if(p.cut)for(const head of Drivers29.onFace(p,id))
+    holes.push(p.contour29?Frame29.opening(p.contour29,head.x-t,head.y-t):{x:head.x-t,y:head.y-t,r:p.cut/2});
  if(p.fold&&id===(p.free?p.exitSide:p.walls.length%2?'left':'right')){
   const w=p.free?p.exitW:p.d-1.5*t-p.walls.at(-1).z;
   holes.push({x:p.free?p.exitZ-t:p.d-2*t-w/2,y:p.h/2-t,w,h:p.h-2*t})
@@ -543,7 +553,7 @@ function wallHoles(id){
 function wallModes(){
  const st=wallState;
  if(st.cache?.q===p&&st.cache.freq===freq)return st.cache;
- const supports=braceContacts(p);
+ const solids=[],supports=braceContacts(p,solids);
  const faces=Object.keys(wallNames()).map(id=>{
   const [width,height]=wallSize(p,id),holes=wallHoles(id),ribs=p.stiffeners.map((r,index)=>({...r,index})).filter(r=>r.face===id);
   const contacts=supports[id]||[],active=ribs.concat(contacts);
@@ -551,7 +561,7 @@ function wallModes(){
   return {id,width,height,ribs,contacts,holes,a,b}
  });
  const scale=Math.max(1e-14,...faces.flatMap(o=>[o.a?.peak||0,o.b?.peak||0]));
- return st.cache={faces,scale,q:p,freq}
+ return st.cache={faces,scale,solids,q:p,freq}
 }
 function displayAmp(a){return !Number.isFinite(a)?'—':fmt(a,a>=100?1:a>=1?2:4)}
 function updateWallPanel(){

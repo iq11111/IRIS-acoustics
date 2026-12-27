@@ -132,6 +132,30 @@
   const out={};
   check(s&&Object.hasOwn(catalog,s.kind)&&typeof s.kind==='string'&&typeof s.vent==='boolean','Проверьте тип корпуса.');
   out.kind=s.kind;out.vent=s.vent;
+  if(s.segments!=null&&(padKinds.has(s.kind)||['semi','barrel'].includes(s.kind))){
+   check([8,12,16,20,24].includes(s.segments),'Выберите число секторов от 8 до 24 с шагом 4.');
+   out.segments=s.segments
+  }
+  if(s.pad!=null){
+   check(padKinds.has(s.kind)&&Number.isFinite(s.pad)&&s.pad>=1&&s.pad<=49,'Срез площадки должен составлять 1…49 % глубины полости.');
+   out.pad=s.pad
+  }
+  if(s.cuts29!=null){
+   const parts=Object.entries(s.cuts29);
+   check((padKinds.has(s.kind)&&out.pad||['barrel','semi'].includes(s.kind))&&parts.length>=1&&parts.length<=2&&
+     parts.every(([k,d])=>['left','right','back','top','bottom'].includes(k)&&Number.isFinite(d)&&d>=0&&d<=49),
+     'Проверьте стенки и глубину дополнительных площадок.');
+   out.cuts29=Object.fromEntries(parts)
+  }
+  for(const key of ['headFacet','portFacet'])if(s[key]!=null){
+   check(typeof s[key]==='string'&&/^(?:front|back|left|right|top|bottom|face-[0-9]{1,4})$/.test(s[key]),'Неизвестная монтажная грань.');
+   if(s[key]!=='front')out[key]=s[key]
+  }
+  if(!out.headFacet&&s.rear===true&&['front','wedge','twin','slant','half'].includes(s.kind))out.rear=true;
+  if(s.stretch&&['barrel','frustum','drop','egg','capsule','angled','vaulted','dome','cone'].includes(s.kind)){
+   check(Array.isArray(s.stretch)&&s.stretch.length===3&&s.stretch.every(v=>Number.isFinite(v)&&v>0&&v<=10000),'Проверьте масштаб полости.');
+   out.stretch=s.stretch.slice()
+  }
   for(const [k,min,max] of [['w',1,10000],['h',1,10000],['d',1,10000],['a',5,95],['n',3,32],['sx',0,100],['sy',0,100],['sz',0,100],['px',0,100],['py',0,100],['pz',0,100],['plane',0,2],['slice',0,100],['grid',0,1]]){
    check(Number.isFinite(s[k])&&s[k]>=min&&s[k]<=max&&(!['n','plane','grid'].includes(k)||Number.isInteger(s[k])),'Параметр '+k+' должен быть от '+min+' до '+max+'.');
    out[k]=s[k]
@@ -139,7 +163,7 @@
   if(out.kind==='cad'){
    const {v,f,walls,unit}=s.cad||{};
    check([1,10,25.4,1000].includes(unit)&&typeof walls==='boolean'&&inspect({v,f}).length===1&&bounds(v).span.every(a=>a>=1&&a<=10000),'Проверьте оболочку STL.');
-   out.cad={v,f,walls,unit}
+   out.cad={v,f,walls,unit,...(s.cad.step===true?{step:true}:{})}
   }
   return out;
  }
@@ -149,6 +173,103 @@
   if(['tube','cone','frustum','drop','egg','capsule','square','regular','angled','vaulted'].includes(key))return ['w','h'];
   if(key==='barrel')return ['w','d'];
   return ['w','h','d'];
+ }
+ // The plane is located from the foremost point of the original AIR volume.
+ // Aperture and port displacements belong to the acoustic model, not to this cut.
+ const padKinds=new Set(['tube','oval','cone','frustum','sphere','ell','egg','drop','dome','capsule','angled','vaulted']);
+ function padRadius(s,y){
+  // Relative horizontal semiaxes, 0 <= y <= 1 from the bottom.
+  const k=s.kind;
+  if(k==='tube'||k==='oval'||k==='angled')return 1;
+  if(k==='cone'||k==='frustum')return 1-y*(k==='cone'?1:1-s.a/100);
+  if(k==='capsule'||k==='vaulted'){
+   const u=1-2*s.h/s.w*(k==='capsule'?Math.min(y,1-y):1-y);
+   return u<=0?1:Math.sqrt(Math.max(0,1-u*u))
+  }
+  const x=k==='dome'?y:2*y-1,t=k==='drop'?s.a/100:k==='egg'?.32:0;
+  const u=t?2*t/(1+Math.sqrt(1+8*t*t)):0;
+  return Math.sqrt(Math.max(0,1-x*x)/(1-u*u))*(1-t*x)/(1+t*u)
+ }
+ function removedLitres(s,[W,H,D]){
+  const h=1-2*s.pad/100,mul=W*H*D/4e6;
+  function segment(r){
+   if(r<=h)return 0;
+   return r*r*Math.acos(h/r)-h*Math.sqrt(Math.max(0,r*r-h*h))
+  }
+  const k=s.kind;
+  if(k==='tube'||k==='oval')return mul*segment(1);
+  if(k==='angled'){
+   // Height on the original ellipse is (1+a)/2 - (1-a) z/2, z in [-1,1].
+   const a=s.a/100;
+   return mul*((1+a)*segment(1)/2+(1-a)*(1-h*h)**1.5/3)
+  }
+  if(k==='sphere'||k==='ell'||k==='dome')return mul*pi*(1-h)**2*(2+h)/6;
+  const fn=y=>segment(padRadius(s,y));
+  // Integrate circular segments over the generating curve. Seed the
+  // maximum and the joins explicitly so even a shallow cap is sampled.
+  function integral(a,b,fa,fc,fb,eps,depth){
+   const c=(a+b)/2,l=fn((a+c)/2),r=fn((c+b)/2);
+   const one=(b-a)*(fa+4*fc+fb)/6,two=(b-a)*(fa+4*l+2*fc+4*r+fb)/12;
+   if(depth<=0||Math.abs(two-one)<15*eps)return two+(two-one)/15;
+   return integral(a,c,fa,l,fc,eps/2,depth-1)+integral(c,b,fc,r,fb,eps/2,depth-1)
+  }
+  const breaks=[0,1];
+  if(k==='capsule'||k==='vaulted'){
+   const b=s.w/(2*s.h);
+   if(k==='capsule')breaks.push(b);
+   breaks.push(1-b)
+  }else if(k==='egg'||k==='drop'){
+   const t=k==='egg'?.32:s.a/100;
+   breaks.push(.5-t/(1+Math.sqrt(1+8*t*t)))
+  }
+  breaks.sort((a,b)=>a-b);
+  let area=0;
+  for(let i=1;i<breaks.length;i++){
+   const a=breaks[i-1],b=breaks[i];
+   area+=integral(a,b,fn(a),fn((a+b)/2),fn(b),1e-12,24)
+  }
+  return mul*area
+ }
+ function slicePad(m,s){
+  const cut=m.span[2]*s.pad/100,tol=m.span[2]*1e-7;
+  const v=[],f=[],ids=new Map(),edges=new Map(),rim=new Map();
+  const dz=m.v.map(p=>Math.abs(p[2]-cut)<tol?0:p[2]-cut);
+  function vertex(i){
+   if(!ids.has(i))ids.set(i,v.push([m.v[i][0],m.v[i][1],dz[i]])-1);
+   return ids.get(i)
+  }
+  function meet(i,j){
+   const key=Math.min(i,j)*m.v.length+Math.max(i,j);
+   if(!edges.has(key)){
+    const a=m.v[i],b=m.v[j],t=dz[i]/(dz[i]-dz[j]);
+    edges.set(key,v.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),0])-1)
+   }
+   return edges.get(key)
+  }
+  for(const tri of m.f){
+   const face=[];
+   for(let k=0;k<3;k++){
+    const i=tri[k],j=tri[(k+1)%3];
+    if(dz[i]>=0)face.push(vertex(i));
+    if(dz[i]*dz[j]<0)face.push(meet(i,j))
+   }
+   if(face.length<3)continue;
+   for(let k=1;k+1<face.length;k++)f.push([face[0],face[k],face[k+1]]);
+   for(let k=0;k<face.length;k++){
+    const i=face[k],j=face[(k+1)%face.length];
+    if(v[i][2]===0&&v[j][2]===0)rim.set(j,i)
+   }
+  }
+  // The cut has one closed contour, including the edges shared by adjacent triangles.
+  const loop=[],first=rim.keys().next().value;
+  for(let i=first;i!=null&&loop.length<rim.size;i=rim.get(i))loop.push(i);
+  check(loop.length>2&&new Set(loop).size===rim.size&&rim.get(loop.at(-1))===first,'Проверьте контур площадки.');
+  const cy=loop.reduce((a,i)=>a+v[i][1],0)/loop.length;
+  const mid=v.push([m.span[0]/2,cy,0])-1,capStart=f.length;
+  for(const [i,j] of rim)f.push([i,j,mid]);
+  const {span}=bounds(v),removed=removedLitres(s,m.span);
+  check(removed>0&&removed<m.L,'Нет объёма после среза.');
+  return {v,f,span,L:m.L-removed,pad:{cut,original:m.L,removed,loop,capStart}}
  }
  function shape(s){
   const {kind:k,w:W,h:H,d:D}=s, a=s.a/100;
@@ -225,7 +346,7 @@
     const peak=Math.sqrt(1-u*u)*(1+t*u);
     const d=k==='ell'?D:W,h=['sphere','dome'].includes(k)?W:H;
     const ph=seq(41,i=>pi*(k==='dome'?i/80:i/40));
-    if(t)ph.push(Math.acos(-u));
+    if(t&&!ph.some(x=>Math.abs(x-Math.acos(-u))<1e-10))ph.push(Math.acos(-u));
     loft(ph.sort((a,b)=>b-a).map(angle=>{
      const x=Math.cos(angle),r=Math.sin(angle)*(1-t*x)/peak;
      return oval(h*(1+x)/2,W*r,d*r)
@@ -244,7 +365,13 @@
   function prismXYZ(){loft([0,W].map(x=>[[x,0,0],[x,H,0],[x,0,D]]))}
   const m=body({v,f});
   if(analytic!=null)m.L=analytic/1e6;
-  return m;
+  if(s.stretch){
+   const scale=a=>a.map((x,i)=>x*s.stretch[i]);
+   m.v=m.v.map(scale);m.span=scale(m.span);
+   check(m.span.every(x=>x>=1&&x<=10000),'Растянутая полость должна быть в пределах 1…10000 мм.');
+   m.L*=s.stretch.reduce((v,k)=>v*k,1)
+  }
+  return s.pad?slicePad(m,s):m;
  }
 
  function wave(mesh,s,c,sigmaOverride){
@@ -344,6 +471,6 @@
   reset();
   return {advance,reset,initial,at,mask,cells,N,span,step,dt,litres,src,probe,sigma,edge,history,get time(){return dt*tick},limit:c*100/Math.max(...step)}
  }
- return {catalog,check,clean,body,readSTL,inspect,extract,inside,dimensions,shape,wave,sub,dot,cross}
+ return {catalog,check,clean,body,readSTL,inspect,extract,inside,dimensions,shape,wave,padKinds,padRadius,sub,dot,cross}
 }
 

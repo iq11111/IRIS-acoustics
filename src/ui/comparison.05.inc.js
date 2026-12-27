@@ -47,7 +47,7 @@ function csv(c,rows){
 
 
 function open(){
- const d=lab18('Сравнение расчётов','IRIS 29.1 · без изменений проекта',
+ const d=lab18('Сравнение расчётов','IRIS @IRIS_VERSION@ · без изменений проекта',
  '<div class="c23bar"><select id="c23case" aria-label="Исходный проект"><option value="0">Текущий проект</option><option value="4">Контроль БП‑4</option><option value="6">Контроль БП‑6</option></select>'+
  Object.entries(names).map(([k,n])=>'<label><input type="checkbox" data-use="'+k+'" '+(enabled.has(k)?'checked':'')+'>'+n+'</label>').join('')+
  '<label><input type="checkbox" id="c23model" '+(state.models?'checked':'')+'>Оценки IRIS</label><button id="c23old">Примеры и файлы</button></div>'+

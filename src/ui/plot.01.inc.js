@@ -2,7 +2,7 @@
   const issue=portProblem20(p);
   if(!issue&&closeMouths28(p))add('Устья труб расположены близко. Проверьте зазор и настройку по замеру. Взаимная нагрузка в модели не учтена.','warn');
   if(issue)add(issue);
-  else for(const t of tubes20(p))if(duct28(p,t).length-p.t-t.pl<t.pd)add('Зазор за трубой №'+t.tubeId28+' меньше диаметра. Проверьте свободный выход.','warn')
+  else for(const t of tubes20(p))if(duct28(p,t).length-p.t-t.pl<Tube29.major(t))add('Зазор за трубой №'+t.tubeId28+' меньше '+(Tube29.oval(t)?'большой оси':'диаметра')+'. Проверьте свободный выход.','warn')
  }
  if(p.slot&&p.vent&&p.fins18?.length){const b=portGeometry(p);if(b.finError18)add('Перегородки щели. '+b.finError18);if(b.fin18&&b.fin18.minArea<.5*b.a)add('Пластины перекрывают больше половины сечения. Проверьте поток и сходимость по сетке.','warn')}
  if(p.horn&&p.s2<p.s1)add('Устье должно быть не меньше горла.');
@@ -12,7 +12,7 @@
  if(p.horn&&result.compression>4)add('Высокое отношение Sd/S1. Возможна нелинейная компрессия.','warn');
  const ex=peak('exc'),air=peak('air'),pw=peak('power');
  if(p.xmax&&ex.exc>p.xmax)add('Превышен Xmax. Ход '+fmt(ex.exc)+' мм на '+fmt(ex.f)+' Гц. Проверьте ФВЧ и напряжение.','warn');
- if((p.vent||p.fold)&&air.air>p.airlimit)add('Пик в порте '+fmt(air.air)+' м/с на '+fmt(air.f)+' Гц. Возможен шум потока.','warn');
+ if((p.vent||p.fold)&&air.air>p.airlimit)add('Пик по тракту '+fmt(air.air)+' м/с на '+fmt(air.f)+' Гц. Возможен шум потока.','warn');
  if(p.pe&&pw.power>pairPe(p))add('Расчётное рассеяние на Re превышает Pe. Уточните режим сигнала.','warn');
  }
  if(!p.xmax||!p.pe)add('Укажите Xmax и Pe для оценки перегрузки.','warn');
@@ -42,7 +42,7 @@ function details(){
  else if(page==='report'){
  s=(errors||'<p><b class="good">Пересечений и превышений заданных пределов не найдено.</b> На 10–1000 Гц, при '+fmt(p.volts,2)+' В RMS.</p>')+
  (r?fillReport(p,r)+'<p>Внутри '+fmt(r.gross,2)+' л. Вычтено '+fmt(driverLitres21(p),2)+' л на головки, '+fmt(p.brace+ribLitres(p),2)+' л на распорки'+(p.activePR25?' и '+fmt(r.prLitres,2)+' л на ПИ':p.vent?' и '+fmt(r.portLitres,2)+' л на канал':'')+'. Полезный объём <b>'+fmt(r.net,2)+' л</b>.</p>':'')+
- '<p>Зазор за магнитом '+fmt(cooling.minGap)+' мм'+(p.vent?(p.bend?' · над выходом Г-порта ':' · за портом ')+fmt(port().topGap)+' мм · между фланцем и каналом '+fmt(clearance())+' мм':'')+'.</p>'+
+ '<p>Зазор за магнитом '+fmt(cooling.minGap)+' мм'+(p.vent?(p.bend?' · у выхода Г-порта ':' · за портом ')+fmt(port().topGap)+' мм · между фланцем и каналом '+fmt(clearance())+' мм':'')+'.</p>'+
  '<p>'+esc(p.source)+' · '+esc(p.name)+'. '+esc(p.est)+'</p>';
  }else if(page==='layout'){
  s=parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
@@ -72,7 +72,7 @@ function details(){
  if(page==='port'&&p.vent&&p.rib&&r)s=portReport()+s;
  if(page==='port'&&isElbow(p)&&r)s='<details class="height13" id="compareHeight13"><summary>Сравнить высоту подъёма Г-порта</summary><div></div></details>'+s;
  if(page==='port'&&p.vent&&r&&song13&&!b.gap13?.blocked)s='<section id="songPort13">'+advicePanel14(song13)+Song13.html(song13)+'</section>'+s;
- if(page==='report'&&hasTwin21(p))s+='<p>Две одинаковые головки на фасаде · '+(p.twin21.wire==='parallel'?'параллельно':'последовательно')+'. Ход для одной, мощность суммарная. Давление рассчитано по двум поршням в общей камере. Взаимная нагрузка излучателей и различия охлаждения не моделируются. У сложения фаз вклад головок общий.</p>';if(page==='report'&&r?.foamCalc20){const f=r.foamCalc20;s+='<p>Оклейка · '+fmt(f.area,3)+' м². Полный объём слоя '+fmt(f.volume,2)+' л, вычет из Vb '+fmt(f.solid,3)+' л. Оценка для открытых пор. См. «Оклейка» для допущений и источника.</p>'}
+ if(page==='report'&&hasTwin21(p))s+='<p>Одинаковые головки × '+Drivers29.count(p)+' · '+(Drivers29.distributed(p)?Drivers29.all(p).map((d,i)=>'№'+(i+1)+' '+PR25.names[DW29.key(d)]).join(', ')+' · ':'')+(p.twin21.wire==='parallel'?'параллельно':'последовательно')+'. Ход для одной, мощность суммарная. Давление рассчитано по отдельным поршням в общей камере. Взаимная нагрузка излучателей и различия охлаждения не моделируются. У сложения фаз вклад головок общий.</p>';if(page==='report'&&r?.foamCalc20){const f=r.foamCalc20;s+='<p>Оклейка · '+fmt(f.area,3)+' м². Полный объём слоя '+fmt(f.volume,2)+' л, вычет из Vb '+fmt(f.solid,3)+' л. Оценка для открытых пор. См. «Оклейка» для допущений и источника.</p>'}
  if(page==='report'&&p.stiffeners.length)s+='<p>Рёбра стенок · '+p.stiffeners.length+' шт. · дополнительно вычтено '+fmt(ribLitres(p),3)+' л.</p>';
  $('detail').innerHTML=s;
  if(page==='report')markerControls15();
@@ -96,22 +96,15 @@ function updateTone(){
  bp22Readout();
  if(tab==='signal')updateSignal21();
  updateThermalDelta();if(sheet==='walls')refreshWalls();syncBoxStats10();
- $('slider').value=Math.log10(freq/10)*500;$('slider').style.setProperty('--pc',$('slider').value/10+'%');
- if(document.activeElement!==$('freq'))$('freq').value=freq;
+ Analysis29.paint();
  const v=k=>result?valueAt(result,k):null;
  $('live').innerHTML='<div>SPL &nbsp;<strong>'+fmt(v('spl'),2)+' <small>дБ</small></strong></div><div>Импеданс &nbsp;<b>'+fmt(v('z'),2)+' Ом</b></div>';
  const meter=(name,val,u,max)=>'<div class="meter"><div class="row">'+name+'<div class="push"></div><b class="'+(max&&val>max?'excess':'')+'">'+fmt(val,2)+' '+u+'</b>'+(max?' / '+fmt(max)+' '+u:'')+'</div><div class="track"><div class="'+(max&&val>max?'excess':'')+'" style="width:'+(max?clamp(100*val/max,0,100):0)+'%"></div></div></div>';
- $('bars').innerHTML=meter('Ход диффузора',v('exc'),'мм',p.xmax)+(p.activePR25?meter('Ход ПИ',v('prExc'),'мм',p.pr25.x):p.horn?meter('Устье / пик',v('air'),'м/с',result?peak('air').air:null):p.bp22?meter('Пик в портах',v('air'),'м/с',p.airlimit):p.vent||p.fold?meter(p.fold?'Скорость в устье':'Скорость в порте',v('air'),'м/с',p.airlimit):meter('Нагрев Re',v('power'),'Вт',pairPe(p)));
+ $('bars').innerHTML=meter('Ход · Xpeak',v('exc'),'мм',p.xmax)+(p.activePR25?meter('ПИ · Xpeak',v('prExc'),'мм',p.pr25.x):p.horn?meter('Устье / пик',v('air'),'м/с',result?peak('air').air:null):p.bp22?meter('Пик в портах',v('air'),'м/с',p.airlimit):p.vent||p.fold?meter(p.fold?'Скорость в устье':speedLabel29(result),v('air'),'м/с',p.airlimit):meter('Нагрев Re',v('power'),'Вт',pairPe(p)));
  draw()
 }
-function selectFreq(v,expand=true){
- probe29=null;
- freq=clamp(Math.round(v*10)/10,10,1000);if(expand&&freq>+$('band').value)$('band').value=freq>500?1000:500;updateTone();if(riskOn17&&sheet==='model'&&!view.resize)display()
-}
-$('freq').oninput=e=>{const f=e.target.valueAsNumber;if(f>=10&&f<=1000)selectFreq(f)};
-$('freq').onblur=()=>$('freq').value=freq;
-$('slider').oninput=e=>selectFreq(10*10**(+e.target.value/500));
-$('band').onchange=()=>selectFreq(Math.min(freq,+$('band').value));
+function selectFreq(v,expand=true){Analysis29.manual(v,expand)}
+Analysis29.init();
 const graph=$('graph'),ctx=graph.getContext('2d');
 
 let measured=null,probe29=null;
@@ -140,7 +133,7 @@ readMeasure.onchange=async()=>{
  pts.sort((a,b)=>a[0]-b[0]);if(pts.length<2||pts.at(-1)[0]===pts[0][0])throw Error('Нужны хотя бы две разные частоты от 10 до 20 000 Гц.');
  const source=readOverlays29({...p.overlays29,[k]:{pts,k,name:f.name}});
  remember();p={...p,overlays29:source};measured=source[k];measure.classList.add('on');render();$('band').value=pts.at(-1)[0]>1000?'20000':pts.at(-1)[0]>500?'1000':pts.at(-1)[0]>200?'500':'200';
- $('dialog').close();setCurve(k);cursor29(clamp(freq,pts[0][0],pts.at(-1)[0]));notify('Бирюзовая кривая — замер. Снять кривую можно в «Замерах».')
+ $('dialog').close();setCurve(k);if(!Analysis29.state(p,result).locked)cursor29(clamp(freq,pts[0][0],pts.at(-1)[0]));notify('Бирюзовая кривая — замер. Снять кривую можно в «Замерах».')
  }catch(err){$('dialog').close();notify(err.message)}
 };
 function measuredAt(f){
@@ -149,7 +142,7 @@ function measuredAt(f){
  while(h-l>1){let i=(l+h)>>1;if(a[i][0]<f)l=i;else h=i}
  return a[h][0]===a[l][0]?a[h][1]:a[l][1]+(a[h][1]-a[l][1])*Math.log(f/a[l][0])/Math.log(a[h][0]/a[l][0])
 }
-function cursor29(v){
+function cursor29(v,commit=true){
  v=clamp(v,10,+$('band').value);
  if(+$('band').value>1000&&measured?.k===curve){
   const pts=measured.pts;let l=0,h=pts.length;
@@ -157,7 +150,7 @@ function cursor29(v){
   const i=l===0?0:l===pts.length||v-pts[l-1][0]<pts[l][0]-v?l-1:l;
   if(Math.abs(Math.log(v/pts[i][0]))<Math.log(2000)*6/Math.max(180,graph.clientWidth-66))v=pts[i][0];
  }
- if(v>1000){probe29=v;draw()}else selectFreq(v,false)
+ if(v>1000){probe29=v;draw()}else Analysis29.manual(v,false,commit)
 }
 let zoom31=null;
  function axes31(k,auto){
@@ -173,6 +166,7 @@ let zoom31=null;
  function graphPos(e){
  const rect=graph.getBoundingClientRect();cursor29(10*(+$('band').value/10)**clamp((e.clientX-rect.left-48)/(rect.width-66),0,1),false)
 }
+graph.addEventListener('lostpointercapture',Analysis29.finish);
 graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);graphPos(e)};
 graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))graphPos(e)};
 graph.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();(()=>{const v=probe29??freq,inc=e.key==='ArrowRight';
@@ -185,6 +179,9 @@ function draw(){
  if(graph.width!==Math.round(w*dpr)||graph.height!==Math.round(h*dpr)){graph.width=Math.round(w*dpr);graph.height=Math.round(h*dpr)}
  const c=ctx,night=isDark12(),colour=night?'#ff814a':'#ef5724',blue=night?'#81b5ff':'#426db7';
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=night?'#c5d5e6':'#334456';
+ let label=$('airRegional29');if(!label){label=document.createElement('small');label.id='airRegional29';$('excNoteYT').after(label)}
+ label.hidden=!(result?.gap13?.active&&curve==='air'&&!ref);
+ $('excNoteYT').hidden=!result||!['exc','prExc'].includes(curve);
  labSummary15();$('graphValue').textContent='';if(!result){c.fillText(geometry?.error||'Проверьте объём короба',50,h/2,w-80);return}
  const end=+$('band').value,x0=48,x1=w-18,y0=20,y1=h-27,X=f=>x0+(x1-x0)*Math.log(f/10)/Math.log(end/10);
  const k=curve,u=curves[k][1],wide=end>1000,stop29=r=>Math.min(end,r.rows.at(-1).f,wide?r.limitHz||1000:1000),
@@ -235,6 +232,18 @@ function draw(){
  c.stroke();if(!old&&k!=='phase'){c.lineTo(tx29,y1);c.lineTo(x0,y1);c.closePath();c.fillStyle=g;c.fill()}
  }
  if(reference)trace(reference.r,true);trace(result,false);
+ if(!label.hidden){
+   const en=document.documentElement.lang==='en',T=(ru,eng)=>en?eng:ru;
+   const at=k=>model29?fmt(valueAt(result,k,current29),2)+T(' м/с',' m/s'):'—';
+   const gapWins=result.rows.every(v=>v.airGap>=v.air-1e-9);
+   const comp=gapWins?'airMean':'airGap';
+   c.save();c.lineWidth=2;c.strokeStyle=night?'#61d6d3':'#00736f';c.setLineDash([6,3]);c.beginPath();
+   for(const v of result.rows){if(wide&&v.f>lim29)break;c.lineTo(X(v.f),Y(v[comp]));if(v.f>=end)break}
+   c.stroke();c.restore();
+   label.textContent=(gapWins?T('Сплошная · зазор ','Solid · gap ')+at('airGap'):T('Сплошная · максимум ','Solid · maximum ')+at('air'))+
+     '    /    '+(gapWins?T('Штриховая · канал ','Dashed · duct ')+at('airMean'):T('Штриховая · зазор ','Dashed · gap ')+at('airGap'))+
+     (gapWins?'':'    /    '+T('Среднее по каналу ','Duct mean ')+at('airMean'))
+ }
  for(const a of enriched31){
    c.beginPath();c.setLineDash(a.old?[4,3]:[]);c.lineWidth=1.9;c.strokeStyle=a.color;
    for(const d of a.pts)c.lineTo(X(d.f),Y(d.v));
@@ -256,7 +265,7 @@ function draw(){
  const tag=document.createElement('span');tag.style.color=night?'#44daca':'#00786d';tag.textContent='   ·   Замер '+fmt(m,2)+(m===null?'':' '+u+(model29?'   (Δ '+fmt(val-m,2)+')':''));$('graphValue').append(tag);
  }
  skinInfo31(k,current29,enriched31);
- graph.setAttribute('aria-valuemax',end);graph.setAttribute('aria-valuenow',current29);graph.setAttribute('aria-valuetext',current29+' Гц, '+$('graphValue').textContent)
+ graph.setAttribute('aria-valuemax',end);graph.setAttribute('aria-valuenow',current29);graph.setAttribute('aria-valuetext',fmt(current29,1)+' Гц, '+$('graphValue').textContent)
 }
 new ResizeObserver(draw).observe(graph);
 function setCurve(k){
@@ -278,7 +287,7 @@ function render(){
  syncOverlay29();derived();
  document.querySelector('[data-page="port"]').textContent=p.activePR25?'ПИ':p.fold?'Канал':p.horn?'Рупор':'Порт';
  document.querySelector('#curves [data-k="air"]').textContent=p.horn||p.fold?'Устье':'Порт';
- geometry=projectLine(p);updateDriverBadge();
+ geometry=projectLine(p);updateDriverBadge();Isobaric29.sync();
  cooling=ventClearance(p);syncCooling();
  wallState.cache=null;
  rigidity=p.vent&&p.slot?panelRigidity({...p,flexSupports:true}):null;
@@ -290,6 +299,7 @@ function render(){
  syncWalls()
  }
  try{result=solveModel(working(p,cooling),geometry)}catch(e){if(!(e instanceof RangeError))throw e;result=null}
+ Analysis29.sync();
  computeSkin31();
  song13=p.vent&&!multi20(p)&&result?Song13.analyze(working(p,cooling),port(),result):null;
  $('flex13').disabled=$('wallFlex13').disabled=!result;

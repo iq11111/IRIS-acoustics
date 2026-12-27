@@ -61,7 +61,7 @@ function startPi25(d,grams){
 }
 
  const dlg=document.createElement('dialog');dlg.id='iw20';dlg.setAttribute('aria-labelledby','iwTitle');
- const names={sealed:'Закрытый ящик',vented:'Фазоинвертор',pi25:'Пассивный излучатель',qw:'Четверть волны',horn:'Передний рупор',bh:'Складной рупор',bp4:'Бандпасс 4-го порядка',bp6:'Бандпасс 6-го порядка'};
+ const names={sealed:'Закрытый ящик',vented:'Фазоинвертор',isobaric:'Изобарик',pi25:'Пассивный излучатель',qw:'Четверть волны',horn:'Передний рупор',bh:'Складной рупор',bp4:'Бандпасс 4-го порядка',bp6:'Бандпасс 6-го порядка'};
  const steps=['Динамик','Оформление','Размеры','Подбор'];
  const intro=['Привет, я Ирис. Соберём новое оформление?','Какой короб подойдёт?','Уточним размеры динамика','Посмотрим, что получилось'];
  const extras={
@@ -70,6 +70,8 @@ function startPi25(d,grams){
   qts:['Qts','',.001,100],d1:['D1 · Ø прокладки','мм',1,1300],d2:['D2 · Ø конуса','мм',1,1300],d3:['D3 · Ø колпачка','мм',1,1300],
   h1:['H1 · Прокладка','мм',0,1300],h2:['H2 · Край колпачка','мм',0,1300],h3:['H3 · Центр колпачка','мм',0,1300],
   outer:['Ø подвеса снаружи','мм',1,1300],curve:['Выгиб конуса','мм',-1300,1300],
+  ventVb:['Чистый Vb','л',.01,30000],maxWidth:['Ширина до','мм',100,3000],
+  maxHeight:['Высота до','мм',100,3000],maxDepth:['Глубина до','мм',60,6000],
   fb:['Цель Fb','Гц',10,400],vb:['Цель Vb','л',.01,30000],target:['Цель','Гц',10,200]
  };
  const defs={...fields,...extras,disp:['Вычет из объёма','л',0,600],cut:['Ø выреза','мм',1,1300]};
@@ -83,17 +85,26 @@ function startPi25(d,grams){
  const n=(v,d=1)=>Number.isFinite(v)?String(+v.toFixed(d)).replace('.',','):'—';
  const help=t=>'<button type="button" class="iwHint" aria-label="'+esc(t)+'" data-iw-tip="'+esc(t)+'">?</button>';
  const heading=(s,t)=>'<h3>'+s+help(t)+'</h3>';
- const field=k=>{const [label,u]=defs[k];return '<label class="iwField"><span>'+label+'</span><span class="iwEntry"><input autocomplete="off" inputmode="decimal" id="iw_'+k+'" data-w="'+k+'" value="'+esc(val(k))+'" maxlength="22" aria-label="'+esc(label)+'" placeholder="'+(['fb','vb','target'].includes(k)?'Авто':'—')+'"><small>'+u+'</small></span></label>'};
+ const field=k=>{const [label,u]=defs[k];return '<label class="iwField"><span>'+label+'</span><span class="iwEntry"><input autocomplete="off" inputmode="decimal" id="iw_'+k+'" data-w="'+k+'" value="'+esc(val(k))+'" maxlength="22" aria-label="'+esc(label)+'" placeholder="'+(['fb','vb','ventVb','target'].includes(k)?'Авто':'—')+'"><small>'+u+'</small></span></label>'};
  const grid=keys=>'<div class="iwGrid">'+keys.map(field).join('')+'</div>';
  const btn=(id,text,c='')=>'<button type="button" class="'+c+'" id="iw'+id+'">'+text+'</button>';
- const fresh=()=>({...structuredClone(base),ports20:null,side22:null,foam20:null,qw19:null,volts:2.83,rs:0,measureTemp:20,coilTemp:20,est:'',source:state.origin,le:0,pe:0,xmax:0});
+ const fresh=()=>({...structuredClone(base),ports20:null,side22:null,foam20:null,qw19:null,rs:0,measureTemp:20,coilTemp:20,est:'',source:state.origin,le:0,pe:0,xmax:0});
  function loadDriver(d){
-  state=blank();state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
+  const prior=state;
+  state=blank();state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';if(d.notice)state.origin+=' · '+d.notice;state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
+  state.passport=lookupPassport29(d);
+  if(state.passport)state.origin=state.passport.source+' · '+state.passport.name;
   const w=state.v;w.name=d.name;
+  // A catalog selection supplies a driver, not a new amplifier setting.
+  if(!Number.isFinite(d.volts)){
+   state.watts=prior.watts;state.signalEdited=prior.signalEdited;
+   const key=state.watts?'watts':'volts';
+   delete w.volts;w[key]=prior.v[key]??''
+  }else state.signalEdited=true;
   for(const k of tKeys.concat(['volts']))if(Number.isFinite(d[k]))w[k]=String(d[k]).replace('.',',');
   state.tsData=structuredClone(d.tsData?.inactive?null:d.tsData||null);
   if(d.rated21){
-   const single=d.rated21*((d.isobaric==='series'||d.twin21?.wire==='series') ? .5 : (d.isobaric==='parallel'||d.twin21?.wire==='parallel') ? 2 : 1);
+   const single=d.rated21/Drivers29.factor(d);
    if(within('rated21',single))w.rated21=n(single,8)
   }
   if(isPair(d)){
@@ -111,8 +122,11 @@ function startPi25(d,grams){
     state.tsData=a.record
    }
   }
-  if(d.diam&&d.mount!=='rear'&&d.mount!=='flush'&&!isPair(d)){
-   for(const k of mountKeys)if(Number.isFinite(d[k])&&(d[k]>0||k==='disp'))w[k]=String(d[k]).replace('.',',');
+  if((d.diam||state.passport)&&d.mount!=='rear'&&d.mount!=='flush'&&!isPair(d)){
+   for(const k of mountKeys){
+    const value=k==='driverDepth'?d.driverDepth??d.depth:d[k];
+    if(Number.isFinite(value)&&(value>0||k==='disp'))w[k]=String(value).replace('.',',')
+   }
    state.dims=structuredClone(d.dims||null);state.profile=structuredClone(d.profile15||null);state.surround=d.surround;
    for(const k of coneKeys)if(Number.isFinite(d.profile15?.[k]))w[k]=String(d.profile15[k]).replace('.',',');
    state.mountEst=d.est||''
@@ -142,6 +156,7 @@ function startPi25(d,grams){
  }
  const isBP=()=>['bp4','bp6'].includes(state.kind);
  const paired=()=>['sealed','vented'].includes(state.kind)&&state.pair!=='single';
+ const kindChoice29=()=>paired()?'isobaric':state.kind;
  function refLoad(){
   const r=get('rated21');return r?r*(paired()?(state.wire==='series'?2:.5):1):undefined
  }
@@ -157,15 +172,21 @@ function startPi25(d,grams){
    const rr=refLoad(),uu=currentVolts();
    q('PowerInfo').textContent=uu?'Для пары при '+n(rr,3)+' Ом · '+n(uu*uu/rr,4)+' Вт, '+n(uu,4)+' В RMS.':'Проверьте мощность на паре и номинал одной головки.'
   }
+  if(!state.signalEdited&&!state.watts&&u===2.83){
+   const info=q('PowerInfo');
+   info.textContent='Начальное напряжение 2,83 В RMS. Его можно изменить. '+info.textContent
+  }
   if(q('_watts'))q('_watts').disabled=!r
  }
  function switchPower(){
-  const r=get('rated21'),v=get('volts'),w=get('watts');
-  if(state.watts){
-   if(currentVolts())state.v.volts=String(currentVolts()).replace('.',',');
-   if(!r)delete state.v.rated21
-  }else if(refLoad()&&v)state.v.watts=String(+(v*v/refLoad()).toPrecision(10)).replace('.',',');
-  state.watts=!state.watts;go(0);
+  const r=get('rated21'),load=refLoad(),u=currentVolts();
+  // Only the active field is authoritative. Never fall back to its old counterpart.
+  const asWatts=!state.watts;
+  const value=asWatts?(u&&load?u*u/load:null):u;
+  delete state.v[asWatts?'volts':'watts'];
+  state.v[asWatts?'watts':'volts']=value==null?'':String(value).replace('.',',');
+  if(!asWatts&&!r)delete state.v.rated21;
+  state.watts=asWatts;state.signalEdited=true;go(0);
   q('_'+(state.watts?(r?'watts':'rated21'):'volts')).focus()
  }
  function derive(){
@@ -192,4 +213,13 @@ function startPi25(d,grams){
   }
  }
  function first(){
-  return '<p>Введите параметры из паспорта или замера одной головки. Можно писать через запятую или точку.</p>'+
+  // No request is made until the visitor chooses a link. A downloaded HTML
+  // may have no sibling files. Point those users to this version's source.
+  const web=/^https?:$/.test(location.protocol),repo='https://github.com/iq11111/IRIS-acoustics',
+        branch='preview/@IRIS_VERSION@-@IRIS_BUILD@',outside=' target="_blank" rel="noopener noreferrer"';
+  const files='<div id="iwFiles8">'+
+   (web?'<a id="iwDownload8" href="./index.html" download="IRIS-Wavecraft-@IRIS_VERSION@-Preview-@IRIS_BUILD@.html">Скачать HTML</a>':'')+
+   (web?'<a id="iwSource8" href="./IRIS-source.zip" download>Исходный код ZIP</a>':'<a id="iwSource8" href="'+repo+'/tree/'+branch+'"'+outside+'>Исходный код</a>')+
+   '<a id="iwLicense8" href="'+(web?'./LICENSE.txt':repo+'/blob/'+branch+'/LICENSE')+'"'+outside+'>AGPL v3</a>'+
+   '<a id="iwReport8" href="'+repo+'/issues"'+outside+'>Сообщить об ошибке</a></div>';
+  return '<p id="iwVas8">В старых проектах сверьте импортированный Vas с паспортом. IRIS показывает Vas в литрах.</p>'+files+

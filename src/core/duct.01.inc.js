@@ -30,25 +30,45 @@ const Song13=(()=>{
   function geometry(p,g){
     const c=p.speed||343,t=p.t,W=p.w-2*t,H=p.h-2*t,D=p.d-2*t;
     const r=Math.sqrt(100*p.sd/pi),x=p.x-t,y=p.y-t;
-    const px=g.px-t,py=g.bend?g.topGap:g.py-t,pz=g.bend?D-g.sh/2:p.pl-t;
-    // The slot opens upwards at the TOP of the upstand. Along the long
-    // side a full-width slot averages out all nonconstant width modes.
+    const frame=g.bend?Elbow29.frame(p):null;
+    const px=g.px-t,py=g.bend?g.topGap:g.py-t,pz=g.bend?frame.D-2*t-g.sh/2:p.pl-t;
+    const head=DW29.on(p)?DW29.point(p,t).map(x=>x-t):[x,y,0];
+    const axis=DW29.on(p)?PR25.axis(p.driverWall29):2;
+    const inner=frame?frame.path[2].map(x=>x-t):[px,py,pz];
+    // The internal outlet points away from the shared wall. Its
+    // full span averages out the nonconstant modes along U.
     // Fraction of the piston in the mouth's open half-space: geometric
     // information only. No optical-shadow penalty is applied to pressure.
-    const delta=clamp(-1,(py-y)/r,1);
+    const delta=frame?clamp(-1,(inner[frame.v]-head[frame.v])*frame.V[frame.v]/
+      (axis===frame.v?1e-12:r),1):0;
     const exposed=g.bend?(Math.acos(-delta)+delta*Math.sqrt(1-delta*delta))/pi:0;
     const cut=p.slot?500*c/Math.max(g.split&&!g.shared?
       Math.max(p.ribDir==='h'?g.sw:g.sh,...g.areas.map(a=>a/(p.ribDir==='h'?g.sw:g.sh))):
-      Math.max(g.sw,g.sh),1e-8):1.841183781*c*1000/(pi*p.pd);
+      Math.max(g.sw,g.sh),1e-8):1.841183781*c*1000/(pi*Math.max(p.pd,p.ph29??p.pd));
     function mean(kx,ky,kz){
-      const k=g.bend?kz:ky,v=g.bend?pz:py;
-      const normal=Math.cos(g.bend?ky*py:kz*pz);
-      if(!p.slot)return normal*Math.cos(kx*px)*Math.cos(ky*py)*jinc(Math.hypot(kx,ky)*p.pd/2);
+      if(frame){
+        // Evaluate cos(k·x) factors using the inward mouth, not the
+        // exterior cut. A reflection changes the sign of odd modes.
+        const modes=[kx,ky,kz];
+        function rectangle(a,n,w,h){
+          const pt=frame.point(a,frame.exit,n);
+          return w*h*sinc(modes[frame.u]*w/2)*sinc(modes[frame.z]*h/2)*
+            modes.reduce((z,k,i)=>z*Math.cos(k*(pt[i]-t)),1)
+        }
+        let sum=rectangle(frame.px,frame.end+g.sh/2,g.sw,g.sh),area=g.sw*g.sh;
+        if(g.ribUp)for(const x of [g.ribX,g.ribX2].slice(0,g.ribCount)){
+          sum-=rectangle(x,frame.end+g.ribH/2,g.ribT,g.ribH);
+          area-=g.ribT*g.ribH
+        }
+        return sum/area
+      }
+      const k=ky,v=py,normal=Math.cos(kz*pz);
+      if(!p.slot)return normal*Math.cos(kx*px)*Math.cos(ky*py)*jinc(p.ph29==null?Math.hypot(kx,ky)*p.pd/2:Math.hypot(kx*p.pd,ky*p.ph29)/2);
       function rect(u,v,w,h){
         return w*h*Math.cos(kx*u)*sinc(kx*w/2)*Math.cos(k*v)*sinc(k*h/2);
       }
       let sum=rect(px,v,g.sw,g.sh),area=g.sw*g.sh;
-      if(g.ribCount&&(!g.bend||g.ribUp)){
+      if(g.ribCount){
         const horizontal=p.ribDir==='h';
         for(const z of [g.ribX,g.ribX2].slice(0,g.ribCount)){
           sum-=horizontal?rect(px-g.sw/2+g.ribH/2,z-t,g.ribH,g.ribT)
@@ -67,13 +87,14 @@ const Song13=(()=>{
       if(xy>upper**2)break;
       for(let k=i+j?0:1;xy+(k*fz)**2<=upper**2;k++){
         const f=Math.sqrt(xy+(k*fz)**2),kx=pi*i/W,ky=pi*j/H,kz=pi*k/D;
-        const driver=Math.cos(kx*x)*Math.cos(ky*y)*jinc(r*Math.hypot(kx,ky));
+        const basis=[kx,ky,kz];
+        const driver=basis.reduce((s,k,a)=>s*Math.cos(k*head[a]),1)*jinc(r*Math.hypot(...basis.filter((_,a)=>a!==axis)));
         const mouth=mean(kx,ky,kz),mult=(i?2:1)*(j?2:1)*(k?2:1);
         modes.push({i,j,k,f,driver,mouth,weight:mult,dd:mult*driver**2,pp:mult*mouth**2,dp:mult*driver*mouth});
       }
     }
     modes.sort((a,b)=>a.f-b.f);
-    return {modes,cut,exposed,px,py,pz,distance:Math.hypot(px-x,py-y,pz),volume:W*H*D/1e9};
+    return {modes,cut,exposed,px:inner[0],py:inner[1],pz:inner[2],distance:Math.hypot(...inner.map((x,i)=>x-head[i])),volume:W*H*D/1e9};
   }
 
   // Propagate [pressure,volume velocity] from the radiating end to the
@@ -262,7 +283,7 @@ const Song13=(()=>{
     const {exposed,modes}=a.geo;
     const facing=exposed<1e-8?'Внутреннее устье обращено от диффузора.':
       exposed>.999999?'Внутреннее устье обращено к диффузору.':
-      'Выше края внутреннего устья находится '+whole(100*exposed)+' % площади диффузора.';
+      'Со стороны открытого торца находится '+whole(100*exposed)+' % площади диффузора.';
     const filter=peak&&filtered?' Фильтры ослабляют сигнал здесь на '+decimal(-peak.filterDb)+' дБ.':'';
     const text=peak?(a.message?'Пик утечки выше порога проверки −20 дБ. Уровни даны относительно опорного давления динамика.':'Пик ниже порога проверки −20 дБ относительно опорного давления динамика.')+filter:
       'Между '+a.low+' и 1000 Гц локальный максимум не найден.';

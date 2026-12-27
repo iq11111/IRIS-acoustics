@@ -1,7 +1,7 @@
  push22(hist,JSON.stringify(p));mark22=true
 }
 function syncHistory22(){
- const now=JSON.stringify(p),focus=document.activeElement;
+ const now=JSON.stringify(p),focus=document.activeElement,changed=lastProject22!==null&&lastProject22!==now;
  if(!historyBusy22&&lastProject22!==null&&lastProject22!==now){
    // Capture paths that do not use replace() (imports, direct manipulation).
    if(!mark22&&!group22)push22(hist,lastProject22);
@@ -9,12 +9,17 @@ function syncHistory22(){
    if(focus?.matches('input,textarea')&&!focus.closest('dialog'))group22=focus
  }
  mark22=false;lastProject22=now;
+ if(changed)backup21.commit();
  const can=a=>a.length>1||!!a.length&&a.at(-1)!==now;
  $('undo').disabled=!can(hist);
  if($('back22')){$('back22').disabled=!can(hist);$('next22').disabled=!can(future22)}
 }
 function undo(redo=false){
  if(historyBusy22)return; dragging=false;wallChanging=false;
+ if(tab==='signal'&&redo!==true&&pendingSignal21()){
+  if(document.activeElement?.matches('input'))document.activeElement.blur();
+  discardSignal21();return
+ }
  const from=redo===true?future22:hist,to=redo===true?hist:future22,cur=JSON.stringify(p);
  while(from.length&&from.at(-1)===cur)from.pop();
  if(!from.length)return;
@@ -43,7 +48,11 @@ function initHistory22(){
  document.addEventListener('pointerdown',e=>{if(e.target.matches('canvas'))group22=e.target},true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{if(group22?.tagName==='CANVAS')setTimeout(()=>{if(group22?.tagName==='CANVAS')group22=null},60)},true)
 }
-function replace(q){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q)}catch(e){notify(e.message);return}if(DW29.on(q)&&!DW29.on(p)&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');remember();p=q;view.draw=false;editor();render()}
+function replace(q,newProject=false){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q)}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
+ const initial=q.nosov26,fitted=!newProject&&NosovFit29.replacement(p,q);
+ remember();if(newProject)signalDraft21=null;p=q;view.draw=false;editor();render();
+ if(fitted)notify(NosovFit29.notice(initial,q.nosov26))
+}
 
 $('undo').onclick=undo;
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.tagName==='INPUT')return;if(e.ctrlKey&&e.key==='s'){e.preventDefault();$('save').click()}});
@@ -54,9 +63,16 @@ function field(k,v=p[k],id='v_'){
 const grid=(keys,tri=false)=>'<div class="grid '+(tri?'tri':'')+'">'+keys.split(' ').map(k=>field(k)).join('')+'</div>';
 function changeTab(k){if(sheet==='walls')sheet='model';if(k==='cool'){driverTab9='cool';k='speaker'}tab=k;view.draw=false;view.cool=k==='speaker'&&driverTab9==='cool';editor();display();syncTab20(tab)}
 function headReset29(){
- if(DW29.key(p)==='front'||DW29.eligible(p))return;
+ if(p.ortho27||DW29.key(p)==='front'||DW29.eligible(p))return;
  p={...p,driverWall29:'front',x:p.w/2,y:p.h/2};
  notify('Для выбранной конструкции динамик возвращён на фасад. Проверьте посадку.')
+}
+function enclosureNav29(ortho){
+ const titles={sealed:'ЗЯ',vented:'Фазоинвертор',horn:'Рупор',qw:'ЧВ',bh:'Складной рупор',bp422:'Бандпасс 4',bp622:'Бандпасс 6',passive25:'Пассивный излучатель',iso29:'Изобарик',nosov26:'Ортогональная АС Носова <span>· ORTHO'+(p.nosov26?' ✓':'')+'</span>'};
+ const hints={sealed:'Закрытый ящик',passive25:'Короб с пассивным излучателем',nosov26:'Открыть оформление, 3D, прослушивание и раскрой'};
+ const selected=ortho?'nosov26':Isobaric29.active(p)?'iso29':p.bp22?'bp'+p.bp22.order+'22':p.fold|| (p.activePR25?'passive25':p.vent?'vented':p.horn?'horn':'sealed');
+ const buttons=Object.entries(titles).map(([id,title])=>'<button type="button" '+(ortho?'data-enclosure27':'id')+'="'+id+'" class="'+(id===selected?'active':'')+'" aria-pressed="'+(id===selected)+'"'+(hints[id]?' title="'+hints[id]+'"':'')+'>'+title+'</button>');
+ return group('Оформление','<nav id="'+(ortho?'o27_types':'enclosure')+'" class="seg">'+buttons.join('')+'</nav>'+(ortho?'':Isobaric29.panel(p)))
 }
 function editor(){
  headReset29();
@@ -64,10 +80,11 @@ function editor(){
  all('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.onclick=()=>changeTab(b.dataset.tab)});
  let html='';
  if(tab==='box'){
- html=group('Оформление','<nav id="enclosure" class="seg"><button id="sealed" class="'+(!p.activePR25&&!p.bp22&&!p.fold&&!p.vent&&!p.horn?'active':'')+'" title="Закрытый ящик">ЗЯ</button><button id="vented" class="'+(p.vent?'active':'')+'">Фазоинвертор</button><button id="horn" class="'+(p.horn?'active':'')+'">Рупор</button><button id="qw" class="'+(p.fold==='qw'?'active':'')+'">ЧВ</button><button id="bh" class="'+(p.fold==='bh'?'active':'')+'">Складной рупор</button><button id="bp422" class="'+(p.bp22?.order===4?'active':'')+'">Бандпасс 4</button><button id="bp622" class="'+(p.bp22?.order===6?'active':'')+'">Бандпасс 6</button><button id="passive25" class="'+(p.activePR25?'active':'')+'" title="Короб с пассивным излучателем">Пассивный излучатель</button><button type="button" id="nosov26" title="Открыть оформление, 3D, прослушивание и раскрой">Ортогональная АС Носова <span>· ORTHO'+(p.nosov26?' ✓':'')+'</span></button></nav>')+
+ html=enclosureNav29(false)+
  (p.bp22?bp22Editor():p.fold?(p.free?freeFields():mazeFields()):
  (p.horn?group('Передний рупор · 1 секция','<nav class="seg" style="margin-bottom:10px"><button id="con" class="'+(p.profile==='con'?'active':'')+'">Конус</button><button id="exp" class="'+(p.profile==='exp'?'active':'')+'">Экспонента</button></nav>'+grid('s1 s2 len vtc')+'<p>Задняя камера закрыта. Vtc задаётся в литрах. Сечения круглые.</p><button id="hornRead" class="outline full">Параметры Hornresp</button>'):'')+
- group(p.horn?'Задняя камера · снаружи':'Внешние размеры',grid('w h d',true)+'<div style="height:10px"></div>'+grid('t brace')+''+(p.activePR25?'':'<button id="tune" class="outline full">Подобрать размеры</button>')+'')+
+ group(p.horn?'Задняя камера · снаружи':shape29.planar29(p)?'Полость плюс две толщины':p.shape29?.cuts29?'Заготовка до дополнительных срезов':'Внешние размеры',grid('w h d',true)+
+   (p.shape29?.cuts29||shape29.planar29(p)?'<p id="builtSize29"></p>':'')+'<div style="height:10px"></div>'+grid('t brace')+''+(p.activePR25?'':'<button id="tune" class="outline full">Подобрать размеры</button>')+'')+
  group('Положение динамика',panelHead29()+grid('x y')+'<p>'+headAxes29(p)+'</p>')+
  (p.vent?slotControls():''));
  }else if(tab==='speaker'){
@@ -83,6 +100,8 @@ function editor(){
  if(tab==='box')$('passive25').onclick=()=>switchType('',false,false,true);
  if(tab==='box'&&$('v_x')){
   const host=$('v_x').closest('.group');
+  if($('padEdit29'))$('padEdit29').onclick=()=>openSolid18(true);
+  for(const name of ['shapeHead29','shapePipe29'])if($(name))$(name).onchange=e=>commitFacet29(e.target.value,name==='shapePipe29',null,true,true);
   if($('driverWall29')){
    $('driverWall29').onchange=e=>{
     const f=e.target.value,[w,h]=PR25.dims(p,f);
@@ -92,10 +111,11 @@ function editor(){
    };
    $('showHead29').onclick=()=>cameraPR25(DW29.key(p))
   }
-  host.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">По X</button><button class="outline" id="centerY">По Y</button></div>');
+  host.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">'+(DW29.side(p)?'По Z':'По X')+'</button><button class="outline" id="centerY">По Y</button></div>');
   $('driverCenter').onclick=()=>centerDriver('xy');$('centerX').onclick=()=>centerDriver('x');$('centerY').onclick=()=>centerDriver('y')
  }
- if(tab==='box'){$('sealed').onclick=()=>switchType('');$('bp422').onclick=()=>bp22Switch(4);$('bp622').onclick=()=>bp22Switch(6);if(p.bp22)bp22Bind();$('vented').onclick=()=>switchType('',true);$('horn').onclick=()=>switchType('',false,true);
+ if(tab==='box'&&p.fold==='bh')$('enclosure').insertAdjacentHTML('afterend','<p id="bhNote29">Свёрнутый тыловой рупор. Как у ЧВ, сверху видны повороты канала. За динамиком расположена задняя камера, дальше идут горло и канал к устью. В исходной схеме сечение ступенчато растёт. При ручной перестройке проверьте сечения.</p>');
+ if(tab==='box'){Isobaric29.bind();$('sealed').onclick=()=>switchType('');$('bp422').onclick=()=>bp22Switch(4);$('bp622').onclick=()=>bp22Switch(6);if(p.bp22)bp22Bind();$('vented').onclick=()=>switchType('',true);$('horn').onclick=()=>switchType('',false,true);
  $('qw').onclick=()=>switchType('qw');$('bh').onclick=()=>switchType('bh');
  if(p.fold==='qw')qwBind26();
  if(p.fold&&p.free){bindFree()}else if(p.fold){
@@ -113,7 +133,13 @@ function editor(){
   el.onfocus=()=>{el.dataset.initial=JSON.stringify(p);el.select()};
   el.oninput=()=>{
     const v=el.valueAsNumber,q={...p,[k]:v}; if(!valid(k,v)||Math.min(q.w,q.h,q.d)<=2*q.t)return;
-    if(el.dataset.initial){remember();delete el.dataset.initial}
+    if(k==='ph29'||k==='pd'){
+      if(q.ph29===q.pd)q.ph29=null;
+      if(k==='ph29'||Tube29.oval(q)||Tube29.oval(p)){
+        const why=ovalIssue29(q,p);
+        if(why){el.setCustomValidity(why);return}
+      }
+    }
     if(k==='measureTemp'&&p.blMode==='baseline')q.magTemp=v;
     if(driverKeys.includes(k))q.source='Вручную';
     if(k==='xmax'&&v!==p.xmax&&p.coil14?.appliedXmax!=null){q.coil14={...p.coil14};delete q.coil14.appliedXmax}
@@ -123,7 +149,7 @@ function editor(){
     }
     if(k==='coilTemp'&&['cold','rise'].includes(p.thermal))q.thermal=q.coilTemp===q.measureTemp?'cold':'rise';
     if(k==='measureTemp'&&p.thermal==='rise'&&q.coilTemp===v)q.thermal='cold';
-    if(k==='d'&&isElbow(p))q.pl=round(p.pl+q.d-p.d);
+    if(isElbow(p)&&['w','h','d'].includes(k))q.pl=round(p.pl+Elbow29.frame(q).D-Elbow29.frame(p).D);
     if(k==='disp'&&!setInstalledVolume(q,v))return;
     if(['diam','cut','driverDepth','disp'].includes(k))resolveEstimate9(q,k);
     if(['diam','cut','driverDepth','flange','t','disp'].includes(k)){
@@ -131,16 +157,47 @@ function editor(){
     }
     if(q.slot&&q.rib){
      const axis=q.ribDir==='h'?'py':'px',reach=q.ribDir==='h'?'sw':'sh';
+     if(isElbow(q)&&['w','h','d','t','sh','ribT'].includes(k)){
+      Elbow29.sync(q);Elbow29.follow(q,p);
+      const a=portRibLayout(q);
+      if(a.span<a.n*q.ribT+(a.n+1)*.1-1e-8){el.setCustomValidity('Рёбра перекрывают щель. Увеличьте сечение или уменьшите толщину.');return}
+     }
      if(k===axis){q.ribX+=q[axis]-p[axis];q.ribX2=clamp(q.ribX2+q[axis]-p[axis],0,3000)}
      if(k===reach&&p.ribH===p[reach])q.ribH=q[reach];
-     if(view.magnet&&['w','h','t','sh','sw','ribT'].includes(k)&&p.vent){
+     if(view.magnet&&['w','h','d','t','sh','sw','ribT'].includes(k)&&p.vent){
       const old=portRibLayout(p);
       if(Math.abs(old.ribX-p.ribX)<.01&&(p.ribCount===1||Math.abs(old.ribX2-p.ribX2)<.01)){fitPort(q);alignPortRibs(q)}
      }
     }
-    const adjusted=adjust(q);if(!adjusted)return;if(DW29.on(adjusted)&&DW29.problem(adjusted)&&!DW29.problem(p))return;if(p.activePR25&&['w','h','d','t'].includes(k))adjusted.pr25=stretchPR25(p,adjusted,false,view.magnet);p=adjusted; schedule()
+    const adjusted=adjust(q);
+    if(!adjusted||shape29.active(adjusted)&&!shape29.calc(adjusted))return;
+    if(shape29.active(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','sw','sh','diam','depth','cut'].includes(k)
+       &&shape29.invalidChange(adjusted,p)){el.setCustomValidity(shape29.fit({...adjusted}));return}
+    el.setCustomValidity('');
+    if(adjusted.vent&&Bell29.any(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','diam','depth','cut'].includes(k)){
+     const why=BellUI29.issue(adjusted);
+     if(why){el.setCustomValidity(why);return}
+    }
+    if(DW29.any(adjusted)&&DW29.problem(adjusted)&&!DW29.problem(p)){
+     const reason=DW29.problem(adjusted);el.setCustomValidity(reason);notify(reason);return
+    }
+    if(isElbow(adjusted)&&['w','h','d','t','sh','pl','ribT','ribH','x','y'].includes(k)){
+     const why=elbowIssue29(adjusted);
+     if(why&&!elbowIssue29(p)){notify(why);return}
+    }
+    if(p.activePR25&&['w','h','d','t'].includes(k))adjusted.pr25=stretchPR25(p,adjusted,false,view.magnet);
+    if(el.dataset.initial){remember();delete el.dataset.initial}
+    p=adjusted;schedule()
   };
-  el.onchange=()=>{if(el.valueAsNumber!==p[k]&&el.valueAsNumber!==round(p[k])){el.value=round(p[k]);notify('Проверьте диапазон поля и толщину стенок')}}
+  el.onchange=()=>{
+    if(k==='ph29'||k==='pd'){
+      const value=k==='pd'?p.pd:+Tube29.height(p).toFixed(2);
+      if(el.valueAsNumber!==value&&el.valueAsNumber!==round(value)){
+        notify(el.validationMessage||'Проверьте размеры трубы.');el.value=round(value)
+      }
+      el.setCustomValidity('');return
+    }
+    const reason=el.validity.customError?el.validationMessage:'';el.setCustomValidity('');if(el.valueAsNumber!==p[k]&&el.valueAsNumber!==round(p[k])){el.value=round(p[k]);notify(reason||'Проверьте диапазон поля и толщину стенок')}}
  })
 }
 function derived(){tsBadge(p);paintEstimates9();if($('derived'))$('derived').innerHTML='<span tabindex="0" data-drvhint="qts">Qts '+fmt(1/(1/p.qms+1/p.qes),3)+'</span> · <span tabindex="0" data-drvhint="ebp">EBP '+fmt(p.fs/p.qes,1)+' Гц</span>'}
@@ -162,8 +219,11 @@ function portOptions(){
  $('portForm').oninput=info;info();$('portForm').onsubmit=e=>{e.preventDefault();const q=info();if(q){replace(q);$('dialog').close();showPage('port',true)}}
 }
 function tune(){
- if(DW29.on(p))return notify('Выберите размеры корпуса вручную или верните динамик на фасад.');
- if(Dock26.active(p))return notify('Автоподбор для фасада. Укажите размеры и длину в параметрах бокового или тылового порта.');
+ const elbowFrame=isElbow(p)?Elbow29.frame(p):null;
+ if(!elbowFrame&&DW29.on(p))return notify('Выберите размеры корпуса вручную или верните динамик на фасад.');
+ if(!elbowFrame&&Dock26.active(p))return notify('Автоподбор для фасада. Укажите размеры и длину в параметрах бокового или тылового порта.');
+ const dimension=elbowFrame?['w','h','d'][elbowFrame.z]:'d';
+ const label=fields[dimension][0];
  const b=port(),vent=p.vent;let speed=p.speed;
  if(multi20(p))return openPorts20();
- modal('Подбор размеров', '<p>Задайте полезный объём'+(vent?' и частоту настройки. Изменятся глубина короба и длина порта':'. Изменится глубина короба')+'. Ширина, высота и положение динамика сохранятся.</p><div class="grid"><label class="field">Чистый объём<div class="entry"><input id="target" type="number" step="any" value="'+(result?result.net.toFixed(2):50)+'"> л</div></label>'+
+ modal('Подбор размеров', (elbowFrame?'<p>Задайте чистый объём и настройку Fb. Изменяемый размер · <b>'+label+'</b>. Длина порта подбирается для выбранной стенки. Положение динамика сохраняется.</p>':'<p>Задайте полезный объём'+(vent?' и частоту настройки. Изменятся глубина короба и длина порта':'. Изменится глубина короба')+'. Ширина, высота и положение динамика сохранятся.</p>')+'<div class="grid"><label class="field">Чистый объём<div class="entry"><input id="target" type="number" step="any" value="'+(result?result.net.toFixed(2):50)+'"> л</div></label>'+

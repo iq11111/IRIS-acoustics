@@ -8,8 +8,15 @@ function syncPort(){
  syncRoute26();
  if(!p.vent)return;
  if($('songPulse13')&&multi20(p))$('songPulse13').hidden=true;
- syncElbow();syncPortTools();
- if($('v_pl'))$('v_pl').max=round(p.bend?Math.min(5000,p.d+p.h-3*p.t-p.sh):Dock26.length(p)-p.t);
+ syncElbow();syncPortTools();BellUI29.sync();
+ if($('v_pl'))$('v_pl').max=round(shape29.active(p)?(port().localD-p.t):p.bend?Math.min(5000,Dock26.length(p)+Elbow29.frame(p).H-3*p.t-p.sh):Dock26.length(p)-p.t);
+ if($('v_ph29')&&document.activeElement!==$('v_ph29'))$('v_ph29').value=+Tube29.height(p).toFixed(2);
+ if($('round29'))$('round29').disabled=!Tube29.oval(p);
+ if($('ovaSection29')){
+   const b=port(),info=$('ovaSection29');
+   info.textContent=(Tube29.oval(p)?'Эллипс':'Круг')+' · '+fmt(b.a/100,2)+' см² · вырез '+Bell29.text(p,x=>fmt(x,1))+' мм.'+
+     (Bell29.on(p)?'':Tube29.oval(p)?' Стенка 3 мм на осях. Поправка торцов — оценка. Проверьте Fb по импедансу.':' Стенка 3 мм.')
+ }
  for(let k of ['pd','pl','sw','sh','px','py','ribH','ribT','ribX','ribX2','y']){
   const el=$('v_'+k);if(el&&document.activeElement!==el)el.value=round(p[k])
  }
@@ -21,7 +28,13 @@ function syncPort(){
  (p.rib?'<div class="row"><span>'+(two?'Два ребра':'Ребро')+'</span><div class="push"></div>−'+fmt(b.blocked/100,2)+' см²</div><div class="row"><span>Жёсткость '+label+'</span><div class="push"></div><b>× '+fmt(r?.ratio,2)+'</b></div>'+
  '<small>Просветы '+a.clear.map(x=>fmt(x,1)).join(' / ')+' мм</small><br>':'')+
  (p.floor||p.side22?'<small>Щель '+fmt(p.sw,1)+' × '+fmt(p.sh,1)+' мм</small>':'');
- if($('joinRib'))$('joinRib').textContent=p.ribH===a.reach?(two?'Укоротить рёбра':'Укоротить ребро'):(a.horizontal?'До правой стенки':b.ribUp?'До дна и задней стенки':'Довести до дна')
+ if($('ribFit29')){
+  const full=p.ribH===a.reach,el=$('ribFit29'),button=$('joinRib');
+  el.classList.toggle('warn',!full);
+  el.textContent=(full?(a.horizontal?'Во всю ширину щели':'Во всю высоту щели'):'Сохранён неполный вылет')+' · '+fmt(p.ribH,1)+' мм';
+  if(button){button.hidden=full;button.textContent='Подогнать под щель'}
+ }
+ else if($('joinRib'))$('joinRib').textContent=p.ribH===a.reach?(two?'Укоротить рёбра':'Укоротить ребро'):(a.horizontal?'До правой стенки':b.ribUp?'До дна и задней стенки':'Довести до дна')
 }
 function heatmap(a,peak){
  const c=document.createElement('canvas');c.width=51;c.height=25;
@@ -32,7 +45,7 @@ function heatmap(a,peak){
 function stiffnessDetail(){
  const d=rigidity;if(!d)return '<p>Задайте щелевой канал с полкой длиннее толщины фасада.</p>';
  const b=port(),a=d.bare,k=d.braced,m=Math.max(a.peak,k.peak),surface=d.horizontal?(p.side22==='right'?'перегородки':'левой стенки'):p.side22?'участка крышки':'полки';
- return (p.bend?'<p>Расчёт горизонтального участка без учёта сцепления с вертикальной доской.</p>':'')+'<h3>Прогиб '+surface+' при перепаде 100 Па</h3><div class="heat"><div>Без рёбер'+heatmap(a.map,m)+'</div><div>Текущий вариант'+heatmap(k.map,m)+'</div></div><p>Фасад внизу. Слева направо — '+(d.horizontal?'от верха к низу стенки':'по ширине полки')+'. Общая шкала от синего (0) до красного ('+fmt(m,2)+' мкм).</p>'+
+ return (p.bend?'<p>Расчёт полки без учёта сцепления с доской после поворота.</p>':'')+'<h3>Прогиб '+surface+' при перепаде 100 Па</h3><div class="heat"><div>Без рёбер'+heatmap(a.map,m)+'</div><div>Текущий вариант'+heatmap(k.map,m)+'</div></div><p>Фасад внизу. Слева направо — '+(d.horizontal?'от верха к низу стенки':'по ширине полки')+'. Общая шкала от синего (0) до красного ('+fmt(m,2)+' мкм).</p>'+
  table(['Показатель','Без рёбер','Сейчас'],[
  ['Чистое сечение, см²',fmt(p.sw*p.sh/100,2),fmt(b.a/100,2)],
  ['Пик прогиба, мкм',fmt(a.peak,3),fmt(k.peak,3)],['Средний прогиб, мкм',fmt(a.avg,3),fmt(k.avg,3)],
@@ -64,7 +77,11 @@ function working(q,info){
   const u=clamp(((info||ventClearance(q)).gap-q.gapA)/(q.gapB-q.gapA),0,1);
   factor=(q.reA+u*(q.reB-q.reA))/q.re
  }
- if(q.shape29)q={...q,airShapeLitres29:shape29.calc(q)?.L};
+ if(q.shape29&&shape29.active(q)){
+  const a=shape29.calc(q);
+  if(!a)throw Error('Проверьте толщину стенок и габариты полости.');
+  q={...q,airShapeLitres29:a.L,apertures29:shape29.mountingData(q),portReach29:q.vent?shape29.portReach(q,portGeometry(q)):null,liningAir29:q.foam20?foamShape29.layout(q):null}
+ }
  return acousticPair({...q,re:q.re*factor,qes:motorQes(q,factor),brace:q.brace+((q.fold||q.bp22)?0:ribLitres(q))})
 }
 function clearanceWarning(){

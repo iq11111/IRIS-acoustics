@@ -6,8 +6,8 @@ const Preview15=(()=>{
  const hz=f=>String(+f.toFixed(1)).replace('.',',')+' Гц';
  function changes(a,b){
   const different=(...keys)=>keys.some(k=>a[k]!==b[k]);
-  const driver=different('x','y'),outer=different('px','py'),depth=different('d');
-  const duct=outer||different('pl')||depth&&b.bend;
+  const driver=different('x','y'),outer=different('px','py','pd','ph29')||Bell29.outside(a)!==Bell29.outside(b),depth=different('d');
+  const duct=outer||different('pl')||Bell29.inside(a)!==Bell29.inside(b)||depth&&b.bend;
   const ribs=!!(b.rib&&(duct||different('ribX','ribX2')));
   return driver||duct||ribs||depth?{driver,outer,inner:!!duct,duct:!!duct,ribs,depth}:null
  }
@@ -907,7 +907,7 @@ function openWaves28(startHz,drive){
  const c=q.speed??343,ids=[0,...tubes20(q).map(t=>t.tubeId28).sort((a,b)=>a-b)],twin=hasTwin21(q);
  const total='#f5fbff',colour=id=>id<0?total:palette28[id];
  const sorted=a=>[...a.waves28].sort((a,b)=>a.id-b.id);
- const label=a=>a.id?'№'+a.id+' · '+tubeNames28[a.wall]:twin?'Два динамика':'Динамик';
+ const label=a=>a.id?'№'+a.id+' · '+tubeNames28[a.wall]:twin?'Динамики × '+Drivers29.count(q):'Динамик';
  const d=lab18('Сложение фаз','Фазоинвертор · расчёт в точке прослушивания',
   '<div class="w28head"><div><strong id="w28sum"></strong><small>Сумма · '+n18(q.dist,2)+' м от центра фасада · угол '+n18(q.angle)+'° · '+n18(q.volts,2)+' В RMS</small></div>'+
   '<label><input id="w28num" type="number" step="any" min="10" max="1000" aria-label="Частота, Гц"> Гц</label></div>'+
@@ -918,7 +918,7 @@ function openWaves28(startHz,drive){
   '<div class="i18row"><label>Сравнить с <select id="w28ref">'+sorted(r.rows[0]).map(a=>'<option value="'+a.id+'">'+label(a)+'</option>').join('')+'</select></label>'+
   '<button type="button" id="w28fb">К настройке Fb</button><button type="button" id="w28csv">Скачать CSV</button><button type="button" id="w28more">Эксперименты с фазой</button></div>'+
   '<details><summary>Как читать графики и где границы расчёта</summary><p>Стрелки по умолчанию отложены одна за другой. Длина стрелки пропорциональна звуковому давлению, угол показывает фазу. Сонаправленные вклады усиливают друг друга, противоположные частично или полностью гасятся. Белая линия и белая стрелка показывают сумму. Δφ — разность фаз относительно выбранного источника.</p>'+
-  '<p>В каждой ветви учтены сечение, эффективная длина, потери и зазор до противоположной стенки. Все трубы работают на общую камеру. Применены фильтры сигнала. Вклад утечек отнесён к динамику.'+(twin?' Показана сумма обеих головок, путь указан до центра первой.':'')+'</p>'+
+  '<p>В каждой ветви учтены сечение, эффективная длина, потери и зазор до противоположной стенки. Все трубы работают на общую камеру. Применены фильтры сигнала. Вклад утечек отнесён к динамику.'+(twin?' Показана сумма всех головок, путь указан до центра первой.':'')+'</p>'+
   '<p>В таблице дан прямой путь до центра каждого излучателя. В интеграле Рэлея учтены пути от разных участков отверстия. pΣ = Σpᵢ, SPL = 20 lg(|pΣ| / 20 мкПа). Фаза отсчитана от входа с вычетом общей задержки '+n18(1000*q.dist/c,2)+' мс. Перенос на тыл сам по себе не разворачивает фазу на 180°.</p>'+
   '<p>Малый сигнал, единое давление в камере, излучение в 2π. Оценка для длинных волн. Геометрический путь не описывает огибание корпуса. Дифракция, затенение, взаимная нагрузка устьев, комната и нелинейный шум исключены. На графике область выше '+n18(r.limitHz,0)+' Гц затемнена. Перед изготовлением проверьте прототип измерением.</p></details>');
  d.id='w28';
@@ -1415,27 +1415,34 @@ function inspect(song13=null){
  const list=[],add=(s,level='bad')=>list.push({s,level}),{u,v,eq}=port(),m=Math.min(p.x,p.y,DW29.dim(p)[0]-p.x,DW29.dim(p)[1]-p.y)-p.diam/2;
  if(DW29.on(p)&&DW29.problem(p))add(DW29.problem(p));
  shape29.issues(p,add);
+ const realShape29=shape29.active(p);
  if(p.activePR25){const a=p.pr25,why=PR25.fault(p),pi=(s,level='warn')=>list.push({s,level,pi25:true});if(why)pi(why,'bad');if(PR25.buried(p))pi('Проверьте внутренний зазор ПИ. Габаритные объёмы с запасом на ход пересекаются.');if(!a.disp)pi('Не задано вытеснение ПИ. Сейчас принято 0 л.');if(a.example||a.estimated)pi('Проверьте паспорт и размеры ПИ. В проекте есть стартовые значения.');if(!a.x)pi('Не задан Xmax ПИ. Ход рассчитан без проверки предела.');else if(result?.pr25){const b=peak('prExc');if(b.prExc>a.x)pi('Ход одного ПИ '+fmt(b.prExc,1)+' мм при '+fmt(b.f)+' Гц превышает Xmax. Снизьте напряжение или настройте срез по низким.')}}
- if(hasTwin21(p)){const issue=twinProblem21(p);if(issue)list.push({s:issue,level:'bad',twin21:true});const v=ventClearance({...p,x:p.twin21.x,y:p.twin21.y,twin21:null});if(v.minGap<=0||v.minGap<p.ventMin)list.push({s:'Недостаточный зазор у второй головки. Проверьте глубину и препятствия.',level:'bad',twin21:true})}
+ if(hasTwin21(p)){const issue=twinProblem21(p);if(issue)list.push({s:issue,level:'bad',twin21:true});for(const [i,d] of Drivers29.extra(p).entries()){const v=ventClearance(Drivers29.local(p,d));if(v.minGap<=0||v.minGap<p.ventMin)list.push({s:'Недостаточный зазор у динамика '+(i+2)+'. Проверьте глубину и препятствия.',level:'bad',twin21:true})}}
  if(p.mount==='flush'&&p.flange>=p.t)add('Выборка под фланец проходит насквозь. Увеличьте толщину фасада или выберите наружный монтаж.');
- if(isPair(p)&&['back','tandem'].includes(p.isoLayout22)&&!p.fold&&p.dist*1000*Math.cos(p.angle*Math.PI/180)<=driverExtension(p))add('Слушатель позади плоскости внешнего диффузора. Увеличьте расстояние или уменьшите угол. Оценка звукового давления здесь ненадёжна.','warn');
- if(isPair(p)&&p.isoLayout22!=='back'&&p.xmax&&p.isoGap<=2*p.xmax)add('Проставка пары мала для запаса 2 × Xmax. Проверьте колпачки и подвесы.','warn');
- if(m<0)add('Динамик выходит за границу фасада. Увеличьте панель или сдвиньте центр.');
- else if(m<p.t)add('Фланец заходит на область боковых стенок. Проверьте вырез и крепёж.','warn');
- if(p.cut>=p.diam)add('Монтажный вырез должен быть меньше фланца.');
- if(p.cut&&m+(p.diam-p.cut)/2<p.t)add('Вырез динамика пересекает стенку.');
- if(!(isPair(p)&&p.isoLayout22==='back')&&p.depth>=DW29.dim(p)[2]-p.t)add('Магнит не помещается по глубине.');
- if(p.sd>Math.PI*p.diam*p.diam/400)add('Площадь Sd больше площади фланца. Проверьте единицы.');
+ if(isPair(p)){
+  const error=Isobaric29.issue(p);
+  if(error)add(error);
+  for(const warning of Isobaric29.warnings(p))add(warning,'warn')
+ }
+ if(p.contour29){
+  const msg=Frame29.reference(p)||(!realShape29&&!p.bp22&&Frame29.mounted(p,...DW29.dim(p).slice(0,2)))||Frame29.divider(p);
+  if(msg)add(msg)
+ }else if(!realShape29&&m<0)add('Динамик выходит за границу фасада. Увеличьте панель или сдвиньте центр.');
+ else if(!realShape29&&m<p.t)add('Фланец заходит на область боковых стенок. Проверьте вырез и крепёж.','warn');
+ if(!p.contour29&&p.cut>=p.diam)add('Монтажный вырез должен быть меньше фланца.');
+ if(!p.contour29&&!realShape29&&p.cut&&m+(p.diam-p.cut)/2<p.t)add('Вырез динамика пересекает стенку.');
+ if(!realShape29&&!(isPair(p)&&p.isoLayout22==='back')&&p.depth>=DW29.dim(p)[2]-p.t)add('Магнит не помещается по глубине.');
+ if(!p.contour29&&p.sd>Math.PI*p.diam*p.diam/400)add('Площадь Sd больше площади фланца. Проверьте единицы.');
  if(p.vent){
- if(p.side22?p.sw+3*p.t>p.w||p.h-2*p.t<5:p.floor?p.sh+3*p.t>p.h:Math.min(p.px-u/2,Dock26.width(p)-p.px-u/2,p.py-v/2,Dock26.height(p)-p.py-v/2)<p.t-.001)add('Канал пересекает стенку. Проверьте сечение и координаты порта.');
+ if(!realShape29&&(p.side22?p.sw+3*p.t>p.w||p.h-2*p.t<5:p.floor?p.sh+3*p.t>(p.bend?Elbow29.frame(p).H:p.h):Math.min(p.px-u/2,Dock26.width(p)-p.px-u/2,p.py-v/2,Dock26.height(p)-p.py-v/2)<p.t-.001))add('Канал пересекает стенку. Проверьте сечение и координаты порта.');
  if(clearance()<0)add(Dock26.active(p)?'Проверьте зазор. Расчётный габарит корзины пересекается с портом.':'Динамик пересекается с портом.');
  if(p.pl<p.t)add('Длина порта меньше толщины фасада.');
  if(p.bend){
-  if(port().gap13?.blocked)add('Зазор над Г-портом равен нулю. Выход перекрыт, расчёт как для закрытого ящика.');
-  else if(port().topGap<p.sh)add('Зазор над Г-портом '+fmt(port().topGap,2)+' мм. Свободный выход сужен. Увеличьте расстояние до крышки.','warn')
+  if(port().gap13?.blocked)add('Зазор у выхода Г-порта равен нулю. Выход перекрыт, расчёт как для закрытого ящика.');
+  else if(port().topGap<p.sh)add('Зазор у выхода Г-порта '+fmt(port().topGap,2)+' мм. Свободный выход сужен. Увеличьте зазор после поворота.','warn')
  }else if(port().gap13?.blocked)add('Порт упирается в противоположную стенку. Выход перекрыт, расчёт как для закрытого ящика.');
- else if(p.pl>Dock26.length(p)-p.t)add('Порт упирается в противоположную стенку. Увеличьте габарит или измените сечение.');
- else if(!multi20(p)&&Dock26.length(p)-p.t-p.pl<(p.slot?Math.min(p.sw,p.sh):eq))add('Зазор за портом '+fmt(port().topGap,2)+' мм. '+(port().gap13?.active?'Сужение учтено в АЧХ.':'Устье у стенки может изменить настройку.'),'warn');
+ else if(port().topGap<0)add('Порт упирается в противоположную стенку. Увеличьте габарит или измените сечение.');
+ else if(!multi20(p)&&port().topGap<(p.slot?Math.min(p.sw,p.sh):eq))add('Зазор за портом '+fmt(port().topGap,2)+' мм. '+(port().gap13?.active?'Сужение учтено в АЧХ.':'Устье у стенки может изменить настройку.'),'warn');
  if(p.slot&&Math.max(p.sw/p.sh,p.sh/p.sw)>6)add('Узкая щель. Поправка по равновеликому диаметру может быть неточной.','warn');
  }
  if(cooling.minGap<=0){if(p.depth<p.d-p.t||cooling.obstacle!=='Задняя стенка')add('Перекрыта ось керна или есть пересечение. Преграда — '+cooling.obstacle+'.')}

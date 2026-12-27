@@ -55,7 +55,10 @@ function space(p,quality,first){
 // strips at each hole. Circular caps use a sine substitution near tangency.
 function integrate(b,fn,limits){
  const {w,h,holes=[]}=b.plate,x0=limits?.[0]??0,x1=limits?.[1]??w,yA=limits?.[2]??0,yB=limits?.[3]??h,breaks=[x0,x1];
- for(const r of holes)for(const d of [-1,1])breaks.push(clamp(r.x+d*(r.r||r.w/2),x0,x1));
+ for(const r of holes){
+  const h=r.r||r.w/2;
+  for(const x of r.outline?Frame29.knots(r.outline,r.angle):[-h,h])breaks.push(clamp(r.x+x,x0,x1))
+ }
  breaks.sort((a,b)=>a-b);
  for(let z=1;z<breaks.length;z++){
   const lo=breaks[z-1],hi=breaks[z];if(!(hi>lo))continue;
@@ -63,7 +66,7 @@ function integrate(b,fn,limits){
   // A driver and a port can be disjoint in 2D but tangent to opposite
   // ends of the same x strip. Map BOTH ends quadratically in this case
   // so neither sqrt cap degrades the pressure, inertia or stiffness.
-  const multiple=arcs.length>1;
+  const multiple=arcs.length>1||!!arcs[0]?.outline;
   const circ=multiple?{x:(lo+hi)/2,r:(hi-lo)/2}:arcs[0];
   const a=multiple?-pi/2:circ?Math.asin(clamp((lo-circ.x)/circ.r,-1,1)):lo;
   const e=multiple?pi/2:circ?Math.asin(clamp((hi-circ.x)/circ.r,-1,1)):hi;
@@ -73,7 +76,11 @@ function integrate(b,fn,limits){
    const intervals=[];
    for(const r of holes){
     if(Math.abs(x-r.x)>=(r.r||r.w/2))continue;
-    const r0=r.r?sq(Math.max(0,r.r*r.r-(x-r.x)**2)):r.h/2;
+    if(r.outline){
+      const cut=Frame29.slice(r.outline,r.angle,x-r.x);
+      if(cut)intervals.push(cut.map(v=>clamp(r.y+v,yA,yB)));continue
+    }
+    const r0=r.r?sq(Math.max(0,r.r*r.r-(x-r.x)**2))*((r.ry??r.r)/r.r):r.h/2;
     intervals.push([clamp(r.y-r0,yA,yB),clamp(r.y+r0,yA,yB)]);
    }
    intervals.push([yB,yB]);intervals.sort((a,b)=>a[0]-b[0]);
@@ -146,14 +153,21 @@ function matrix(mesh,p,opt){
  // Approximate driver's stationary mass and the applied axial reaction
  // on the annulus, separate from the moving mass already in the T/S model.
  const stock=mass;
- const ring=arr(N),face=blocks.find(b=>b.plate.face==='front');
+ const target=DW29.on(p)?p.driverWall29:'front';
+ const ring=arr(N),face=blocks.find(b=>b.plate.face===target&&(!p.contour29&&!DW29.on(p)||b.plate.holes?.some(h=>h.role==='driver')));
  const advanced=driver.stationary>0&&(opt.totalKg>0||opt.cgMm!==0||spring||opt.mmdG>0);
  const X=advanced?arr(N):null,Y=advanced?arr(N):null;
  if(face){
   const radius=(p.cut>0?p.cut+p.diam:1.9*p.diam)/4000;
-  const m=40;let hits=0;
+  // The screw locations are real when provided. With adhesive or an
+  // unspecified pattern, average the reaction over the mounting land.
+  const c=p.contour29;
+  const points=c?Frame29.bolts(c.bolts.count?c:{...c,bolts:{mode:'mid',count:40,start:0}},true):null;
+  const hole=face.plate.holes.find(h=>h.role==='driver');
+  const m=points?points.length:40;let hits=0;
   for(let i=0;i<m;i++){
-   const angle=tau*i/m,x=p.x/1000+radius*Math.cos(angle),y=p.y/1000+radius*Math.sin(angle);
+   const angle=tau*i/m,x=points?hole.x+points[i][0]/1000:(hole?.x??p.x/1000)+radius*Math.cos(angle),
+     y=points?hole.y+points[i][1]/1000:(hole?.y??p.y/1000)+radius*Math.sin(angle);
    if(x<0||x>face.plate.w||y<0||y>face.plate.h)continue;
    const {w,u,v}=basis(face,x,y);
    for(let j=0;j<face.n;j++)ring[face.first+j]+=w[j];
@@ -199,7 +213,7 @@ function matrix(mesh,p,opt){
   const plate=b.plate;
   for(const z of [.1,.9])for(const x of [.1,.9]){
    const X=x*plate.w,Z=z*plate.h;
-   if(plate.holes?.some(r=>r.r?Math.hypot(X-r.x,Z-r.y)<=r.r:Math.abs(X-r.x)<=r.w/2&&Math.abs(Z-r.y)<=r.h/2))
+   if(plate.holes?.some(r=>r.outline?Frame29.within(r,X,Z):r.r?((X-r.x)/r.r)**2+((Z-r.y)/(r.ry??r.r))**2<=1:Math.abs(X-r.x)<=r.w/2&&Math.abs(Z-r.y)<=r.h/2))
     throw Error('Точка опоры попала в вырез днища. Перенесите отверстие или обнулите жёсткость опор.');
    const v=basis(b,X,Z).w;
    feet29.push({i:b.first,v});
@@ -356,7 +370,7 @@ function blockedPressure(b,q,port,rect,fn){
  const reachesBack=port.gap13.clearance===0;
  let mask;
  if(face==='front'||(face==='back'&&reachesBack)){
-  mask=q.slot?{x,y,w:W,h:H}:{x,y,r:W/2};
+  mask=q.slot?{x,y,w:W,h:H}:{x,y,r:W/2,ry:H/2};
  }else if(q.slot){
   if((role==='shelf'&&top)||(role==='ductBottom'&&bottom)||
      (role==='ductLeft'&&left)||(role==='ductRight'&&right))return;
@@ -380,22 +394,23 @@ function loads(A,shapes,q,g){
   (typeof portGeometry==='function'?portGeometry:require('./physics.js').portGeometry)(q):null;
  const blocked=!!port?.gap13?.blocked,duct=port&&q.slot,bend=!!port?.bend;
  const segment=q.fold?(typeof lineIndex13==='function'?lineIndex13:require('./line.js').lineIndex13):null;
- const top=h-t-sh,edge=d-t-sh,exit=top-t-(pl-d);
+ const frame=bend?Elbow29.frame(q):null;
+ const depth29=frame?frame.D:d,top=(frame?frame.H:h)-t-sh,edge=depth29-t-sh,exit=top-t-(pl-depth29);
  function innerWeight(b,X){
-  const [x,y,z]=X.map(v=>v*1000),r=b.plate.role;
+  const world=X.map(v=>v*1000),[x,y,z]=frame?frame.uvn(world):world,r=b.plate.role;
   // Open duct: plane-flow pressure ramp from outlet (0) to inlet (1).
   if(r==='fin'||r==='return'||r==='brace')return 0;
   if(!duct)return 1;
-  let depth=Dock26.active(q)?q.portWall26==='back'?d-z:q.portWall26==='right'?w-x:x:z;
-  if(bend&&r==='riser')depth=d+top-t-y;
+  let depth=frame?z:Dock26.active(q)?q.portWall26==='back'?d-z:q.portWall26==='right'?w-x:x:z;
+  if(bend&&r==='riser')depth=depth29+top-t-y;
   if(r!=='face')return 1-clamp(depth/pl,0,1);
   if(port.wall22&&z<=pl&&(port.wall22==='left'?x<=t+q.sw:x>=w-t-q.sw))return clamp(z/pl,0,1);
   if(!q.floor)return 1;
   if(z>edge&&bend&&y>=exit){
-   depth=d-t-sh/2+Math.max(0,top+sh/2-y);
+   depth=depth29-t-sh/2+Math.max(0,top+sh/2-y);
    return clamp(depth/pl,0,1)
   }
-  if(y>=top&&z<=(bend?d-t:pl))return clamp(z/pl,0,1);
+  if(y>=top&&z<=(bend?depth29-t:pl))return clamp(z/pl,0,1);
   return 1
  }
  for(const b of A.blocks){
@@ -435,13 +450,14 @@ function loads(A,shapes,q,g){
  }
  // Integrate all exposed outer patches with a free-space monopole kernel.
  // Keep the relative delay to the reference radiator, including rear faces.
- const S=q.sd/10000,remaining=q.cut?pi*(q.cut/2000)**2-S:0;
+ const S=q.sd/10000,remaining=q.contour29?Frame29.area(q.contour29.cut)/1e6-S:q.cut?pi*(q.cut/2000)**2-S:0;
  const support=arr(size);
  for(let j=0;j<size;j++){
   support[j]=shapes[j].frame*remaining;
   pressure[j]+=support[j];
  }
- const range=Math.max(.001,Math.hypot(...sub(mic,[q.x/1000,q.y/1000,0])));
+ const source=DW29.on(q)?DW29.point(q).map(v=>v/1000):[q.x/1000,q.y/1000,0];
+ const range=Math.max(.001,Math.hypot(...sub(mic,source)));
  return {pressure,S,support,range,blocked,delay:tau*(range-dist)/q.speed,channels:[...groups],rad,rho:q.tsData?.bulk?q.tsData.bulk/q.speed**2:1.204};
 }
 const mul=([a,b],[c,d])=>[a*c-b*d,a*d+b*c],add=([a,b],[c,d])=>[a+c,b+d];
@@ -558,7 +574,7 @@ function fields(model,amplitudes){
     const a=b.n+j,c=a+b.inplane.length,z=w[b.inplane[j]];
     ur[k]+=R[a]*z;ui[k]+=I[a]*z;vr[k]+=R[c]*z;vi[k]+=I[c]*z;
    }
-   if(p.holes?.some(r=>r.r?Math.hypot(x-r.x,y-r.y)<r.r:Math.abs(x-r.x)<r.w/2&&Math.abs(y-r.y)<r.h/2))continue;
+   if(p.holes?.some(r=>r.outline?Frame29.within(r,x,y):r.r?((x-r.x)/r.r)**2+((y-r.y)/(r.ry??r.r))**2<1:Math.abs(x-r.x)<r.w/2&&Math.abs(y-r.y)<r.h/2))continue;
    // Maximum length of the 3-D displacement vector over ONE common phase.
    const a=re[k]**2+ur[k]**2+vr[k]**2,d=im[k]**2+ui[k]**2+vi[k]**2;
    const cross=re[k]*im[k]+ur[k]*ui[k]+vr[k]*vi[k];
@@ -582,7 +598,7 @@ function prepare(p,g,options=p.flex13){
  if(load.blocked)warnings.push('Порт перекрыт. Внутреннее давление действует только на поверхности рабочей камеры.');
  else if(p.vent)warnings.push('Распределение давления в порту линейное по длине. Вблизи продольных резонансов точность ниже.');
  const info={footK:opt.footK,footEta:opt.footEta,expectedFree:opt.footK?3:6,free,N:A.N,quality:A.quality,bondArea:A.bondArea,mass:A.mass,mass14:A.mass14,warnings,modes:shapes.map(({f,loss,share})=>({f,loss,share}))};
- return {mesh,blocks:A.blocks,shapes,load,info,mount:A.mount,remaining:p.cut?pi*(p.cut/2000)**2-p.sd/10000:0};
+ return {mesh,blocks:A.blocks,shapes,load,info,mount:A.mount,remaining:p.contour29?Frame29.area(p.contour29.cut)/1e6-p.sd/10000:p.cut?pi*(p.cut/2000)**2-p.sd/10000:0};
 }
 return {prepare,matrix,settings,defaults,ranges,response,fields,mass14,resetDriver14};
 })();

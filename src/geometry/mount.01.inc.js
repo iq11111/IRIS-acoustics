@@ -6,8 +6,8 @@ function boxDrawing(p,g) {
   const r=v=>Math.round(v*100)/100;
   const [w,h,d,t,x,y,diam,cut,depth,px0,py0,pl,pd,sw0,sh]=
     'w h d t x y diam cut depth px py pl pd sw sh'.split(' ').map(k=>num(p[k]));
-  const folded=p.fold==='qw'||p.fold==='bh',horn=!!p.horn&&!folded,vent=!!p.vent&&!multi20(p)&&!Dock26.active(p)&&!horn&&!folded,slot=vent&&!!p.slot;
-  const pipes28=(multi20(p)||Dock26.active(p)&&!p.slot)?tubes20(p).slice().sort((a,b)=>a.tubeId28-b.tubeId28):[];
+  const folded=p.fold==='qw'||p.fold==='bh',horn=!!p.horn&&!folded,vent=!!p.vent&&!multi20(p)&&!Bell29.any(p)&&!Dock26.active(p)&&!horn&&!folded,slot=vent&&!!p.slot;
+  const pipes28=(multi20(p)||Bell29.any(p)||Dock26.active(p)&&!p.slot)?tubes20(p).slice().sort((a,b)=>a.tubeId28-b.tubeId28):[];
   const free=folded&&!!p.free, floor=slot&&!!p.floor, rib=slot&&!!p.rib;
   const px=floor?w/2:px0,py=floor?h-t-sh/2:py0,sw=floor?Math.max(0,w-2*t):sw0;
   // In a floor elbow, pl measures the centre line rather than the shelf.
@@ -70,7 +70,7 @@ function boxDrawing(p,g) {
   // The drawing never changes acoustic parameters or guesses a cutout for machining.
   const pair=p.isobaric==='parallel'||p.isobaric==='series';
   const flush=p.mount==='flush',rear=p.mount==='rear';
-  const second21=p.twin21&&!p.horn&&!p.fold&&p.isobaric==='single'?p.twin21:null;
+  const others21=Drivers29.extra(p),second21=others21[0];
   const mounted=pair||flush||rear||p.mount==='front'||num(p.driverDepth)>0;
   const F=num(p.flange)||num(p.dims?.f),driverG=num(p.driverDepth)||Math.max(0,depth-(rear?t+F:flush?F:0));
   const contact=depth-driverG,frontFace=contact-F,gap=pair?num(p.isoGap):0;
@@ -78,8 +78,11 @@ function boxDrawing(p,g) {
   const sleeve22=gap+driverG*(back22?2:front22?1:0);
   const contact2=frontFace-sleeve22-(front22?0:F);
   const beyond=mounted?Math.max(0,pair?(front22?F:driverG)-contact2:-frontFace):0;
-  const channel=cut||diam*.85,mag=num(p.dims?.d)||num(p.magnetDiam)||channel*.58;
-  const magLength=Math.min(driverG,num(p.dims?.e)||num(p.magnetDepth)||driverG*.36);
+  const contour=p.contour29;
+  const frameSpan=contour?Frame29.ext(contour.frame,contour.angle):[diam/2,diam/2];
+  const cutSpan=contour?Frame29.ext(contour.cut,contour.angle):[cut/2,cut/2];
+  const channel=contour?cutSpan[0]*2:cut||diam*.85,mag=contour?.motor?.d||num(p.dims?.d)||num(p.magnetDiam)||(contour?Math.min(contour.cut.w,contour.cut.h)*.56:channel*.58);
+  const magLength=Math.min(driverG,contour?.motor?.e||num(p.dims?.e)||num(p.magnetDepth)||driverG*.36);
   const diaphragm=Math.min(channel*.96,num(p.dims?.coneDia)||channel*.84);
   const coneH=Math.min(driverG-magLength,num(p.dims?.coneDepth)||driverG*.37);
   const mouthD=Math.min(diaphragm,num(p.dims?.neck)||mag*.38);
@@ -98,7 +101,7 @@ function boxDrawing(p,g) {
   const mouth=free?num(p.exitZ)-num(p.exitW)/2:walls.length?walls[walls.length-1].z+t/2:d-t;
   const mouthEnd=free?num(p.exitZ)+num(p.exitW)/2:d-t;
   const hasPath=folded&&Array.isArray(g?.path)&&g.path.length>1;
-  const pw=slot?sw:pd, ph=slot?sh:pd,pt=slot?t:3;
+  const pw=slot?sw:pd, ph=slot?sh:Tube29.height(p),pt=slot?t:3;
   const ink='#1c344b',gray='#5c7185',pale='#dbe4eb',blue='#11699e',red='#b4491c',wht='#fff';
   const page=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 '+(516+extra)+'" width="100%" role="img" aria-label="Монтажный чертёж корпуса" style="display:block;height:auto;background:white" font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round"><defs><pattern id="risPanelHatch" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#eaf0f5"/><path d="M-1 1L1 -1M0 5L5 0M4 6L6 4" stroke="#9ab0c2" stroke-width=".75"/></pattern></defs>'];
   const draw=s=>page.push(s);
@@ -108,7 +111,8 @@ function boxDrawing(p,g) {
   function line(X,Y,U,V,color=ink,weight=1,dash=''){
     draw('<path d="M'+r(X)+' '+r(Y)+'L'+r(U)+' '+r(V)+'" stroke="'+color+'" stroke-width="'+weight+'" stroke-dasharray="'+(dash||'none')+'"/>');
   }
-  function circle(X,Y,R,fill,stroke,weight=1,dash=''){
+  function circle(X,Y,R,fill,stroke,weight=1,dash='',RY=R){
+    if(RY!==R)return draw('<ellipse cx="'+r(X)+'" cy="'+r(Y)+'" rx="'+r(R)+'" ry="'+r(RY)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+weight+'" stroke-dasharray="'+(dash||'none')+'"/>');
     draw('<circle cx="'+r(X)+'" cy="'+r(Y)+'" r="'+r(R)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+weight+'" stroke-dasharray="'+(dash||'none')+'"/>');
   }
   function text(X,Y,s,size=12,color=ink,weight=400,anchor='middle',angle=0,halo=false) {
@@ -162,11 +166,14 @@ function boxDrawing(p,g) {
   const k=Math.min(251/Math.max(1,w),213/Math.max(1,d+beyond),238/Math.max(1,h,d+beyond));
   const W=w*k,H=h*k,D=d*k,T=t*k;
   const L=170-W/2,U=211-H/2,B=U+H,R=L+W,C=L+x*k,E=U+y*k;
-  const diameter=diam*k,A=cut*k/2;
+  const diameter=frameSpan[0]*2*k,A=cutSpan[0]*k;
   rect(L,U,W,H,'#f5f8fa',ink,1.65);
   rect(L+T,U+T,W-2*T,H-2*T,'none','#8da3b6',.8,'4 3');
+  if(contour)draw(Frame29.mountedMarks(p,C,E,k,1.13,wht));
+  else{
   circle(C,E,diameter/2,flush?'#e1eff8':'none',flush?blue:gray,flush?1.5:1.15,flush?'':'5 3');
   circle(C,E,A,wht,ink,1.6);
+  }
   if(p.activePR25)for(const a of p.pr25.spots)if(a.face==='front'){circle(L+a.u*k,U+a.v*k,p.pr25.diam*k/2,'none',blue,1,'4 3');circle(L+a.u*k,U+a.v*k,p.pr25.cut*k/2,wht,blue,1.3)}
   if(mounted&&screwCircle>0&&holes>0){
     const R=screwCircle*k/2;
@@ -176,7 +183,7 @@ function boxDrawing(p,g) {
       circle(C+R*Math.cos(a),E+R*Math.sin(a),1.25,gray,'none');
     }
   }
-  if(pair&&!front22){
+  if(pair&&!front22&&!contour){
     const legs=Math.min(48,Math.floor(num(p.dims?.arms)||6)),motorR=mag*k/2;
     for(let i=0;i<legs;i++){
       const a=2*Math.PI*i/legs;
@@ -186,12 +193,15 @@ function boxDrawing(p,g) {
     else circle(C,E,motorR,'#b1cada',ink,1.1);
     if(num(p.dims?.bore))circle(C,E,num(p.dims.bore)*k/2,wht,gray);
   }
-  cross(C,E,diameter/2,diameter/2);
-  if(second21){
+  cross(C,E,diameter/2,frameSpan[1]*k);
+  for(const [index,second21] of others21.entries()){
    const q=L+second21.x*k,z=U+second21.y*k;
-   draw('<g data-part="second-driver">');
+   draw('<g data-part="second-driver" data-head-index="'+(index+2)+'">');
+   if(contour)draw(Frame29.mountedMarks(p,q,z,k,1.13,wht));
+   else{
    circle(q,z,diameter/2,flush?'#e1eff8':'none',flush?blue:gray,flush?1.5:1.15,flush?'':'5 3');
    circle(q,z,A,wht,ink,1.6);
+   }
    if(mounted&&screwCircle>0&&holes>0){
     const R=screwCircle*k/2;
     circle(q,z,R,'none',gray,.7,'4 3');
@@ -200,18 +210,38 @@ function boxDrawing(p,g) {
      circle(q+R*Math.cos(a),z+R*Math.sin(a),1.25,gray,'none');
     }
    }
-   cross(q,z,diameter/2,diameter/2);
-   if(A>21)text(q,z-9,'Ø '+f(cut),12.5,ink,700,'middle',0,true);
+   cross(q,z,diameter/2,frameSpan[1]*k);
+   if(!contour&&A>21)text(q,z-9,'Ø '+f(cut),12.5,ink,700,'middle',0,true);
    draw('</g>');
   }
-  if(A>21)text(C,E-9,pair?'2 шт.':'Ø '+f(cut),12.5,ink,700,'middle',0,true);
+  if(!contour&&A>21)text(C,E-9,pair?'2 шт.':'Ø '+f(cut),12.5,ink,700,'middle',0,true);
   function tubeGroup28(a,view,paint){
     draw('<g data-tube28="'+a.tubeId28+'" data-wall28="'+a.portWall26+'" data-view28="'+view+'">');
     paint();draw('</g>')
   }
+  function profile28(a,height,xy){
+    // Section through either principal axis, in panel coordinates. Plot
+    // both quarter-circles and the actual stepped blank in every view.
+    const d=(height?Tube29.height(a):a.pd)/2,L=a.pl,ro=Bell29.outside(a),ri=Bell29.inside(a),co=Math.max(t,ro);
+    const curve=(R,end)=>{
+      const points=[];
+      for(let j=0;j<=32;j++){
+       const theta=(end?j:32-j)*Math.PI/64;
+       const z=R*Math.sin(theta);
+       points.push([end?L-R+z:ro-z,d+R*(1-Math.cos(theta))])
+      }
+      return points
+    };
+    const contour=[...curve(ro,false),...curve(ri,true),[L,d+ri+3],[L-ri,d+ri+3],
+      [L-ri,d+3],[co,d+3],[co,d+ro+3],[0,d+ro+3]];
+    for(const dir of [-1,1]){
+      const points=contour.map(([z,radius])=>xy(z,dir*radius).map(r).join(',')).join(' ');
+      draw('<polygon data-profile29="'+a.tubeId28+'" points="'+points+'" fill="#f3e1d3" stroke="'+red+'" stroke-width=".92"/>')
+    }
+  }
   function opening28(X,Y,a){
-    const R=a.pd*k/2;
-    circle(X,Y,R+3*k,'none',red,.85,'4 2');circle(X,Y,R,wht,red,1.45);cross(X,Y,R,R)
+    const R=(a.pd/2+Bell29.outside(a))*k,V=(Tube29.height(a)/2+Bell29.outside(a))*k;
+    circle(X,Y,R+3*k,'none',red,.85,'4 2',V+3*k);circle(X,Y,R,wht,red,1.45,'',V);cross(X,Y,R,V)
   }
   for(const a of pipes28)if(a.portWall26==='front')tubeGroup28(a,'front',()=>opening28(L+a.px*k,U+a.py*k,a));
   if(vent){
@@ -238,7 +268,7 @@ function boxDrawing(p,g) {
         draw('</g>');
       }
     }
-    else {circle(P,Q,a+m,'none',red,.85,'4 2');circle(P,Q,a,wht,red,1.45)}
+    else {circle(P,Q,a+m,'none',red,.85,'4 2',b+m);circle(P,Q,a,wht,red,1.45,'',b)}
     cross(P,Q,a,b);
     for(const axis of ribAxes){
       if(horizontal)rect(P-a,U+(axis-ribT/2)*k,ribH*k,ribT*k,finFill,fin,1.25);
@@ -256,7 +286,7 @@ function boxDrawing(p,g) {
     else line(a,b,a,b+to,gray,.6,'7 3 2 3');
   }
   // Reuse a single physical (z,r) cross section in plan, elevation and detail.
-  function profile(map,detail=false){
+  function profile(map,detail=false,axis=0){
     const poly=(points,fill,stroke,width=1,dash='none')=>{
       const list=points.map(([z,q])=>map(z,q).map(r).join(',')).join(' ');
       draw('<polygon points="'+list+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>');
@@ -264,7 +294,7 @@ function boxDrawing(p,g) {
     const strip=(a,b,u,v,fill,col=ink)=>{
       if(a!==b&&u!==v)poly([[a,u],[b,u],[b,v],[a,v]],fill,col,.8);
     };
-    const half=diam/2,R=channel/2;
+    const half=frameSpan[axis],R=contour?cutSpan[axis]:channel/2;
     function unit(start,dir){
       const zz=z=>start+z*dir,j=driverG-magLength,neck=mag/2;
       const body=[[0,-R],[.16*j,-R],[j,-neck],[j,neck],[.16*j,R],[0,R]];
@@ -312,7 +342,7 @@ function boxDrawing(p,g) {
   if(mounted){
     if(flush)rect(xx(x)-diameter/2,N,diameter,F*k,wht,'none');
     profile((a,b)=>[xx(x+b),z(a)]);
-    if(second21&&second21.x!==x){
+    for(const second21 of others21)if(second21.x!==x){
      const xc=xx(second21.x);rect(xc-A,N,2*A,T,wht,'none');
      if(flush)rect(xc-diameter/2,N,diameter,F*k,wht,'none');
      profile((a,b)=>[xc+b*k,z(a)]);
@@ -321,6 +351,8 @@ function boxDrawing(p,g) {
   for(const a of pipes28)tubeGroup28(a,'plan',()=>{
     const wall=a.portWall26,side=wall==='left'||wall==='right';
     if(wall==='top'||wall==='bottom'){opening28(xx(a.px),z(a.py),a);return}
+    if(Bell29.on(a))return profile28(a,false,side?
+      (n,s)=>[xx(wall==='left'?n:w-n),z(a.px+s)]:(n,s)=>[xx(a.px+s),z(wall==='back'?d-n:n)]);
     for(const rim of [3,0]){
       const R=a.pd/2+rim;
       const X=side?(wall==='left'?0:w-a.pl):a.px-R;
@@ -399,22 +431,24 @@ function boxDrawing(p,g) {
   const S=810-D/2+(left?-1:1)*beyond*k/2,G=S+D,face=left?G:S,zx=v=>face+(left?-1:1)*v*k;
   rect(S,U,D,H,'#f5f8fa',ink,1.5);
   rect(S+T,U+T,D-2*T,H-2*T,'none',gray,.9,'4 3');
-  if(mounted)profile((a,b)=>[zx(a),E+b*k]);
+  if(mounted)profile((a,b)=>[zx(a),E+b*k],false,1);
   else envelope(face,E,k*depth,A,left,true);
-  if(second21&&second21.y!==y)profile((a,b)=>[zx(a),U+(second21.y+b)*k]);
+  for(const second21 of others21)if(second21.y!==y)profile((a,b)=>[zx(a),U+(second21.y+b)*k],false,1);
   for(const a of pipes28){
     const wall=a.portWall26;
     if(wall==='top'||wall==='bottom')tubeGroup28(a,'profile',()=>{
+      if(Bell29.on(a))return profile28(a,true,(n,s)=>[zx(a.py+s),U+(wall==='bottom'?h-n:n)*k]);
       const y0=wall==='bottom'?h-a.pl:0;
       for(const rim of [3,0]){
-        const R=a.pd/2+rim;
+        const R=Tube29.height(a)/2+rim;
         rect(Math.min(zx(a.py-R),zx(a.py+R)),U+y0*k,2*R*k,a.pl*k,'none',red,rim?.9:.7,rim?'3 2':'')
       }
     });
     if(wall==='front'||wall==='back')tubeGroup28(a,'profile',()=>{
+      if(Bell29.on(a))return profile28(a,true,(n,s)=>[zx(wall==='back'?d-n:n),U+(a.py+s)*k]);
       const Z=wall==='back'?d-a.pl:0;
       for(const rim of [3,0]){
-        const R=a.pd/2+rim;
+        const R=Tube29.height(a)/2+rim;
         rect(Math.min(zx(Z),zx(Z+a.pl)),U+(a.py-R)*k,a.pl*k,2*R*k,'none',red,rim?.9:.7,rim?'3 2':'')
       }
     })
@@ -493,8 +527,8 @@ function boxDrawing(p,g) {
   dim(S,G,U,U-24,f(d));dim(U,B,G,G+26+(left?beyond*k:0),f(h),true);
   dim(U+T,B-T,S,S-21-(left?0:beyond*k),f(h-2*t),true);
   function note(a,i,s,strong=false,col=gray) {text(a,397+23*i,s,12.4,strong?ink:col,strong?700:400,'start')}
-  note(21,0,(cut?'Вырез Ø '+f(cut):'Вырез не задан')+'   ·   Фланец Ø '+f(diam),true);
-  note(21,1,second21?'Центры X/Y    '+f(x)+' / '+f(y)+'   и   '+f(second21.x)+' / '+f(second21.y):'Центр динамика   X '+f(x)+'   Y '+f(y));
+  note(21,0,contour?'Вырез '+Frame29.sizes(contour.cut)+' · '+Frame29.num(contour.angle)+'°':(cut?'Вырез Ø '+f(cut):'Вырез не задан')+'   ·   Фланец Ø '+f(diam),true);
+  note(21,1,others21.length>1?'Центры всех '+(others21.length+1)+' головок см. в сводке монтажа':second21?'Центры X/Y    '+f(x)+' / '+f(y)+'   и   '+f(second21.x)+' / '+f(second21.y):'Центр динамика   X '+f(x)+'   Y '+f(y));
   if(!rib)note(21,2,'X от левого края, Y от верхнего');
   if(folded){
     note(349,0,'Перегородки   '+(free?boards:walls).length+' шт.   ·   t '+f(t),true);
@@ -503,14 +537,14 @@ function boxDrawing(p,g) {
     note(681,0,'Выход '+(left?'слева':'справа')+'   '+f(mouthEnd-mouth)+' × '+f(h-2*t),true);
     note(681,1,free?'Центр от фасада   Z '+f(num(p.exitZ)):'Начало от фасада   Z '+f(mouth));
   } else if(pipes28.length){
-    for(const [i,a] of pipes28.entries())note(i<2?349:681,i%2,'№'+a.tubeId28+'   '+Dock26.names[a.portWall26]+'   Ø'+f(a.pd+6)+'   L'+f(a.pl),true);
+    for(const [i,a] of pipes28.entries())note(i<2?349:681,i%2,'№'+a.tubeId28+'   '+Dock26.names[a.portWall26]+'   '+Bell29.text(a,f)+'   L'+f(a.pl),true);
     note(349,2,'Ø выреза · L от наружной поверхности');
   } else if(Dock26.active(p)){
     note(349,0,'Щель · '+Dock26.names[p.portWall26],true);
     note(349,1,f(sw)+' × '+f(sh)+'   L '+f(pl));
     note(349,2,'Разметка на отдельном листе');
   } else if(vent){
-    note(349,0,'Порт   '+(slot?f(sw)+' × '+f(sh):'Ø '+f(pd))+'   ·   стенка '+f(pt),true);
+    note(349,0,'Порт   '+(slot?f(sw)+' × '+f(sh):Tube29.text(p,f))+'   ·   стенка '+f(pt),true);
     note(349,1,'Центр порта   X '+f(px)+'   Y '+f(py));
     note(349,2,invalidBend?'Проверьте длину и сечение порта':bend?'Полка '+f(shelf)+'   ·   подъём '+f(rise)+'   ·   выход вверх':p.side22?(p.side22==='left'?'Щель слева':'Щель справа')+'   ·   одна перегородка':floor?'Дно и бока общие с корпусом':'Указано внутреннее сечение',false,red);
     note(681,0,bend?'Длина по оси   L '+f(pl):'Порт с фасадом   L '+f(pl),true);
@@ -532,14 +566,14 @@ function boxDrawing(p,g) {
   else note(21,2,'Глубина '+f(depth)+'   ·   X слева, Y сверху');
   if(mounted){
     const mountName=flush?'Заподлицо':rear?'Изнутри':'Снаружи';
-    const arrangement=second21?'Два динамика · '+(second21.wire==='series'?'последовательно':'параллельно'):pair?'Изобарическая пара · '+(p.isobaric==='parallel'?'параллельно':'последовательно'):'Один динамик';
+    const arrangement=second21?'Динамики × '+Drivers29.count(p)+' · '+(p.twin21.wire==='series'?'последовательно':'параллельно'):pair?'Изобарическая пара · '+(p.isobaric==='parallel'?'параллельно':'последовательно'):'Один динамик';
     rect(6,464,948,40,'#f1f5f8','none');
     text(21,489,'04',13,blue,700,'start');
     text(53,489,'Монтаж динамика   ·   '+mountName,15,ink,700,'start');
     text(939,489,arrangement,13,blue,700,'end');
     line(468,504,468,735,pale);
-    const outer=diam/2,R=channel/2,Y=615;
-    const sc=Math.min(358/Math.max(1,beyond+Math.max(depth,t)),134/Math.max(1,diam,mag));
+    const outer=frameSpan[0],R=channel/2,Y=615;
+    const sc=Math.min(358/Math.max(1,beyond+Math.max(depth,t)),134/Math.max(1,2*outer,mag));
     const axis=238-(Math.max(depth,t)-beyond)*sc/2;
     const zz=v=>axis+v*sc,yy=v=>Y+v*sc;
     // Draw the two edges of the baffle, including the flange counterbore.
@@ -559,12 +593,12 @@ function boxDrawing(p,g) {
       dim(zz(contact),zz(depth),top,526,'G '+f(driverG));
       dim(axis,zz(depth),low,721,'От фасада '+f(depth));
     }
-    dim(yy(-outer),yy(outer),axis,45,'Ø '+f(diam),true);
+    dim(yy(-outer),yy(outer),axis,45,contour?'X '+f(2*outer):'Ø '+f(diam),true);
     const label=(index,s,color=gray,bold=false)=>text(485,526+index*20,s,12.3,color,bold?700:400,'start');
     label(0,'Посадка в панели   ·   t '+f(t)+'   ·   F '+f(F)+'   ·   G '+f(driverG),ink,true);
-    label(1,cut?'Сквозной вырез Ø '+f(cut)+'   ·   X '+f(x)+'   Y '+f(y):'До раскроя задайте диаметр сквозного выреза.',cut?gray:red);
+    label(1,contour?'Вырез '+Frame29.sizes(contour.cut)+' · '+Frame29.num(contour.angle)+'°':cut?'Сквозной вырез Ø '+f(cut)+'   ·   X '+f(x)+'   Y '+f(y):'До раскроя задайте диаметр сквозного выреза.',cut?gray:red);
     if(flush){
-      label(2,'Выборка снаружи Ø '+f(diam)+' на глубину '+f(F)+'.',blue,true);
+      label(2,'Выборка снаружи '+(contour?Frame29.sizes(contour.frame):'Ø '+f(diam))+' на глубину '+f(F)+'.',blue,true);
       label(3,F>=t?'Выборка сквозная. Измените толщину панели.':'Под фланцем остаётся '+f(t-F)+' мм. Проверьте посадочный зазор.',F>=t?red:gray);
     }else if(rear){
       label(2,'Фланец за панелью. Проверьте доступ к крепежу.',blue,true);
@@ -573,7 +607,7 @@ function boxDrawing(p,g) {
       label(2,'Фланец снаружи, без выборки. Уплотните стык с панелью.',blue,true);
       label(3,'Плоскость фасада отмечена оранжевым пунктиром.');
     }
-    label(4,screwCircle&&holes?'Крепёж   '+holes+' шт. по Ø '+f(screwCircle)+'. Сверьте отверстия по шаблону.':'Разметьте крепёж по шаблону динамика до сверления.');
+    label(4,contour?'Крепёж '+contour.bolts.count+' × Ø'+f(contour.bolts.dia)+' · см. лист сверления.':screwCircle&&holes?'Крепёж   '+holes+' шт. по Ø '+f(screwCircle)+'. Сверьте отверстия по шаблону.':'Разметьте крепёж по шаблону динамика до сверления.');
     if(back22)label(5,'Оба магнита снаружи. Проверьте зазор и вентиляцию.');else label(5,depth>d-t?'Магнит выходит за заднюю стенку. Проверьте глубину.':'До задней панели по Z   '+f(d-t-depth)+' мм без учёта перегородок.',depth>d-t?red:gray);
     line(485,639,936,639,pale);
     if(pair){

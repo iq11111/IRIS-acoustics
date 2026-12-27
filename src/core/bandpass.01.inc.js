@@ -1,68 +1,22 @@
- mode.value=orig?'two':paired?'iso':enabled?'two':p.horn?'one':'iso';
- wire.value=orig?p.twin21.wire:paired?p.isobaric:'parallel';
- function set(x,y,u,v){for(const [k,val] of Object.entries({x,y,u,v}))$('tp21'+k).value=round(val)}
- function place(grow=false){
-  const inset=Math.ceil(Math.max(p.diam/2+(grow?p.t+3:6),p.t+(p.cut||p.diam)/2+4)),sep=p.diam+10;
-  const keep=p.vent&&p.slot&&p.floor?p.sh+2*p.t:0;
-  if(grow){
-   h=Math.ceil(Math.max(p.h,2*inset+keep));
-   w=Math.ceil(Math.max(p.w,2*inset+sep));
-   if(p.vent&&(!Dock26.active(p)||multi20(p))&&!keep){const reach=Math.max(0,...[p,...(!p.slot?p.ports20||[]:[])].filter(a=>!a.portWall26||a.portWall26==='front').map(a=>a.py+(p.slot?p.sh/2+p.t:.6*a.pd)));h=Math.ceil(Math.max(h,reach+2*inset+6))}
-  }else{w=p.w;h=p.h}
-  const vh=h-keep;
-  const tries=[];
-  for(const yy of [vh/2,vh-inset,inset])tries.push([w/2-sep/2,yy,w/2+sep/2,yy],[inset,yy,w-inset,yy]);
-  for(const xx of [w/2,inset,w-inset])tries.push([xx,vh/2-sep/2,xx,vh/2+sep/2],[xx,inset,xx,vh-inset]);
-  const test=tries.find(([x,y,u,v])=>!twinProblem21({...p,isobaric:'single',w,h,x,y,twin21:{x:u,y:v}}));
-  set(...(test||tries[0]));preview()
- }
- function preview(){
-  const two=mode.value==='two',iso=mode.value==='iso';
-  $('tConn21').hidden=!two&&!iso;$('tPos21').hidden=!two;$('tGap21').hidden=!iso;
-  $('tOK21').disabled=true;last=null;$('tErr21').textContent='';
-  const [x,y,u,v]=['x','y','u','v'].map(k=>$('tp21'+k).valueAsNumber);
-  const a=two?w:p.w,b=two?h:p.h;
-  $('tHint21').textContent=two?'Обе головки излучают синфазно в одной камере. Размеры и T/S вводятся для одной. В расчёте давления учтён путь от каждой головки, без взаимной радиационной нагрузки. Ниже первой моды камеры. Для дополнительных анализаторов нужна отдельная проверка.':iso?'Изобарик. Две головки диффузорами друг к другу, одна в обратной полярности. Снаружи излучает одна эквивалентная головка.':'Будет оставлена одна головка.';
-  if(!enabled)$('tHint21').textContent+=' Две головки на фасаде доступны в ЗЯ и ФИ. Для переднего рупора доступна одна.';
-  const dot=(X,Y,i)=>Number.isFinite(X)&&Number.isFinite(Y)?'<circle cx="'+X+'" cy="'+Y+'" r="'+(p.diam/2)+'" fill="#25545a" stroke="#61b3ac" stroke-width="3"/><text x="'+X+'" y="'+Y+'" text-anchor="middle" dominant-baseline="middle" font-size="'+p.diam/4+'" fill="#fff">'+i+'</text>':'';
-  const ports=p.vent&&(!Dock26.active(p)||multi20(p))?(p.slot?'<rect x="'+(p.px-p.sw/2)+'" y="'+(p.floor?b-p.t-p.sh:p.py-p.sh/2)+'" width="'+p.sw+'" height="'+p.sh+'" fill="#171d27"/>':tubes20(p).filter(o=>o.portWall26==='front').map(o=>'<circle cx="'+o.px+'" cy="'+o.py+'" r="'+o.pd/2+'" fill="#151d2b"/>').join('')):'';
-  $('tSketch21').innerHTML='<svg viewBox="0 0 '+a+' '+b+'" role="img" aria-label="Расположение головок на фасаде"><rect width="'+a+'" height="'+b+'" fill="#dabe94"/>'+dot(two?x:p.x,two?y:p.y,iso?'×2':1)+(two?dot(u,v,2):'')+ports+'</svg>';
-  $('tData21').textContent='Фасад '+n18(a)+' × '+n18(b)+' мм.';
-  try{
-   if(two&&(![x,y,u,v].every(Number.isFinite)||a>3000||b>3000))throw Error('Проверьте координаты и габариты фасада.');
-   const base21={...p,twin21:null};
-   let q=changeSeat(base21,p.mount,iso?wire.value:'single');
-   if(two){
-    Object.assign(q,{w,h,x,y,twin21:{x:u,y:v,wire:wire.value}});
-    if(!fitPort(q))throw Error('Проверьте геометрию канала.');
-    const failure=twinProblem21(q);if(failure)throw Error(failure)
-   }
-   if(iso){
-     q.isoGap=$('tSpacer21').valueAsNumber;q.isoLayout22=layout.value;
-     $('isoGapTitle22').textContent=({face:'Между фланцами',back:'Между магнитами',tandem:'От магнита до фланца'})[q.isoLayout22]+', мм';
-     $('tSketch21').innerHTML=isoSketch22(q);
-     $('tHint21').textContent=isoAdvice22(q);
-     if(!Number.isFinite(q.isoGap)||q.isoGap<1||q.isoGap>500)throw Error('Задайте зазор от 1 до 500 мм.');
-     $('tData21').textContent='Проставка '+n18(isoShell22(q),1)+' мм · выступ '+n18(driverExtension(q),1)+' мм. Vas пары '+n18(q.vas/2,2)+' л.';
-    }
-   if(two!==orig||iso!==paired||((two||iso)&&wire.value!==(orig?p.twin21.wire:p.isobaric)))q.rated21=null;
-   q=validate(q);
-   const re=q.re*(two||iso?(wire.value==='parallel'?.5:2):1);
-   const a1=evaluateCandidate(q)?.result;
-   if((two||iso)&&!a1)throw Error('Нет расчёта. Увеличьте размеры и проверьте объём.');
-   $('tData21').textContent+=' Re '+n18(re,2)+' Ом · Sd '+n18(q.sd*(two?2:1),1)+' см². '+(driverLitres21(q)<0?'Прибавка '+n18(-driverLitres21(q),2):'Вычет '+n18(driverLitres21(q),2))+' л.'+(a1?' Vb '+n18(a1.net,2)+' л.':'');
-   last=q;$('tOK21').disabled=false
-  }catch(e){$('tErr21').textContent=e.message}
- }
- mode.onchange=()=>{if(mode.value==='two'&&!orig)place();else preview()};
- wire.onchange=preview;for(const el of d.querySelectorAll('input'))el.oninput=preview;
- $('tFit21').onclick=()=>place();$('tGrow21').onclick=()=>place(true);
- $('tBack21').onclick=()=>d.close();$('tOne21').onclick=()=>{mode.value='one';preview()};
- $('tOK21').onclick=()=>{if(!last)return;replace(last);if(p===last){d.close();$('go20_box').click();scene.front();notify('Схема применена. Проверьте зазоры, нагрузку и фильтры.')}};
- if(orig){set(p.x,p.y,p.twin21.x,p.twin21.y);preview()}else if(enabled&&!paired)place();else preview()
+// The solver and project files use one RMS voltage. Invalid UI drafts never reach either.
+let powerMode21=false,signalDraft21=null;
+function wiredSignal21(q){
+ // Same driver, single, isobaric pair or parallel/series group. R is the complete nominal load.
+ if(!p.rated21)return q;
+ const ratio=Drivers29.factor(q)/Drivers29.factor(p);
+ q.rated21=p.rated21*ratio;
+ if(q.rated21<.1||q.rated21>200)throw Error('Общий номинал вне диапазона 0,1–200 Ом. Проверьте подключение и номинал одной головки.');
+ if(powerMode21)q.volts=p.volts*Math.sqrt(ratio);
+ if(!valid('volts',q.volts))throw Error('Напряжение должно быть в пределах 0,01–500 В RMS.');
+ return q
 }
-
-let powerMode21=false;
+function pendingSignal21(){
+ if(signalDraft21&&(signalDraft21.volts!==p.volts||signalDraft21.rated!==p.rated21))signalDraft21=null;
+ return signalDraft21
+}
+function discardSignal21(){
+ signalDraft21=null;updateSignal21()
+}
 const tips21={
  hp:'Ниже этой частоты бас постепенно ослабевает. На частоте среза вклад одного фильтра составляет −3 дБ, дальше спад стремится к 12 дБ на октаву. Ноль отключает фильтр.',
  lp:'Выше этой частоты сигнал постепенно ослабевает. На частоте среза вклад одного фильтра составляет −3 дБ, дальше спад стремится к 12 дБ на октаву. Ноль отключает фильтр.',
@@ -72,7 +26,7 @@ const tips21={
  w:'Внешняя ширина короба.',h:'Внешняя высота короба.',d:'Внешняя глубина от фасада до задней стенки.',t:'Толщина материала корпуса. Вычитается при определении внутренних размеров.',
  brace:'Дополнительный объём, занятый распорками. Нарисованные рёбра уже учтены отдельно.',
  x:'До центра динамика от левого края фасада.',y:'До центра динамика от верхнего края фасада.',
- px:'До центра отверстия порта от левого края.',py:'До центра порта от верхнего края.',pd:'Внутренний диаметр трубы. Определяет площадь прохода.',pl:'Длина канала вместе с толщиной фасада. Удлинение обычно снижает настройку.',sw:'Ширина прохода щелевого порта.',sh:'Высота прохода щелевого порта.',
+ px:'До центра отверстия порта от левого края.',py:'До центра порта от верхнего края.',pd:'Внутренняя ширина трубы. При равных осях это диаметр.',ph29:'Внутренняя высота эллипса. Равные оси дают круг.',pl:'Длина канала вместе с толщиной фасада. Удлинение обычно снижает настройку.',sw:'Ширина прохода щелевого порта.',sh:'Высота прохода щелевого порта.',
  s1:'Площадь горла рупора.',s2:'Площадь устья рупора.',len:'Длина рупора вдоль оси.',vtc:'Объём воздушной полости перед горлом рупора.',
  airlimit:'Порог предупреждения о повышенной скорости потока. Для разных кромок риск шума различается.',speed:'Скорость звука в воздухе для заданных условий.',ql:'Добротность утечек корпуса. Чем выше Ql, тем меньше потери через неплотности.',goal:'Целевая частота для подбора линии.',ratio:'Отношение площади сечения к площади диффузора.',loss:'Потери в канале ослабляют его резонансы.'
 };
@@ -86,25 +40,60 @@ function updateSignal21(){
   const wrap=document.createElement('div');wrap.className='powerUi21';parent.insertBefore(wrap,container);wrap.append(container);
   wrap.insertAdjacentHTML('beforeend','<label class="field" id="wattLabel21" data-why="Ориентир для выбора усилителя. Укажите номинальное сопротивление всей сборки. Фактическая мощность зависит от частоты.">Мощность<div class="entry"><input type="number" step="any" min="0" id="watts21"><span>Вт</span></div></label><button id="unit21" class="outline" type="button" aria-label="Переключить напряжение и мощность" title="Поменять вольты и ватты">⇄</button>');
   parent.insertAdjacentHTML('afterend','<section id="wattsBox21"><label id="ref21" class="field" data-why="Опорное сопротивление на выходе усилителя для пересчёта мощности. Для параллельной пары 4 + 4 Ом укажите 2 Ом.">Номинал всей нагрузки<div class="entry"><input id="ohms21" type="number" min="0.1" max="200" step="any" placeholder="Например 4"><span>Ом</span></div></label><div id="powerHint21"></div></section>');
-  $('unit21').onclick=()=>{powerMode21=!powerMode21;updateSignal21();(powerMode21?($('ohms21').value?$('watts21'):$('ohms21')):source).focus()};
-  $('ohms21').onchange=()=>{
-   const r=$('ohms21').valueAsNumber;
-   if(isFinite(r)&&(r<.1||r>200)){notify('Сопротивление от 0,1 до 200 Ом');$('ohms21').value=p.rated21||'';return}
-   remember();p={...p,rated21:Number.isFinite(r)?r:null};updateSignal21();schedule()
-  };
-  $('watts21').oninput=()=>{
-   const w=$('watts21').valueAsNumber,u=Math.sqrt(w*p.rated21);
-   if(!p.rated21||!valid('volts',u)){ $('powerHint21').textContent='Для этой нагрузки укажите мощность, соответствующую 0,01–500 В RMS.';return }
-   if(!$('watts21').dataset.touched){remember();$('watts21').dataset.touched='1'}
-   source.value=u;p={...p,volts:u};schedule()
-  };
-  $('watts21').onblur=()=>{delete $('watts21').dataset.touched;updateSignal21()}
+  const watts=$('watts21'),ohms=$('ohms21');
+  const hint=$('powerHint21');hint.setAttribute('role','status');
+  hint.insertAdjacentHTML('afterend','<button type="button" id="revert21" class="outline" hidden>Отменить ввод</button>');
+  $('revert21').onclick=discardSignal21;
+  $('unit21').onclick=()=>{powerMode21=!powerMode21;updateSignal21();(powerMode21?(ohms.value?watts:ohms):source).focus()};
+  function reject(field){
+   signalDraft21={id:field.id,raw:field.value,volts:p.volts,rated:p.rated21};updateSignal21()
+  }
+  function commit(field,u,r=p.rated21){
+   if(!valid('volts',u))return reject(field);
+   if(!field.dataset.touched){remember();field.dataset.touched='1'}
+   signalDraft21=null;p={...p,volts:u,rated21:r};schedule()
+  }
+  for(const field of [source,watts,ohms]){
+   field.setAttribute('aria-describedby','powerHint21');
+   field.onblur=()=>{delete field.dataset.touched;updateSignal21()}
+  }
+  // The generic field handler restores out-of-range data on blur. Signal edits
+  // stay visibly incomplete instead, including when another unit is selected.
+  source.onchange=null;
+  source.oninput=()=>commit(source,source.valueAsNumber,signalDraft21?.id==='ohms21'?null:p.rated21);
+  watts.oninput=()=>commit(watts,Math.sqrt(watts.valueAsNumber*p.rated21));
+  ohms.onchange=()=>{
+   const r=ohms.valueAsNumber;
+   if(!Number.isFinite(r)||r<.1||r>200)return reject(ohms);
+   if(pendingSignal21()){
+    remember();p={...p,rated21:r};
+    signalDraft21={id:'watts21',raw:'',volts:p.volts,rated:r};
+    schedule();updateSignal21();return
+   }
+   // A changed reference in W mode holds total nominal watts constant.
+   const u=p.rated21?p.volts*Math.sqrt(r/p.rated21):p.volts;
+   if(!valid('volts',u))return reject(ohms);
+   commit(ohms,u,r);updateSignal21()
+  }
  }
- const unit=$('unit21'),r=p.rated21,w=$('watts21');
+ const unit=$('unit21'),r=p.rated21,w=$('watts21'),ohms=$('ohms21'),draft=pendingSignal21();
  container.hidden=powerMode21;$('wattLabel21').hidden=!powerMode21;$('ref21').hidden=!powerMode21;
- unit.textContent=powerMode21?'⇄ В':'⇄ Вт';unit.setAttribute('aria-pressed',String(powerMode21));w.disabled=!r;
- if(document.activeElement!==$('ohms21'))$('ohms21').value=r||'';
- if(document.activeElement!==w)w.value=r?Number((p.volts*p.volts/r).toPrecision(8)):'';
+ unit.textContent=powerMode21?'⇄ В':'⇄ Вт';unit.setAttribute('aria-pressed',String(powerMode21));w.disabled=!r||draft?.id==='ohms21';
+ $('revert21').hidden=!draft;
+ for(const field of [ohms,source,w]){
+  const invalid=draft&&(draft.id===field.id||field===(powerMode21?w:source));
+  if(invalid)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
+  if(document.activeElement===field)continue;
+  if(draft?.id===field.id)field.value=draft.raw;
+  else if(field===ohms)field.value=r||'';
+  else if(draft)field.value='';
+  else field.value=field===source?p.volts:r?Number((p.volts*p.volts/r).toPrecision(12)):''
+ }
+ if(draft){
+  const warning=draft.id==='ohms21'?'Сопротивление от 0,1 до 200 Ом.':'Напряжение должно быть в пределах 0,01–500 В RMS.';
+  $('powerHint21').textContent=warning+' Ввод не применён. Графики рассчитаны при '+n18(p.volts,4)+' В RMS.';
+  return
+ }
  const m=powerMode21?(r?'U = √(P × R) = '+n18(p.volts,3)+' В RMS. Ватты заданы для номинальной нагрузки до фильтров.':'Введите номинал всей нагрузки, затем мощность. Сопротивление Re из замера для этого пересчёта не используется.'):(r?'При '+n18(r,2)+' Ом это '+n18(p.volts*p.volts/r,3)+' Вт до фильтров.':'');
  $('powerHint21').textContent=m;
  if(result?.rows?.length){const a={f:freq,power:valueAt(result,'power')};$('powerHint21').textContent+=(m?' ':'')+'Мощность на Re при '+n18(a.f,1)+' Гц ≈ '+n18(a.power,2)+' Вт.'}
@@ -168,7 +157,10 @@ function bp22Layout(q){
 }
 function bp22Fault(q,g=bp22Layout(q)){
  if(q.fold||q.horn||q.vent||q.twin21||q.ports20||q.foam20)return 'Для БП нужна отдельная перегородка с одним излучателем. Снимите несовместимые элементы.';
- if(Math.min(g.H,g.Z)<Math.max(q.diam,q.cut||0))return 'Динамик не помещается на перегородке. Увеличьте высоту или глубину.';
+ if(q.contour29){
+  const issue=Frame29.mounted({...q,t:0},g.Z,g.H,{x:g.Z/2,y:g.H/2});
+  if(issue)return issue
+ }else if(Math.min(g.H,g.Z)<Math.max(q.diam,q.cut||0))return 'Динамик не помещается на перегородке. Увеличьте высоту или глубину.';
  for(const a of [g.front,g.rear]){
   const front=a===g.front,name=front?'Передняя камера':'Задняя камера';
   if(a.width<=0||a.V<=0)return name+' не имеет свободного объёма. '+(front?'Увеличьте ширину короба.':'Отодвиньте перегородку вправо.');
@@ -178,7 +170,7 @@ function bp22Fault(q,g=bp22Layout(q)){
  }
  return ''
 }
-function bp22Solve(q){
+function bp22Solve(q, roomHz){
  const b=q.bp22,g=bp22Layout(q),fault=bp22Fault(q,g);
  if(fault)throw new RangeError(fault);
  const {rear,front,gross,gamma,qa}=g,{fs,qms,qes,re,rs,le,volts,dist,speed:c}=q;
@@ -220,6 +212,18 @@ function bp22Solve(q){
    splF:db(mag(pf)*volts/2e-5),splR:rear.D?db(mag(pr)*volts/2e-5):null,
    state22:{I,v,Uf,Ur,Pf,Pr,pf,pr,U}}
  }
+ // RMS 2π pressure referred to 1 m, exp(+jωt). The room applies
+ // propagation from each mouth once. Rear polarity is already in Ur.
+ // Use the largest mouth as the common scale, never a sum at a null.
+ if(roomHz)return {rows:roomHz.map(f=>{
+  const {state22:{I,v,Uf,Ur},exc,spl:bpBase}=sample(f);
+  const ports=(rear.D?[[front,Uf],[rear,Ur]]:[[front,Uf]]).map(([port,flow])=>
+   ({dx:(port.x-q.w/2)/1000,p:mul([0,f*rho*volts],flow)}));
+  const amp=Math.max(1e-12,...ports.map(a=>mag(a.p)));
+  const bpPorts=ports.map(({dx,p:[x,y]})=>({dx,re:x/amp,im:y/amp}));
+  const force=scale(add(mul([R,-1/(tau*f*C)],v),scale(I,-bl)),volts);
+  return {f,bpPorts,bpBase,spl:db(amp/2e-5),phase:0,sourcePhase:0,exc,force}
+ }),limitHz};
  const n=512;
  for(let i=0;i<=n;i++){
   const row=sample(10*100**(i/n)),ph=row.phase*tau/360;
@@ -253,12 +257,12 @@ function bp22Solve(q){
 
 function bp22Switch(order){
  if(p.bp22?.order===order)return;
- if(isPair(p)||p.twin21)return notify('Для БП выберите одну головку. Соединение двух камер с парой требует отдельного расчёта.');
- const q=bp22Default(p,order);
- try{bp22Clean(q.bp22);syncDriverVolume(q)}catch(e){return notify(e.message)}
+ if(p.twin21)return notify('Для БП выберите одну головку. Соединение двух камер с парой требует отдельного расчёта.');
+ const camera=activeScene().getCamera?.();let q;
+ try{q=bp22Default(Isobaric29.single(p),order);bp22Clean(q.bp22);syncDriverVolume(q)}catch(e){return notify(e.message)}
  if(!p.bp22){if(p.fold)lastMaze[p.fold]=p;else plainShape=p}
  sheet='model';page='report';boxTab10='size';view.resize=false;view.cool=false;
- replace(q);showPage('report');
+ replace(q);showPage('report');if(camera)scene.setCamera({...camera,cut:xray});
  if(!result)return notify(bp22Fault(p)||'Проверьте параметры бандпасса.');
  notify('БП-'+order+' · стартовые размеры. Проверьте настройку обеих камер. Ctrl+Z вернёт исходный проект.')
 }
@@ -344,7 +348,7 @@ function bp22Physics(){
  '<p>Линейная оценка для малых сигналов в дальней зоне портов. В каждой полости применяется схема Тиля — Смолла. Методика потерь описана в работе R. H. Small, Vented-Box Loudspeaker Systems, Part I, JAES 21, 1973. Нужны Fs, Qes, Qms, Re, Vas, Sd, размеры камер и труб. Для уточнения задайте Le, вытеснения и потери по замеру.</p>'+
  '<p>C = γV/(ρc²), M = ρ(L + kD)/S, Fb = 1/(2π√(MC)). Трубы прямые, стенка 3 мм. k — суммарная поправка торцов. Потери трубы R = ωbM/Qp, камеры G = ωbC/QL, для закрытой опорная частота Fs. Qa и γ одинаковы для двух камер. QL и Qp оценочные, потери не излучают.</p>'+
  '<p>Давление в 2π для точечных выходов пропорционально jρf Σ(Uᵢ exp(−jkΔrᵢ)/rᵢ). Uᵢ — объёмные скорости выходов с противоположными знаками возбуждения. Общая задержка исключена. Ноль АЧХ соответствует массовой полке головки. Полоса −3 дБ указана вокруг сильнейшего пика с фильтрами.</p>'+
- '<p>Граница на графике определяется первой осевой модой или четвертью волны в трубе. Достоверность падает уже при приближении к ней. Сопоставьте SPL и Z с замерами до изготовления. Не учтены распределённые моды, дифракция, взаимное излучение, шум, нелинейность и гибкость стенок. БП‑6 параллельный, один динамик. Раздельное заполнение, последовательная схема, рёбра и связанная изобарическая пара в этой модели не поддерживаются.</p>'
+ '<p>Граница на графике определяется первой осевой модой или четвертью волны в трубе. Достоверность падает уже при приближении к ней. Сопоставьте SPL и Z с замерами до изготовления. Не учтены распределённые моды, дифракция, взаимное излучение, шум, нелинейность и гибкость стенок. БП‑6 параллельный, один динамик. Раздельное заполнение, последовательная схема и связанная изобарическая пара в этой модели не поддерживаются. Колебания перегородки и рёбер в АЧХ не учитываются.</p>'
 }
 function bp22Report(){
  const r=result,g=r?.bp22;
@@ -403,7 +407,7 @@ function bp22Parts(only){
  ];
  if(only)return rows;
  return table(['Деталь · '+fmt(t)+' мм','Размер, мм','Кол-во'],rows.map(([k,n,x,y])=>[k,fmt(x,1)+' × '+fmt(y,1),n]))+
- '<p>Перегородка перпендикулярна фасаду. Левая грань на '+fmt(t+rear.width,1)+' мм от левого края. Центр выреза перегородки от её переднего верхнего угла '+fmt(Z/2,1)+' × '+fmt(H/2,1)+' мм. '+(cut?'Вырез Ø '+fmt(cut,1)+' мм.':'Уточните Ø выреза по чертежу головки.')+' Магнит направлен влево. Монтаж относительно правой плоскости · '+offsetLabel(p.mount)+'.</p>'+
+ '<p>Перегородка перпендикулярна фасаду. Левая грань на '+fmt(t+rear.width,1)+' мм от левого края. Центр выреза перегородки от её переднего верхнего угла '+fmt(Z/2,1)+' × '+fmt(H/2,1)+' мм. '+(p.contour29?'Вырез '+FrameSheets29.desc(p.contour29.cut)+' мм.':cut?'Вырез Ø '+fmt(cut,1)+' мм.':'Уточните Ø выреза по чертежу головки.')+' Магнит направлен влево. Монтаж относительно правой плоскости · '+offsetLabel(p.mount)+'.</p>'+
  table(['Порт на фасаде','X / Y от левого верха','Внутри Ø × L, мм','Наружный Ø'],[front,rear].filter(a=>a.D).map(a=>[a===front?'Передний':'Задний',fmt(a.x,1)+' / '+fmt(a.y,1),fmt(a.D,1)+' × '+fmt(a.L,1),fmt(a.D+6,1)]))+
  '<p>Длина включает фасад. Трубы со стенкой 3 мм. Сверьте посадочные диаметры, стыки, доступ к головке и припуски. Распорки, заданные только объёмом, в раскрой не входят.</p>'+ribParts()
 }
@@ -426,12 +430,16 @@ function bp22Svg(q,az=.58,el=.44,closed=false,print=false){
  }
  const shade=(c,k)=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')';
  // Facing toward the reader, or along the interior baffle normal.
- function tube(axis,centre,a,b,r1,r2,color,inner=0){
-  const n=48,ring=(u,r)=>Array.from({length:n},(_,i)=>{
+ function tube(axis,centre,a,b,r1,r2,color,inner=0,entry=null,exit=null){
+  const n=entry||exit?120:48,ring=(u,r,outline)=>Array.from({length:n},(_,i)=>{
+   if(outline){
+    const [dx,dy]=Frame29.boundary({outline,x:0,y:0,angle:q.contour29.angle},Math.PI/2-i*2*Math.PI/n);
+    return [u,centre[1]+dy,centre[2]+dx]
+   }
    const y=r*Math.cos(i*2*Math.PI/n),z=r*Math.sin(i*2*Math.PI/n);
    return axis==='x'?[u,centre[1]+y,centre[2]+z]:[centre[0]+z,centre[1]+y,u]
   });
-  const ra=ring(a,r1),rb=ring(b,r2);
+  const ra=ring(a,r1,entry),rb=ring(b,r2,exit);
   const mesh=[];
   for(let i=0;i<n;i++){
    const j=(i+1)%n,u=(i+.5)*2*Math.PI/n;
@@ -446,14 +454,32 @@ function bp22Svg(q,az=.58,el=.44,closed=false,print=false){
   return ring
  }
  const z=d/2,y=h/2,x=cut+t-q.depth,fl=cut+t+driverExtension(q),r=q.diam/2;
- const mag=(q.dims?.d||q.diam*.53)/2,magX=x+(q.dims?.e||q.depth*.32),center=[0,y,z];
+ const profile=q.contour29;
+ const mag=(profile?Frame29.inclined(profile).motor:q.dims?.d||q.diam*.53)/2,magX=x+(profile?.motor?.e||q.dims?.e||q.depth*.32),center=[0,y,z];
  const back=()=>{
-  tube('x',center,cut,magX,r*.86,mag*.88,[76,91,105]);
+  tube('x',center,cut,magX,r*.86,mag*.88,[76,91,105],0,profile?.cut);
   tube('x',center,magX+3,magX-2,mag*1.03,mag*1.03,[193,124,71]);
   tube('x',center,magX-2,x,mag,mag,[52,64,76],q.ventDia/2)
  };
  const cone=()=>{
-  tube('x',center,cut+t,fl,r,r,[40,52,59]);
+  tube('x',center,cut+t,fl,r,r,[40,52,59],0,profile?.frame,profile?.frame);
+  if(profile){
+   const rim=(u,s,c)=>face(Array.from({length:120},(_,i)=>{
+    const [dx,dy]=Frame29.boundary({outline:profile.cone,x:0,y:0,angle:profile.angle},i*Math.PI/60);
+    return [u,y+dy*s,z+dx*s]
+   }),c,c,1,.6);
+   rim(fl+.25,1,'#c2864d');
+   for(let i=0;i<24;i++){
+    const a=i/23,bump=Math.sin(Math.PI*a);
+    rim(fl+.3+q.diam*.015*bump,.98-.16*a,shade([36,43,51],.62+1.2*bump))
+   }
+   for(let i=0;i<32;i++)rim(fl+.34,.82-.82*i/32,shade([47,56,66],1.3-.88*i/31));
+   for(const [a,b] of Frame29.bolts(profile,true)){
+    const R=profile.bolts.dia/2;
+    face(Array.from({length:16},(_,i)=>[fl+.45,y+b+R*Math.cos(i*Math.PI/8),z+a+R*Math.sin(i*Math.PI/8)]),'#b5c4c9','#788b93',1,.6)
+   }
+   return
+  }
   const ring=(x,unit,c)=>face(Array.from({length:64},(_,i)=>[x,y+r*unit*Math.cos(i*Math.PI/32),z+r*unit*Math.sin(i*Math.PI/32)]),c,c,1,.65);
   ring(fl+.25,.925,'#c2864d');
   for(let i=0;i<34;i++){
@@ -503,14 +529,16 @@ function bp22Plan(q){
   for(const a of [front,rear])if(a.D)circle(x+k*a.x,y+k*a.y,k*(a.D/2+3));
  });
  project(717,170,Z,H,fmt(Z,1)+' × '+fmt(H,1)+' мм','Перегородка · со стороны конуса',(x,y,k)=>{
-  circle(717,170,k*q.diam/2,'#ced4d9');if(q.cut)circle(717,170,k*q.cut/2,'#fff')
+  if(q.contour29)body+=FrameSheets29.marks(q,717,170,k,1.5,'#fff');
+  else{circle(717,170,k*q.diam/2,'#ced4d9');if(q.cut)circle(717,170,k*q.cut/2,'#fff')}
  });
  project(239,520,w,d,'Левая грань перегородки · X '+fmt(cut,1)+' мм','Горизонтальный разрез',(x,y,k)=>{
   rect(x+t*k,y+t*k,(w-2*t)*k,(d-2*t)*k,'white');
   rect(x+cut*k,y+t*k,t*k,Z*k,'#ecd19d');
   for(const a of [rear,front])if(a.D)rect(x+k*(a.x-a.D/2-3),y+(d-a.L)*k,(a.D+6)*k,a.L*k,a===front?'#aae0d7':'#aacfea');
   rect(x+(cut+t-q.depth)*k,520-q.diam*k*.24,Math.max(0,q.depth-t)*k,k*q.diam*.48,'#678093');
-  rect(x+(cut+t)*k,520-q.diam*k/2,k*q.flange,k*q.diam,'#36516b');
+  const span=q.contour29?2*Frame29.ext(q.contour29.frame,q.contour29.angle)[0]:q.diam;
+  rect(x+(cut+t)*k,520-span*k/2,k*q.flange,k*span,'#36516b');
  });
  project(717,520,d,h,fmt(d,1)+' × '+fmt(h,1)+' мм','Правая стенка',(x,y,k)=>{
   rect(x+t*k,y+t*k,Z*k,H*k,'#fff7ec');

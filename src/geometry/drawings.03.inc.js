@@ -95,16 +95,29 @@ function d21Save(){
 
 function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
  const bp=$('blueprint');
- const rows=basicParts(true).map(([k,n,x,y])=>[k,n,x,y,
+ const rows=FrameSheets29.rows(p,basicParts(true)).map(([k,n,x,y])=>[k,n,x,y,
    k.startsWith('Ребро ')?p.ribT:k.startsWith('Пластина ')?p.fins18?.[Number(k.match(/\d+/)?.[0])-1]?.t:p.t]);
  if(!p.fold&&!shape29.active(p))for(const [i,r] of p.stiffeners.entries())rows.push(['Ребро стенки '+(i+1),1,ribSize(r),r.h,r.b]);
  const label=(title,k,a,b)=>'<label>'+title+'<input id="sheet20_'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+stock20[k]+'" required></label>';
  bp.innerHTML='<form id="stock20">'+label('Длина, мм','w',100,12500)+label('Ширина, мм','h',100,12500)+label('Пропил, мм','kerf',0,30)+'<label><span><input id="rot20" type="checkbox" '+(stock20.rotate?'checked':'')+'> Поворот 90°</span></label><button class="outline" type="submit">Разложить</button></form><section id="map20"></section>';
  function refresh(){
+  if(DW29.side(p)||hasTwin21(p)){
+    const why=DW29.side(p)?DW29.problem(p):twinProblem21(p);
+    if(why||!result||!p.cut&&!p.contour29){$('map20').innerHTML='<p class="cuts20warn">'+esc(why||'Проверьте вырез и положение динамика.')+'</p>';return}
+  }
+  if(p.contour29){
+    const why=FrameSheets29.issue(p);
+    if(why||!result){$('map20').innerHTML='<p class="cuts20warn">'+esc(why||'Проверьте посадку динамика.')+'</p>';return}
+  }
+  if(isElbow(p)){
+    const issue=elbowCutIssue29(p);
+    if(issue||!result){$('map20').innerHTML='<p class="cuts20warn">'+esc(issue||'Проверьте параметры Г-порта перед раскроем.')+'</p>';return}
+  }
   if(shape29.active(p)&&shape29.cuttingError(p)){$('map20').innerHTML='<p class="cuts20warn">'+esc(shape29.cuttingError(p))+'</p>';return}
   const {w,h,kerf}=stock20,{sheets,pieces,excluded}=layoutSheets20(rows,stock20);
   let html='<p><b>Эскиз · листов '+sheets.length+'</b> · '+n18(w,1)+' × '+n18(h,1)+' мм. Пропил '+n18(kerf,2)+' мм. Поля листа и скосы не заложены. Проверьте угол стыков и припуски. Раскладка может быть компактнее.</p>';
-  if(shape29.active(p))html='<p>Серым отмечен припуск под профиль. Контур боковин и торцевые скосы размечайте по листу деталей. Размеры полос по наружной стороне.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
+  if(shape29.segmented29(p))html='<p>На карте показан наружный контур каждой детали. Серым выделен остаток заготовки. Номера соответствуют ведомости кромок.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
+  else if(shape29.active(p))html='<p>Серым отмечен припуск под профиль. Контур профильных деталей и торцевые скосы размечайте по листу деталей. Размеры полос по наружной стороне.</p>'+html.replace('Поля листа и скосы не заложены.', 'Поля листа не заложены.');
   if(excluded.length)html+='<p class="cuts20warn">Не размещены · '+esc(excluded.join(', '))+'. Проверьте размеры заготовок, листа и разрешение поворота.</p>';
   if(p.horn||p.solid18||p.brace>0||isPair(p)||p.fins18?.length)html+='<p>Только прямоугольные заготовки по ведомости. Наружный рупор, отдельная проставка, произвольная геометрия STL и ручной вычет объёма без размеров в раскладку не входят. Для пластин на повороте проверьте стык.</p>';
   const colors=['#247780','#365977','#875028','#3a7260','#544c76'];
@@ -112,6 +125,14 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
    const fill=s.used.reduce((n,a)=>n+a.w*a.h,0)/(w*h);
    html+='<div class="page20"><h3>Лист '+(i+1)+' · '+n18(s.t,2)+' мм · занято '+n18(fill*100,1)+' %</h3><svg role="img" aria-label="Расположение деталей на листе '+(i+1)+'" viewBox="0 0 '+w+' '+h+'"><rect width="'+w+'" height="'+h+'" fill="#e1e9ed"/>';
    for(const a of s.used){
+    if(p.contour29||hasTwin21(p)||DW29.any(p)||Bell29.any(p)){
+      const mark=FrameSheets29.stock(p,a,w,colors[(a.idx-1)%5]);
+      if(mark){html+=mark;continue}
+    }
+    if(isElbow(p)){
+      const mark=elbowMark29(p,a,w,colors[(a.idx-1)%5]);
+      if(mark){html+=mark;continue}
+    }
     if(shape29.active(p)){
       const mark29=shape29.cutMark(p,a,w,colors[(a.idx-1)%5]);
       if(mark29){html+=mark29;continue}
@@ -128,35 +149,21 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
  $('stock20').oninput=()=>{$('map20').innerHTML='<p>Размеры изменены. Нажмите «Разложить», чтобы обновить карту.</p>'};refresh()
 }
 
-const hasTwin21=q=>!!(q.twin21&&!q.fold&&!q.horn&&q.isobaric==='single');
-const driverLitres21=q=>isPair(q)&&q.isoLayout22==='back'?-Math.PI*q.cut*q.cut*q.t/4e6:q.disp*(hasTwin21(q)?2:1);
-function cleanTwin21(a){
- if(a==null)return null;
- if(!['series','parallel'].includes(a.wire)||![a.x,a.y].every(v=>Number.isFinite(v)&&v>=0&&v<=3000))throw Error('Проверьте положение и включение второй головки.');
- return {x:a.x,y:a.y,wire:a.wire}
-}
+const hasTwin21=Drivers29.active;
+const driverLitres21=q=>isPair(q)&&q.isoLayout22==='back'?isoDimensions29(q).displacement:q.disp*Drivers29.count(q);
 function twinProblem21(q){
- if(!hasTwin21(q))return '';
- const {x,y,w,h,t,diam,cut}=q,{x:u,y:v}=q.twin21;
- const r=diam/2,R=Math.max(r,(cut||0)/2+t);
- if(Math.min(u,v,w-u,h-v,x,y,w-x,h-y)<R-.001)return 'Для двух головок недостаточно места у края фасада. Увеличьте панель или сдвиньте центры.';
- if(Math.hypot(u-x,v-y)<diam-.001)return 'Фланцы пересекаются. Раздвиньте центры минимум на '+n18(diam,1)+' мм.';
- if(q.vent)for(const d of [q,{...q,x:u,y:v}]){
-  if(clearance(d)<-.001)return 'Головка пересекает порт. Сместите центр или перенесите порт.';
- }
- if(q.depth>=q.d-q.t)return 'Увеличьте глубину короба для двух магнитов.';
- return ''
+ return DW29.groupProblem(q,clearance)
 }
 function isoLayoutName22(q){
  return {back:'Магнит к магниту',tandem:'Тандем',face:'Диффузор к диффузору'}[q.isoLayout22]||'Диффузор к диффузору'
 }
 function isoShell22(q){
- return q.isoGap+q.driverDepth*(q.isoLayout22==='back'?2:q.isoLayout22==='tandem'?1:0)
+ return isoDimensions29(q).length
 }
 function isoAdvice22(q){
  const b=q.isoLayout22==='back',t=q.isoLayout22==='tandem';
  return isoLayoutName22(q)+'. '+(t?'Одинаковая полярность.':'Инвертируйте полярность одной головки.')+
- (b?' Оба мотора снаружи. Внутренний вычет учитывает только отверстие фасада. Рельеф диффузора не учтён.':t?' Внешний мотор в герметичной проставке.':' Проверьте зазор между подвесами на полном ходу.')+
+ (b?' Оба мотора снаружи. К Vb прибавлен объём отверстия и заданный объём перед диффузором.':t?' Внешний мотор в герметичной проставке.':' Проверьте зазор между подвесами на полном ходу.')+
  ' Низкочастотная оценка для одинаковых головок при жёсткой связи через воздух. Податливость соединительной камеры, утечки и дополнительные резонансы не учтены.'
 }
 function isoSketch22(q){
@@ -166,12 +173,3 @@ function isoSketch22(q){
  const baffle=back?x1:x1+5,L=t||back?x2:centre-12;
  return '<svg viewBox="0 0 350 174" role="img" aria-label="'+isoLayoutName22(q)+'"><rect width="350" height="174" rx="10" fill="#152635"/><path fill="#203e4a" d="M'+baffle+' 0H350V150H'+baffle+'Z"/><rect x="'+L+'" y="12" width="'+(x1-L)+'" height="126" fill="#49d6bd" fill-opacity=".08" stroke="#549a92" stroke-dasharray="4 3"/><path stroke-width="9" stroke="#b58a57" d="M'+baffle+' 0v30m0 90v30"/><path stroke-width="6" stroke="#d8ae75" d="M'+L+' 15H'+x1+'M'+L+' 135H'+x1+'"/>'+head(x1,back?-1:1,'#58dbc7')+head(L,t||back?1:-1,'#f8a755')+'<g font-family="Arial" font-size="12" fill="#dbeaf2"><text x="12" y="165">Снаружи</text><text x="175" y="165" text-anchor="middle">Схема пары</text><text x="336" y="165" text-anchor="end">Короб</text></g></svg>'
 }
-function openTwin21(){
- if(DW29.on(p))return notify('Сначала верните динамик на фасад.');
- if(p.bp22)return bp22Blocked();
- const paired=isPair(p),orig=hasTwin21(p),enabled=!p.horn&&!p.fold;
- const d=lab18('Добавить динамик','Одна или две одинаковые головки',
- '<div class="ti21grid"><div><label>Расположение<select id="tMode21"><option value="one">Один динамик</option><option value="two" '+(!enabled?'disabled':'')+'>Два на фасаде</option><option value="iso" '+(p.horn?'disabled':'')+'>Изобарическая пара</option></select></label><p></p><label id="tConn21">Подключение<select id="tWire21"><option value="parallel">Параллельное</option><option value="series">Последовательное</option></select></label><p></p><div id="tPos21"><div class="ti21pos">'+[['x','Первый X'],['y','Первый Y'],['u','Второй X'],['v','Второй Y']].map(([key,title])=>'<label>'+title+', мм<input id="tp21'+key+'" step="any" type="number" min="0" max="3000"></label>').join('')+'</div><button id="tFit21" class="outline full">Расставить симметрично</button><button id="tGrow21" class="outline full">Увеличить фасад и расставить</button></div><div id="tGap21"><label>Ориентация<select id="tLayout22"><option value="face">Диффузор к диффузору</option><option value="back">Магнит к магниту</option><option value="tandem">Тандем</option></select></label><p></p><label><span id="isoGapTitle22">Зазор, мм</span><input id="tSpacer21" step="any" type="number" min="1" value="'+p.isoGap+'"></label></div></div><div><div id="tSketch21"></div><p id="tData21"></p></div></div><p id="tHint21"></p><p id="tErr21" class="danger21" role="status"></p><div class="ti21bar"><button id="tOne21">Оставить один</button><button id="tBack21" class="outline">Отмена</button><button class="i18primary" id="tOK21">Применить</button></div>');
- d.id='twin21';
- let w=p.w,h=p.h,last=null;
- const mode=$('tMode21'),wire=$('tWire21'),layout=$('tLayout22');layout.value=p.isoLayout22||'face';layout.onchange=preview;

@@ -11,10 +11,14 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
+PREVIEW = json.loads((Path(__file__).resolve().parents[1] / "layout.json").read_text(encoding="utf-8"))["preview"]
+HTML = "IRIS-" + PREVIEW["release"] + ".html"
+OCR_HTML = "IRIS-" + PREVIEW["release"] + "-OCR.html"
+
 
 @contextmanager
 def local_app(browser, folder, ocr=False):
-    filename = "IRIS-29.1-OCR.html" if ocr else "IRIS-29.1.html"
+    filename = OCR_HTML if ocr else HTML
     print("Opening", filename, flush=True)
     context = browser.new_context(viewport={"width": 1500, "height": 980}, offline=True)
     errors, requests = [], []
@@ -22,7 +26,7 @@ def local_app(browser, folder, ocr=False):
     page = context.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)[:180]))
     page.on("websocket", lambda ws: requests.append("websocket"))
-    page.set_default_timeout(15000)
+    page.set_default_timeout(45000)
     try:
         page.goto((folder / filename).resolve(strict=True).as_uri())
         expect(page.locator("#iw20")).to_be_visible()
@@ -197,6 +201,83 @@ def check_mobile(page):
     print("Mobile viewport 393 × 852 OK", flush=True)
 
 
+def check_viewer(browser, html, mobile=False):
+    """Exercise the actual embedded HTML with scripts enabled and forms forbidden."""
+    from tempfile import TemporaryDirectory
+    size = {"width": 393, "height": 852} if mobile else {"width": 1500, "height": 870}
+    context = browser.new_context(offline=True, viewport=size, has_touch=mobile)
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(e.message[:150]))
+    page.on("console", lambda m: errors.append(m.text[:150])
+            if "blocked form submission" in m.text.lower() else None)
+    try:
+        with TemporaryDirectory() as tmp:
+            host = Path(tmp) / "preview.html"
+            host.write_text('<!doctype html><style>body{margin:0}iframe{display:block;width:100vw;height:100dvh;border:0}</style>'
+                            f'<iframe sandbox="allow-scripts" src="{html.resolve(strict=True).as_uri()}"></iframe>',
+                            encoding="utf-8")
+            page.goto(host.as_uri())
+            f = page.frame_locator("iframe")
+            at = f.locator('#iw20 [aria-current="step"]')
+            forward = f.locator("#iwNext")
+            def advance():
+                if mobile:
+                    forward.tap()
+                else:
+                    forward.click()
+
+            expect(forward).to_be_visible()
+            # A project must advance exactly one step without HTML submission.
+            f.locator("#iwProject").click()
+            advance()
+            expect(at).to_contain_text("Оформление")
+            f.locator("#iwBack").click()
+            expect(at).to_contain_text("Динамик")
+            f.locator("#iwClear").click()
+            advance()
+            expect(f.locator("#iwErr")).to_contain_text("Fs")
+            expect(at).to_contain_text("Динамик")
+            f.locator("#iwSample").click()
+            choices = f.locator("#results button")
+            expect(choices.first).to_be_visible()
+            if f.locator('#src option').filter(has_text='Замеры IRIS').count():
+                f.locator('#query').fill('black bass 12')
+                expect(choices).to_have_count(1)
+                expect(choices).to_contain_text('Phoenix Black Bass 12')
+            elif choices.count() > 1:
+                f.locator("#src").select_option(label="WinISD")
+                expect(choices.first).to_contain_text("WinISD")
+            choices.first.click()
+            forward.press("Enter")
+            expect(at).to_contain_text("Оформление")
+            f.locator("#iwBack").click()
+            f.locator("#iwClear").click()
+            for k, v in dict(fs="36", qes="0,46", qms="5", vas="38", re="3,4",
+                             sd="330", le="0,9", xmax="13", pe="300", volts="2,83").items():
+                f.locator(f'#iw20 input[data-w="{k}"]').fill(v)
+            f.locator('#iw20 input[data-w="volts"]').press("Enter")
+            expect(at).to_contain_text("Оформление")
+            f.locator('[data-kind="vented"]').click()
+            advance()
+            expect(at).to_contain_text("Размеры")
+            advance()
+            expect(f.locator("#iwProceed")).to_be_visible()
+            f.locator("#iwProceed").click()
+            expect(forward).to_have_text("Построить короб", timeout=35000)
+            advance()
+            expect(f.locator("#iw20")).to_have_count(0)
+            expect(f.locator("#keyNow")).to_contain_text("ФИ")
+            assert not errors, errors
+            print("Sandboxed wizard, project, validation, catalog, keyboard, box OK",
+                  html.name, size["width"], flush=True)
+    finally:
+        if errors:
+            print("Viewer errors", errors, flush=True)
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", nargs="?", type=Path, default=Path("dist"))
@@ -207,6 +288,9 @@ def main():
         raise RuntimeError("Run Python without -O to enable regression assertions")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+        check_viewer(browser, folder / HTML)
+        if not args.standard_only:
+            check_viewer(browser, folder / OCR_HTML, mobile=True)
         with local_app(browser, folder) as page:
             new_project(page)
             check_history(page)

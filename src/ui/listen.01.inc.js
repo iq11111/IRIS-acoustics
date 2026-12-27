@@ -149,7 +149,7 @@ function setupMusic19(){
  }
  function refreshMotion29(){
   const allowed=allowed29(),file=engine.buffer;
-  $('mouth29').hidden=!p.vent||!!p.slot||!!p.bp22||!!p.fold||!!p.horn||!!multi20(p);
+  $('mouth29').hidden=Bell29.any(p)||Tube29.has(p)||!p.vent||!!p.slot||!!p.bp22||!!p.fold||!!p.horn||!!multi20(p);
   deck29.hidden=!!blind||!!hearState27;
   if(file!==lastBuffer29){lastBuffer29=file;active29=false;cancel29()}
   if(!allowed){
@@ -247,7 +247,8 @@ function setupMusic19(){
    let info='Калибровка '+fmt(volts,2)+' В RMS · расчётная полоса '+fmt(lowEdge,0)+'–'+fmt(hi,0)+' Гц, с плавным спадом на краях. Шаг оценки '+fmt(1000*D/file.sampleRate,3)+' мс. Показан расчёт исходного файла целиком, без повторного запуска на границе петли.';
    if(p.vent){
     const g=portGeometry(p);
-    if(g.mouthOuter>0&&p.slot)flare=g.a/g.mouthOuter;
+    if(g.mouthOuter>0&&(p.slot||g.bell29&&!multi20(p)))flare=g.a/g.mouthOuter;
+    if(Bell29.any(p))info+=' Использован профиль раструбов проекта.';
     info+=' Сравнивается локальная скорость с учётом сечения и зазора.'+
      (g.bend?' Учтён поворот.':'')+(g.ribCount||g.fin18?' Учтены перегородки.':'')+
      (g.bevelInner||g.bevelOuter?' Кромки учтены в акустической модели.':'')+

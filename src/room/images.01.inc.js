@@ -156,15 +156,20 @@ const Room9=(()=>{
       const delay=range(s.delay??0,0,500,'Задержка')/1000;
       result.weights.push(0);result.distances.push(null);
       if(s.enabled===false)continue;
-      const a=cached(prefix,N,dims,listener,xyz,alpha,c,freq);
+      const paths=(input[0].bpPorts||[{dx:0}]).map(({dx})=>{
+      const pivot=dx?position({...s,x:s.x+dx},w,d,h):xyz;
+      const a=cached(prefix,N,dims,listener,pivot,alpha,c,freq);
       result.order=Math.max(result.order,a.order);
       result.count+=a.count;
       result.edgeFraction=Math.max(result.edgeFraction,a.edge);
+      return a;
+      });
+      const a={distance:Math.min(...paths.map(v=>v.distance))};
       result.distances[i]=a.distance;
       if(a.distance<.1)warnings.push('Источник '+(i+1)+' ближе 10 см. Для расчёта принято 10 см.');
       else if(a.distance<.5)warnings.push('Источник '+(i+1)+' ближе 50 см. Модель точечного источника здесь приближённая.');
       power+=trim*trim;
-      active.push({i,a,trim,delay,sign:s.invert?-1:1});
+      active.push({i,paths,trim,delay,sign:s.invert?-1:1});
     }
     if(!active.length){warnings.push('Включите хотя бы один источник.');return result}
     // Normalize total electrical drive AFTER gain trims. Identical units
@@ -186,17 +191,23 @@ const Room9=(()=>{
       const {f,spl,phase}=input[k],omega=tau*f,individual=Array(sources.length).fill(null);
       let re=0,im=0,dre=0,dim=0;
       for(const src of active){
-        const {i,a,delay,sign}=src,A=result.weights[i]*sign*scale;
+        const {i,paths,delay,sign}=src,A=result.weights[i]*sign*scale;
         const u=omega*delay,ar=A*Math.cos(u),ai=-A*Math.sin(u);
-        const x=ar*a.re[k]-ai*a.im[k],y=ar*a.im[k]+ai*a.re[k];
+        let x=0,y=0;
+        for(let j=0;j<paths.length;j++){
+          const a=paths[j],port=input[k].bpPorts?.[j],pr=port?.re??1,pi=port?.im??0;
+          const vr=ar*pr-ai*pi,vi=ai*pr+ar*pi;
+          x+=vr*a.re[k]-vi*a.im[k];y+=vr*a.im[k]+vi*a.re[k];
+          const R=Math.max(.1,a.distance),angle=omega*(delay+R/c);
+          const ca=Math.cos(angle),sa=Math.sin(angle);
+          dre+=A*(pr*ca+pi*sa)/R;dim+=A*(pi*ca-pr*sa)/R;
+        }
         re+=x;im+=y;
         individual[i]=spl+toDb(Math.hypot(x,y));
-        const R=Math.max(.1,a.distance),angle=omega*(delay+R/c);
-        dre+=A*Math.cos(angle)/R;dim-=A*Math.sin(angle)/R;
       }
       const mag=Math.hypot(re,im),db=toDb(mag);
       const deg=phase+Math.atan2(im,re)*180/Math.PI;
-      rows.push({f,spl:spl+db,db,phase:mag<1e-12?0:deg-360*Math.floor((deg+180)/360),
+      rows.push({f,...(input[k].bpPorts?{bpBase:input[k].bpBase}:{}),spl:spl+db,db,phase:mag<1e-12?0:deg-360*Math.floor((deg+180)/360),
         direct:spl+toDb(Math.hypot(dre,dim)),individual});
     }
     return result;

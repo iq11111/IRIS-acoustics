@@ -10,29 +10,37 @@ const PortAdvice14=(()=>{
   function footprint(q){
     const floor=q.slot&&q.floor;
     if(q.slot&&q.side22)return {w:q.sw+q.t,h:q.h-2*q.t,x:q.side22==='left'?q.t+(q.sw+q.t)/2:q.w-q.t-(q.sw+q.t)/2,y:q.h/2};
-    const w=floor?q.w-2*q.t:q.slot?q.sw+2*q.t:q.pd+6;
-    const h=q.slot?q.sh+(floor?1:2)*q.t:w;
+    const w=floor?q.w-2*q.t:q.slot?q.sw+2*q.t:Bell29.width(q);
+    const h=q.slot?q.sh+(floor?1:2)*q.t:Bell29.width(q,true);
     return {w,h,x:floor?q.w/2:q.px,y:floor?q.h-q.t-h/2:q.py};
   }
   function clearance(q){
     const a=footprint(q),dx=Math.abs(a.x-q.x),dy=Math.abs(a.y-q.y);
-    return (q.slot?Math.hypot(Math.max(0,dx-a.w/2),Math.max(0,dy-a.h/2)):Math.hypot(dx,dy)-a.w/2)-q.diam/2;
+    if(q.contour29)return q.slot?Frame29.gap(q.contour29.frame,q.contour29.angle,a.x-q.x,a.y-q.y,Frame29.rect(a.w,a.h)):driverGap28(q,q);
+    return (q.slot?Math.hypot(Math.max(0,dx-a.w/2),Math.max(0,dy-a.h/2)):Tube29.distance(dx,dy,a.w/2,a.h/2))-q.diam/2;
   }
-  const exit=q=>q.bend?q.h-3*q.t-q.sh-(q.pl-q.d):q.d-q.t-q.pl;
+  const exit=q=>q.bend?Elbow29.frame(q).exit-q.t:q.d-q.t-q.pl;
   // No changes in aperture dimensions, timber thickness, driver or power.
   function fits(p,q){
     if(q.lp>0&&q.lp<=(q.hp||0))return false;
-    if(q.d>3000||q.d<60||q.d<=q.depth+q.t||Math.abs(q.d-p.d)>.10*p.d+eps)return false;
+    if(q.d>3000||q.d<60||Math.abs(q.d-p.d)>.10*p.d+eps)return false;
+    if(Elbow29.on(q)){
+      const f=Elbow29.frame(q);
+      if(q.pl>5000||f.up<1+(q.bevelInner||0)||f.D-3*q.t-q.sh<1)return false;
+      if(exit(q)<Math.min(exit(p),q.sh)-eps||exit(q)<=0)return false;
+      if(q.d!==p.d&&(p.stiffeners?.length||Elbow29.rotated(p)||DW29.any(p)))return false;
+      return !DW29.problem(q)&&Elbow29.gap(q)>=Math.min(2,Math.max(0,Elbow29.gap(p)))-eps;
+    }
+    if(q.d<=q.depth+q.t)return false;
     if(q.d!==p.d&&p.stiffeners?.length)return false;
     const {w,h,x,y}=footprint(q),r=q.diam/2;
-    if(Math.min(q.x,q.w-q.x,q.y,q.h-q.y)<q.t+r-eps)return false;
+    if(q.contour29?Frame29.edge(q,q.w,q.h)<-eps:Math.min(q.x,q.w-q.x,q.y,q.h-q.y)<q.t+r-eps)return false;
     if(Math.min(x-w/2,q.w-x-w/2,y-h/2,q.h-y-h/2)<q.t-eps)return false;
     if(clearance(q)<Math.min(2,Math.max(0,clearance(p)))-eps)return false;
-    const gap=q.slot?(q.floor?q.sh:Math.min(q.sw,q.sh)):q.pd;
+    const gap=q.slot?(q.floor?q.sh:Math.min(q.sw,q.sh)):Tube29.major(q);
     if(exit(q)<Math.min(exit(p),gap)-eps||exit(q)<=0)return false;
-    if(q.pl<q.t||q.pl>5000||q.bend&&(q.pl-q.d<1||q.d-3*q.t-q.sh<1))return false;
-    if(q.slot&&q.bevelInner>0&&(q.bend?q.pl-q.d:q.pl-q.t)<q.bevelInner+1)return false;
-    if(q.bend&&q.depth>=q.d-2*q.t-q.sh&&q.y+r>q.h-2*q.t-q.sh-(q.pl-q.d))return false;
+    if(q.pl<q.t||q.pl>5000||Bell29.on(q)&&portProblem20(q))return false;
+    if(q.slot&&q.bevelInner>0&&q.pl-q.t<q.bevelInner+1)return false;
     return true;
   }
   function classify(p,q){
@@ -50,7 +58,7 @@ const PortAdvice14=(()=>{
     const title=kind==='filter'?'ФНЧ для сабвуфера':kind==='both'?'Геометрия и ФНЧ':
       rib?(line?'Разделитель и длина канала':'Сместить разделитель'):
       line?(driver?'Динамик и длина канала':mouth?'Положение и длина порта':
-      p.bend?'Изменить подъём Г-порта':'Изменить длину порта'):
+      p.bend?'Изменить длину Г-порта':'Изменить длину порта'):
       driver&&mouth?'Перенести динамик и порт':driver?'Сместить динамик':'Перенести порт';
     const edits=[];
     const mm=(label,a,b)=>{if(!equal(a,b))edits.push(label+' '+fmt(a)+' → '+fmt(b)+' мм')};
@@ -60,7 +68,7 @@ const PortAdvice14=(()=>{
     if(line){
       mm('Длина по оси',p.pl,q.pl);
       mm('Глубина короба',p.d,q.d);
-      if(q.bend)mm('Подъём',p.pl-p.d,q.pl-q.d);
+      if(q.bend)mm('После поворота',Elbow29.frame(p).up,Elbow29.frame(q).up);
     }
     if(filter)edits.push('ФНЧ '+(p.lp>0?fmt(p.lp)+' Гц':'выкл.')+' → '+fmt(q.lp)+' Гц, 12 дБ/окт.');
     let description=edits.join(' · ');
@@ -110,13 +118,13 @@ const PortAdvice14=(()=>{
   // Candidate centres include modal nodes, practical front-panel margins
   // and both sides of the available range. The full solve decides the winner.
   function moves(p,modes,port){
-    if(port&&(p.floor||p.side22))return [];
+    if(port&&(p.floor||p.side22)||!port&&DW29.any(p))return [];
     const size=footprint(p),cx=port?p.px:p.x,cy=port?p.py:p.y;
     const grid=[];
     for(const [axis,L,a,c,n] of [['x',p.w,port?size.w/2:p.diam/2,cx,'i'],
                                  ['y',p.h,port?size.h/2:p.diam/2,cy,'j']]){
       const min=Math.ceil(p.t+a+1);
-      const max=Math.floor(!port&&p.floor&&axis==='y'?p.h-2*p.t-p.sh-a-2:L-p.t-a-1);
+      const max=Math.floor(!port&&p.floor&&!Elbow29.rotated(p)&&axis==='y'?p.h-2*p.t-p.sh-a-2:L-p.t-a-1);
       const positions=[];
       if(max>=min){
         const add=x=>{
@@ -168,7 +176,7 @@ const PortAdvice14=(()=>{
     const {song,result:r}=baseline;
     const limits=overload(p,r),reference=band(song,base.low);
     const maxShift=Math.min(2,.03*base.fb);
-    const canSize=!p.stiffeners?.length&&r.net>0&&r.leff>0;
+    const canSize=!p.stiffeners?.length&&!Elbow29.rotated(p)&&!DW29.any(p)&&r.net>0&&r.leff>0;
     const seen=new Set([key(p)]),geometry=[],filters=[],both=[],valid=[];
     let calls=1;
     const modes=(song.geo?.modes||[]).slice().sort((a,b)=>{
@@ -227,7 +235,7 @@ const PortAdvice14=(()=>{
     const currentLength=p.pl-(p.bend?2:1)*p.t;
     const outer=currentLength>0?r.portLitres*1e6/currentLength:0;
     const rate=p.bend&&p.rib&&!p.ribUp?
-      1-(p.ribCount||1)*p.ribT*p.ribH/((p.w-2*p.t)*p.sh):1;
+      1-(p.ribCount||1)*p.ribT*p.ribH/(p.sw*p.sh):1;
     function tuned(pl){
       if(!canSize||!(outer>0))return {...p,pl};
       const l=r.leff+(pl-p.pl)*rate;
@@ -247,12 +255,13 @@ const PortAdvice14=(()=>{
       if(Math.abs(pl-p.pl)>=2&&Math.abs(pl-p.pl)<=.28*p.pl&&!lengths.includes(pl))lengths.push(pl);
     };
     for(const u of [.94,1.04,.88,1.08,.97,.82])add(p.pl*u);
-    const axis=p.bend?'j':'k',L=(p.bend?p.h:p.d)-2*p.t;
+    const f=p.bend?Elbow29.frame(p):null;
+    const axis=f?['i','j','k'][f.v]:'k',L=(f?f.H:p.d)-2*p.t;
     for(const m of modes.slice(0,5))if(m[axis]>0){
       const center=p.bend?exit(p):p.pl-p.t;
       const i=bounded(0,Math.round(center*m[axis]/L-.5),m[axis]-1);
       const node=L*(i+.5)/m[axis];
-      add(p.bend?p.d+p.h-3*p.t-p.sh-node:p.t+node);
+      add(f?f.D+f.H-3*p.t-p.sh-node:p.t+node);
     }
     for(const pl of lengths.slice(0,8)){
       const q=tuned(pl),v=trial(q);
@@ -265,9 +274,9 @@ const PortAdvice14=(()=>{
     // A continuous divider can place two longitudinal resonances apart.
     // Keep total clear section and at least one short-side width per lane.
     if(p.slot&&p.rib&&p.ribCount===1&&(!p.bend||p.ribUp)){
-      const horizontal=p.ribDir==='h',sw=p.floor?p.w-2*p.t:p.sw;
+      const horizontal=p.ribDir==='h',sw=p.sw;
       const span=horizontal?p.sh:sw,short=horizontal?sw:p.sh;
-      const center=horizontal?p.py:(p.floor?p.w/2:p.px),free=span-p.ribT;
+      const center=horizontal?p.py:p.px,free=span-p.ribT;
       if(equal(p.ribH,short)&&free>2*short+4){
         for(const portion of [.25,.34]){
           const lane=Math.max(short,Math.ceil(free*portion));
@@ -289,7 +298,7 @@ const PortAdvice14=(()=>{
     const fixed=valid.filter(a=>a.changes.line&&!a.changes.rib).slice(0,2);
     const moved=valid.filter(a=>!a.changes.line&&!a.changes.rib).slice(0,3);
     const seeds=moved.map(v=>v.q);
-    if(p.floor){
+    if(p.floor&&!Elbow29.rotated(p)&&!DW29.any(p)){
       const maxY=p.h-2*p.t-p.sh-p.diam/2-2;
       seeds.unshift({...p,y:Math.round((3*p.y+maxY)/4)});
       seeds.push({...p,y:Math.round((p.y+maxY)/2)});

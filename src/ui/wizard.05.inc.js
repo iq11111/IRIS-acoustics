@@ -1,12 +1,3 @@
-   '<nav aria-label="Шаги мастера">'+steps.map((s,i)=>'<button type="button" data-step20="'+i+'" '+(i===step?'aria-current="step"':i>step?'disabled':'')+'><span>0'+(i+1)+'</span>'+s+'</button>').join('')+'</nav>'+
-   '<form novalidate><div class="iwBody">'+[first,second,third,suggest][step]()+'<div id="iwExplanation" hidden class="iwNote"></div></div>'+
-   '<aside id="iwErr" role="alertdialog" aria-label="Проверка данных" hidden></aside>'+
-   '<footer>'+btn('Skip','Пропустить','iwLink')+btn('Help','Нужна помощь?','iwLink')+'<span></span>'+(step?btn('Back','Назад'):'')+'<button id="iwNext" class="iwPrimary" type="submit">Далее</button></footer></form>';
-  q('Close').onclick=()=>exit();
-  q('Skip').onclick=()=>step===0||step===3?exit():go(step+1);
-  if(step)q('Back').onclick=()=>go(step-1);
-  allw('[data-step20]').forEach(b=>b.onclick=()=>go(+b.dataset.step20));
-  dlg.querySelector('form').onsubmit=e=>{e.preventDefault();next()};
   const tip=document.createElement('div');tip.id='iwTip22';tip.hidden=true;tip.setAttribute('role','tooltip');dlg.append(tip);
   const dismiss=()=>{tip.hidden=true};
   for(const b of allw('[data-iw-tip]')){
@@ -25,12 +16,12 @@
    const pane=q('Explanation');if(!pane.hidden&&q('Share')){pane.hidden=true;return}
    const issues=step===0?ask(tKeys.concat('volts')):step===2?ask(mountKeys.concat(coneKeys)):step===3?[q('Preview').innerText]:[adviceData().msg];
    const message=['IRIS · '+steps[step],...issues,Object.entries(state.v).filter(([k,v])=>v&&k!=='name').map(([k,v])=>(defs[k]?.[0]||k)+' '+v).join(', ')].join('\n');
-   pane.innerHTML='<b>Разберёмся вместе</b><p>'+['Смотрите Fs, Vas, Re и Sd в паспорте одной головки. Для Qts действует 1/Qts = 1/Qes + 1/Qms.','Наведите на шкалу или нажмите «?». Если подсказки расходятся, сравните расчёты ЗЯ и ФИ.','Начните с фланца и глубины. Для точного вытеснения откройте A–G. Профиль заполняйте целиком или пропустите.','Уберите ручную цель, попробуйте другой порт или вернитесь к размерам.'][step]+'</p><p>Для удалённой помощи скопируйте описание и отправьте его тому, кто помогает с расчётом. Ничего не отправляется автоматически.</p><textarea id="iwShare" readonly rows="3"></textarea>'+btn('Copy','Скопировать описание');
+   pane.innerHTML='<b>Разберёмся вместе</b><p>'+['Смотрите Fs, Vas, Re и Sd в паспорте одной головки. Для Qts действует 1/Qts = 1/Qes + 1/Qms.','Наведите на шкалу или нажмите «?». Если подсказки расходятся, сравните расчёты ЗЯ и ФИ.','Начните с фланца и глубины. Для точного вытеснения откройте A–G. Профиль заполняйте целиком или пропустите.','Уберите ручную цель, попробуйте другой порт или вернитесь к размерам.'][step]+'</p><p>Для удалённой помощи скопируйте описание и отправьте его тому, кто помогает с расчётом. Ничего не отправляется автоматически.</p><textarea id="iwShare" readonly rows="3"></textarea>'+btn('Copy','Скопировать описание')+'<p><a href="./IRIS-source.zip" download style="color:inherit">Исходный код IRIS Preview</a> · <a href="./LICENSE.txt" target="_blank" rel="noopener noreferrer" style="color:inherit">AGPL-3.0-only</a></p>';
    q('Share').value=message;q('Copy').onclick=async()=>{try{await navigator.clipboard.writeText(message);q('Copy').textContent='Скопировано'}catch{q('Share').select();q('Copy').textContent='Нажмите Ctrl+C'}};
    pane.hidden=false;pane.scrollIntoView({block:'end'})
   };
   allw('[data-w]').forEach(x=>x.oninput=()=>{
-   const k=x.dataset.w;state.v[k]=x.value;clearWarn();q('Explanation').hidden=true;
+   const k=x.dataset.w;state.v[k]=x.value;if(k==='volts'||k==='watts')state.signalEdited=true;clearWarn();q('Explanation').hidden=true;
    if(step===0){
     showPower();
     if(!['volts','watts','rated21','name','xmax','pe'].includes(k)){

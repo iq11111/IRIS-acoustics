@@ -6,7 +6,7 @@ function memo(c){
 }
 function sources(c,base){
  const a=c.input,bag=cache.get(c.finger)||{};
- let rows=[{id:'iris',title:'IRIS 29.1 · расчёт',short:'IRIS',values:a,points:c.points,notes:[],type:'iris'}];
+ let rows=[{id:'iris',title:'IRIS @IRIS_VERSION@ · расчёт',short:'IRIS',values:a,points:c.points,notes:[],type:'iris'}];
  if(base&&c.finger!==base.finger)rows.push({id:'past',title:'IRIS · до правки',short:'До',type:'before',values:base.input,points:base.points,notes:[]});
  const actions={};
  for(const id of enabled){

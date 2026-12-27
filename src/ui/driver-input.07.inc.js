@@ -85,6 +85,11 @@ function validRoom9(v){
 // Coordinates refer to the acoustic source. Keep a separate physical envelope
 // so an offset driver, projecting pair or horn still clears walls and stacks.
 function roomBox9(q){
+  if(q.ortho27){
+    const x=noGeo26(q,q.nosov26),height=x.b+x.h*x.co;
+    return {w:x.w/1000,d:x.g/1000,h:x.H/1000,left:x.w/2000,right:x.w/2000,bottom:height/1000,top:(x.H-height)/1000}
+  }
+  if(q.bp22)return {w:q.w/1000,d:q.d/1000,h:q.h/1000,left:q.w/2000,right:q.w/2000,bottom:q.h/2000,top:q.h/2000};
   const front=typeof driverExtension==='function'?driverExtension(q):0;
   // Match the master's horn envelope and the frustum used by scene.js.
   const radius=q.horn?Math.sqrt(q.s2/Math.PI)*10+q.t:0;
@@ -99,10 +104,21 @@ function roomBox9(q){
   return {left,right,bottom,top,w:left+right,d:(q.d+extension)/1000,h:bottom+top};
 }
 
+function orthoReference29(curve){
+  if(!curve)throw new Error('Проверьте размеры и параметры АС Носова.');
+  // Room9 and Field10 expect a 2π equivalent and convert back to 4π once.
+  const n=Math.floor(10*(curve.limit-10));
+  return {rows:Array.from({length:n+1},(_,i)=>{
+    const {f,db,phase}=curve.sample(10+i/10);
+    return {f,spl:db+20*Math.log10(2),phase}
+  })}
+}
 function openRoom9(){
- if(p.bp22)return bp22Blocked();
   let reference;
   try{
+    if(p.ortho27)reference=orthoReference29(oDesk27?.curve);
+    else if(p.bp22)reference=bp22Solve(working({...p,dist:1,angle:0}),Array.from({length:2901},(_,i)=>10+i/10));
+    else{
     reference=roomReference9();
     // Interpolate the cabinet only. Evaluate propagation, reflections and
     // interference on the actual 0.1 Hz room control grid including 300 Hz.
@@ -116,8 +132,10 @@ function openRoom9(){
       const d=b.phase-a.phase;
       return {f,spl:a.spl+t*(b.spl-a.spl),phase:a.phase+t*(d-360*Math.round(d/360))}
     })};
+    }
     if(!reference?.rows?.length)throw new Error('Сначала проверьте параметры короба и расчёт АЧХ.');
   }catch(e){notify(e.message);return}
+  const roomLimit=p.ortho27?reference.rows.at(-1).f:300;
   const night=isDark12(),box=roomBox9(p),dark=night?'#dbebf8':'#19364b',teal=night?'#58d8c8':'#007b75',orange=night?'#ff8b53':'#d65622';
   const colors=night?['#6faafa','#f5894c','#b597fb','#48b794','#f38cbd','#aabb58','#54c3de','#efa568']:['#3475ca','#df622e','#8461c8','#279379','#b25490','#657429','#267e98','#aa6735'];
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),round=n=>+n.toFixed(5);
@@ -131,6 +149,7 @@ function openRoom9(){
     equalPower:false,reflections:true,order:24,layout:'pair'
   };
   const field=state.field??={visible:true,frequency:50,follow:true,z:state.listener.z};
+  field.frequency=Math.min(field.frequency,roomLimit);
   let active=0,iso=!!field.iso,data=null,held=null,focusHz=field.frequency,drag=null,project=null,hoverMap=null,hits=[];
   let raf=0,timer=0,preview=false,busy=false,closed=false,failure='',badSources=new Set();
   const presets=['single','pair','stacks'],byIndex=i=>i<0?state.listener:state.sources[i];
@@ -179,8 +198,8 @@ function openRoom9(){
       '<output id="r9Probe" hidden></output></div>'+
       '<div id="r9Scale" title="Автоматическая шкала. Красный — максимумы, синий — провалы."><b>дБ SPL</b><button type="button" id="r9LockScale" aria-pressed="false" title="Зафиксировать шкалу цветов для сравнения разных расстановок и частот">Авто</button>'+
       '<div class="r10LUT"><i id="r9LUT"></i><div id="r9Ticks"></div></div></div></div>'+
-      '<div id="r9FieldBar">'+num('Frame','Частота карты',field.frequency,10,300,'Гц')+
-      '<input type="range" id="r9Sweep" min="10" max="300" step="0.1" value="'+field.frequency+'" aria-label="Частота карты, Гц">'+
+      '<div id="r9FieldBar">'+num('Frame','Частота карты',field.frequency,10,roomLimit,'Гц')+
+      '<input type="range" id="r9Sweep" min="10" max="'+roomLimit+'"  step="0.1" value="'+field.frequency+'" aria-label="Частота карты, Гц">'+
       checkbox('Follow','Уровень ушей',field.follow,'Следовать высоте слушателя. Снимите отметку, чтобы задать свою высоту среза.')+
       num('Slice','Высота среза',field.z,0,state.h,'м')+btn('Refine','Уточнить','Пересчитать на более плотной сетке с выбранным порядком отражений')+'</div>'+
       '<div id="r9PhaseKey"><span><i>+</i><i>−</i> Пики в противофазе</span><span class="r11Dash">Узлы</span><span id="r9Cutoff"></span></div>'+
@@ -190,7 +209,7 @@ function openRoom9(){
       '<div class="r9Readout"><b id="r9Freq"></b><strong id="r9Spl"></strong><span id="r9Delta"></span><span id="r9DirectValue"></span></div>'+
       '<div class="r9Canvas"><canvas id="r9Plot" tabindex="0" aria-label="Суммарный уровень в дБ SPL по частоте. Стрелки вправо и влево меняют частоту."></canvas></div>'+
       '<div class="r9Legend"><span class="r9Sum" id="r9Sum">Сумма</span>'+checkbox('Flat18','Ровная АЧХ',false,'Заменить отклик короба на 1 Па при 1 м в 2π, фаза 0°. Остаются помещение, позиции, уровни и задержки.')+checkbox('Direct','Без отражений',true)+checkbox('Individual','По коробам')+
-      checkbox('Base','1 короб на 1 м',false,'Исходный расчёт короба в полупространстве')+'<span id="r9Frozen" hidden>Снимок</span></div>')+
+      checkbox('Base','1 короб на 1 м',false,p.ortho27?'На оси в свободном поле, 4π. Для ровного источника 2π.':'Исходный расчёт короба в полупространстве')+'<span id="r9Frozen" hidden>Снимок</span></div>')+
     ModeUI11.panel(btn,checkbox)+
     panel('r9SourcePanel','<div class="r9Line"><div id="r9Sources"></div>'+btn('Listener','Слушатель')+btn('Add','+','Добавить короб')+btn('Remove','−','Убрать выбранный короб')+'</div>'+
       '<div class="r9Values">'+num('X','X слева',0,0,state.w,'м')+num('Y','Y от фронта',0,0,state.d,'м')+num('Z','Высота Z',0,0,state.h,'м')+
@@ -206,7 +225,8 @@ function openRoom9(){
     '</div>'+
     '<div class="r9Foot"><div><div id="r9Warnings" role="status"></div><details id="r9Model"><summary>Точечные источники · прямоугольная комната · как читать график</summary>'+
       '<div>Все короба воспроизводят один сигнал. Сумма учитывает фазы, расстояния, задержки и полярность. «Общая мощность» распределяет мощность одного короба по включённым каналам с учётом их уровней.</div>'+
-      '<div>«1 короб на 1 м» показывает исходную АЧХ на оси в полупространстве (2π). Прямой звук в свободном пространстве (4π) на 1 м ниже на 6,02 дБ. Вклад отражений равен разнице уровней суммы и прямого звука. После фиксации показана разница со снимком.</div>'+
+      (p.ortho27?'<div>Для АС Носова использован один ненаправленный источник с расчётным откликом на оси в свободном поле (4π). График и карта ограничены полосой расчёта АС. Собственные моды комнаты рассчитываются отдельно до 300 Гц.</div>':
+      '<div>«1 короб на 1 м» показывает исходную АЧХ на оси в полупространстве (2π). Прямой звук в свободном пространстве (4π) на 1 м ниже на 6,02 дБ. Вклад отражений равен разнице уровней суммы и прямого звука. После фиксации показана разница со снимком.</div>')+
       '<div>На карте показан горизонтальный срез. Снимите отметку «Уровень ушей», чтобы задать другую высоту. Меняйте частоту на графике или ползунком и наводите курсор на карту для оценки уровня. Шкала подстраивается под срез. Нажмите «Авто» над шкалой для фиксации диапазона при сравнении, «Фикс.» для возврата к автоматической шкале. Точки между узлами сетки интерполированы, а график рассчитывается непосредственно для слушателя.</div>'+
       '<div>Во время движения карта рассчитывается на редкой сетке. После паузы она уточняется автоматически. Кнопка «Уточнить» запускает более плотную сетку с выбранным порядком отражений. На больших частотах и в крупных помещениях узкие провалы могут остаться между узлами.</div>'+
       '<div>Для каждой поверхности α задаёт долю поглощённой энергии. При 0 отражение полное, при 1 отражения нет. Профили поверхностей служат примерами. Порядок ограничивает число отражений вдоль пути. Моды даны для жёстких стен. Нажмите частоту, чтобы увидеть уровень на графике. Для просмотра отдельного резонанса выберите «Моды 3D».</div>'+
@@ -250,7 +270,7 @@ function openRoom9(){
     const c=activeCount(),area=p.horn?p.s2:p.sd;
     el('Area').textContent=(p.horn?'Устья':'Σ Sd')+' · '+c+' × '+fmt9(area,1)+' = '+fmt9(c*area,1)+' см²';
     el('Coord').textContent=active<0?'Координаты ушей слушателя. Y растёт от передней стены к задней.':
-      'Короб '+(active+1)+' · центр '+(p.horn?'устья':'излучателя')+' · нижний край '+fmt9(o.z-box.bottom,2)+' м от пола';
+      'Короб '+(active+1)+' · центр '+(p.bp22?'фасада':p.horn?'устья':'излучателя')+' · нижний край '+fmt9(o.z-box.bottom,2)+' м от пола';
     el('Distance').textContent=active<0?'Слушатель':'До слушателя '+fmt9(distance(o),2)+' м';
     el('Sum').textContent=state.reflections?'Сумма':'Сумма без отражений';
     el('Direct').disabled=!state.reflections;
@@ -287,6 +307,7 @@ function openRoom9(){
     const invalid=root.querySelector('input:invalid');
     if(invalid)alerts.unshift('Проверьте поле «'+invalid.getAttribute('aria-label').trim()+'». Допустимо от '+invalid.min+' до '+invalid.max+'.');
     if(data?.warnings)alerts.push(...data.warnings);
+    if(p.bp22&&reference.limitHz<300)alerts.push('Выше '+Math.floor(reference.limitHz)+' Гц модель камер и портов приближённая.');
     const out=el('Warnings');
     out.classList.toggle('r9Warn',alerts.length>0);
     out.textContent=alerts.length?[...new Set(alerts)].join(' '):'Размеры и расстановка проверены';
@@ -483,7 +504,7 @@ function openRoom9(){
     else heatTimer=setTimeout(()=>{if(!closed)refineField(f,false)},240);
   }
   function setFrequency(f){
-    focusHz=field.frequency=Math.round(clamp(f,10,300)*10)/10;
+    focusHz=field.frequency=Math.round(clamp(f,10,roomLimit)*10)/10;
     drawPlot();fieldControls();
     if(!field.visible)return;
     cancelAnimationFrame(heatFrame);
@@ -603,7 +624,7 @@ function openRoom9(){
     const {ctx,W,H,line,label,circle}=canvas(plot);
     if(W<100||H<70)return;
     const rows=data?.rows||[];
-    el('Status').textContent=preview?'Предпросмотр':'10–300 Гц';
+    el('Status').textContent=preview?'Предпросмотр':'10–'+String(roomLimit).replace('.',',')+' Гц';
     el('Images').textContent=data?.count?data.count.toLocaleString('ru-RU')+' путей':'';
     el('Frozen').hidden=!held;
     el('Hold').textContent=held?'Убрать снимок':'Зафиксировать';
@@ -614,11 +635,11 @@ function openRoom9(){
       label(failure?'Проверьте параметры комнаты':'Включите хотя бы один короб',[W/2,H/2],13,dark);
       return;
     }
-    const l=41,r=W-17,t=12,b=H-24,log=Math.log(30);
+    const l=41,r=W-17,t=12,b=H-24,log=Math.log(roomLimit/10);
     const x=f=>l+(r-l)*Math.log(f/10)/log;
     const curves=[];
     const curve=(fn,color,width,dash=[])=>curves.push({vals:rows.map(fn),color,width,dash});
-    if(el('Base').checked)curve(v=>v.spl-v.db,'#8796a2',1.45,[2,4]);
+    if(el('Base').checked)curve(v=>v.bpBase??(v.spl-v.db-(p.ortho27&&!el('Flat18').checked?20*Math.log10(2):0)),'#8796a2',1.45,[2,4]);
     if(el('Individual').checked)state.sources.forEach((s,i)=>{
       if(s.enabled)curve(v=>v.individual[i],colors[i],1.45);
     });
@@ -635,6 +656,7 @@ function openRoom9(){
       label(String(n),[l-8,y(n)],10.5,(night?'#b0c3d8':'#53697a'),'right');
     }
     for(const n of [10,15,20,25,30,40,50,60,70,80,90,100,125,150,175,200,250,300]){
+      if(n>roomLimit)break;
       const major=[10,20,30,50,80,100,150,200,300].includes(n);
       line([[x(n),t],[x(n),b]],major?(night?'#3c5061':'#dce6eb'):(night?'#29394b':'#eef2f5'));
       if(major&&(W>=550||![80,150].includes(n)))label(String(n),[x(n),b+13],10.5);
@@ -658,7 +680,7 @@ function openRoom9(){
     el('Delta').textContent=(held?'К снимку ': 'Отражения ')+sign(delta)+' дБ';
     el('DirectValue').textContent='Прямой '+fmt9(v.direct)+' дБ';
     el('DirectValue').title=v.individual.map((db,i)=>'№ '+(i+1)+' · '+fmt9(db)+' дБ').join('  /  ');
-    hoverMap={hz:px=>10*30**clamp((px-l)/(r-l),0,1),idx};
+    hoverMap={hz:px=>10*(roomLimit/10)**clamp((px-l)/(r-l),0,1),idx};
   }
   function calculate(fast=false){
     if(state.mode){
@@ -821,7 +843,7 @@ function openRoom9(){
     warnings();
   };
   on('Refine',()=>{
-    if(el('Refine').textContent==='Стоп'){
+    if((window.irisLanguage?.source(el('Refine'))??el('Refine').textContent)==='Стоп'){
       stopField();mapStatus(heat?describeField(heat,'Уточнение остановлено'):'Уточнение остановлено');
     }else if(root.reportValidity())requestField(true);
   });
@@ -871,7 +893,8 @@ function openRoom9(){
    reference=el('Flat18').checked?{rows:source18.rows.map(({f})=>({f,spl:20*Math.log10(1/2e-5),phase:0}))}:source18;
    held=null;stopField();heat=null;heatKey='';schedule()
   };
-  on('Objects18',()=>{if(root.reportValidity())openRoom18({rect:state,flat:el('Flat18').checked})});
+  if(p.ortho27)el('Objects18').hidden=true;
+  on('Objects18',()=>{if(root.reportValidity()&&!p.ortho27)openRoom18({rect:state,flat:el('Flat18').checked})});
   on('Cancel',()=>dialog.close());
   on('Save',()=>{
     if(!root.reportValidity())return;
@@ -893,7 +916,7 @@ function openRoom9(){
   const modesUI=ModeUI11.mount({root,el,state,field,fmt9,sign,active:()=>active,alphaChoice,schedule,redraw:drawPlan,
     switchView:(initial,f)=>{
       if(initial)iso=true;
-      if(f!=null)focusHz=field.frequency=Math.round(clamp(f,10,300)*10)/10;
+      if(f!=null)focusHz=field.frequency=Math.round(clamp(f,10,roomLimit)*10)/10;
       stopField();heat=null;heatKey='';hoverMap=null;pinHz=true;
       fieldControls();schedule();
     }});
@@ -960,11 +983,13 @@ function openFoam20(){
  if(p.bp22)return bp22Blocked();
  if(p.fold||p.horn)return notify('Оклейка доступна для ЗЯ и фазоинвертора. Настройки остальных оформлений сохранены.');
  if($('foamDialog20'))return;
- const labels=wallNames(),keys=Object.keys(labels);
+ const labels=wallNames(),keys=Object.keys(labels),profile=globalThis.irisShape29?.calc(p);
+ const flat=profile&&(profile.sec||globalThis.irisShape29.planar29(p));
  const input=(key,title,start,end,step)=>'<label>'+title+'<input id="fm20'+key+'" type="number" step="'+step+'" min="'+start+'" max="'+end+'" required></label>';
  const dlg=lab18('Оклейка','Внутренние стенки',
  '<div class="i18grid"><section class="i18card"><h3>Выберите стенки</h3>'+
  '<div class="i18note">Нажмите на грань, чтобы добавить или убрать материал. Потяните модель, чтобы повернуть.</div>'+
+ (profile?'<div class="i18note">'+(flat?'Учитываются наклон стенок, вырезы и листы полной толщины. Участки у острых углов могут остаться без оклейки.':'Оценка по сетке полости. Участки сгруппированы по направлению поверхности. Площадь эквивалентная, с учётом сужения слоя к центру. Для раскроя снимите шаблон.')+'</div>':'')+
  '<canvas id="fm20scene" width="840" height="508" aria-label="Выбор стенок, поворот мышью или пальцем"></canvas>'+
  '<div id="fm20walls">'+keys.map(k=>'<button data-foamwall="'+k+'">'+labels[k]+'</button>').join('')+'</div>'+
  '<div class="i18row"><button id="fm20all">Все стенки</button><button id="fm20clear">Снять всё</button></div>'+
@@ -990,10 +1015,34 @@ function openFoam20(){
  const bare=()=>simulate(working({...p,foam20:null}));let uncoated;
  try{uncoated=bare()}catch{}
  function draw(){
-  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),v=Math.sin(pitch),len=[p.w-2*p.t,p.h-2*p.t,p.d-2*p.t];
+  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),v=Math.sin(pitch),len=profile?[p.w,p.h,p.d]:[p.w-2*p.t,p.h-2*p.t,p.d-2*p.t];
   const scale=Math.min(705/(Math.abs(c)*len[0]+Math.abs(s)*len[2]),426/(len[1]*e+Math.abs(v)*(Math.abs(s)*len[0]+Math.abs(c)*len[2])));
   const project=([x,y,z])=>[420+scale*(c*x+s*z),254+scale*(e*y+v*(s*x-c*z))];
   ctx.fillStyle='#132738';ctx.fillRect(0,0,840,508);painted=[];
+  if(profile){
+   // The picker and the cutaway share the same six directional regions.
+   // Merge all front-facing triangles of a region before decorating it.
+   const regions=new Map();
+   for(const {wall:id,n,pts} of foamShape29.shell(profile,p)){
+    const normal=n[0]*s*e-n[1]*v-n[2]*c*e;
+    if(normal<=1e-6)continue;
+    if(!regions.has(id))regions.set(id,{path:new Path2D(),x:0,y:0,a:0});
+    const r=regions.get(id),corners=pts.map(([x,y,z])=>project([x-p.w/2,y-p.h/2,z-p.d/2]));
+    const [X,Y]=corners[0];
+    for(let i=2;i<corners.length;i++){
+     const [a,b]=corners[i-1],[u,v]=corners[i],m=Math.abs((a-X)*(v-Y)-(b-Y)*(u-X));
+     r.x+=m*(X+a+u)/3;r.y+=m*(Y+b+v)/3;r.a+=m
+    }
+    r.path.moveTo(X,Y);
+    for(let i=1;i<corners.length;i++)r.path.lineTo(...corners[i]);
+    r.path.closePath()
+   }
+   for(const {k,id} of faces){
+    const r=regions.get(id);if(!r?.a)continue;
+    decorate(k,id,r.path,r.x/r.a,r.y/r.a,r.a>10500)
+   }
+   return
+  }
   for(const f of faces){
    const {k,id,end}=f,normal=[s*e,-v,-c*e][k]*(end?1:-1);if(normal<=.00001)continue;
    const corners=[[0,0],[1,0],[1,1],[0,1]].map(([u,w])=>{
@@ -1001,13 +1050,17 @@ function openFoam20(){
    });
    const cx=(corners[0][0]+corners[2][0])/2,cy=(corners[0][1]+corners[2][1])/2;
    const path=new Path2D();for(const t of corners)path.lineTo(...t);path.closePath();
-   ctx.fillStyle=layers[id]?['#178884','#159990','#12676f'][k]:['#586f84','#657e93','#3e546b'][k];ctx.fill(path);ctx.lineWidth=active===id?6:2;ctx.strokeStyle=active===id?'#ffd090':'#96bbc5';ctx.stroke(path);
+   decorate(k,id,path,cx,cy,normal>.23)
+  }
+  function decorate(k,id,path,cx,cy,show){
+   ctx.fillStyle=layers[id]?['#178884','#159990','#12676f'][k]:['#586f84','#657e93','#3e546b'][k];ctx.fill(path);
+   if(!profile||flat){ctx.lineWidth=active===id?6:2;ctx.strokeStyle=active===id?'#ffd090':'#96bbc5';ctx.stroke(path)}
    if(layers[id]){
     ctx.save();ctx.clip(path);ctx.fillStyle='#9bfde33e';
     for(let i=0;i<840;i+=13)for(let j=0;j<508;j+=13)ctx.fillRect(i,j,3,3);
     ctx.restore()
    }
-   if(normal>.23){
+   if(show){
     ctx.save();ctx.clip(path);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 25px Segoe UI, sans-serif';
     ctx.fillText(labels[id],cx,cy-(layers[id]?14:0));
     if(layers[id]){ctx.font='22px Segoe UI, sans-serif';ctx.fillText(n18(layers[id].mm)+' мм',cx,cy+18)}ctx.restore()
@@ -1038,7 +1091,7 @@ function openFoam20(){
     update();el('note').textContent=note;return
    }
    const fmtHz=r=>n18(r.fb||r.fc,2);
-   el('area').textContent=count?'Площадь с вырезами '+n18(f.area,3)+' м². Слой занимает '+n18(f.volume,2)+' л, вытесняет '+n18(f.solid,3)+' л.':'Выберите одну или несколько стенок. Бирюзовым выделены оклеенные грани.';
+   el('area').textContent=count?(profile&&!flat?'Эквивалентная площадь с вырезами ':'Площадь с вырезами ')+n18(f.area,3)+' м². Слой занимает '+n18(f.volume,2)+' л, вытесняет '+n18(f.solid,3)+' л.':'Выберите одну или несколько стенок. Бирюзовым выделены оклеенные грани.';
    el('stat').textContent='Оценка · Vb '+n18(uncoated.net,3)+' → '+n18(x.net,3)+' л · '+(x.fb?'Fb':'Fc')+' '+fmtHz(uncoated)+' → '+fmtHz(x)+' Гц.';
    const canvas=el('graph'),g=canvas.getContext('2d'),hi=Math.min(250,x.limitHz),u=z=>86+710*Math.log(z/15)/Math.log(hi/15);
    if(!(hi>20))return;
@@ -1125,21 +1178,58 @@ function filling10(){
 function portResistance10(){
  return '<div class="loss10"><label class="tick10"><input type="checkbox" id="portFriction10" '+(p.portFriction?'checked':'')+'>Трение воздуха о стенки</label><div class="out10" id="portLive10"></div><button class="outline full" id="compareFriction10">Сравнить с каналом без трения</button><p>Rp — акустическое сопротивление порта. Показаны потери в тонком слое у стенок при малом сигнале. Шум и срыв потока на большой мощности требуют отдельной проверки.</p></div>'
 }
+// Velocity is the peak of the harmonic, averaged over the stated section.
+// Keep the original air envelope for alarms, old exports and comparisons.
+function speedLabel29(r){
+ const en=document.documentElement.lang==='en';
+ if(r?.gap13?.blocked)return en?'Outlet blocked':'Выход закрыт';
+ if(r?.ports20)return en?'Peak · all paths':'Пик по каналам';
+ const u=r&&valueAt(r,'air');
+ if(r?.gap13?.active&&u>0&&valueAt(r,'airGap')>=u-1e-10)return en?'Peak · wall gap':'Пик в зазоре';
+ if(p.slot)return en?'Peak · duct':'Пик по каналу';
+ return en?'Peak · tube':'Пик в трубе'
+}
 function portGap13(r,detail=false){
+ const en=document.documentElement.lang==='en',T=(ru,eng)=>en?eng:ru;
+ // editor() can run just before render() on open, undo and a change of duct.
+ // Do not mix the previous sweep with a new set of physical outlets.
+ if(r&&!!r.ports20!==multi20(p))return '';
+ if(r?.ports20){
+   const b=port(),parts=[];
+   if(b.parallel20?.length!==r.ports20.length||b.parallel20.some(({ref:v},i)=>{
+     const u=r.ports20[i];
+     return ['tubeId28','pd','ph29','pl','portWall26','px','py'].some(k=>v[k]!==u[k])||
+       Bell29.inside(v)!==Bell29.inside(u)||Bell29.outside(v)!==Bell29.outside(u)
+   }))return '';
+   for(const [j,z] of b.parallel20.entries()){
+     const tube=z.ref,G=z.shape.gap13;
+     if(!G||G.invalid||G.blocked)continue;
+     const u=clamp(Math.log10(freq/10)*256,0,512),i=Math.min(511,Math.floor(u));
+     const speed=r.rows[i].portPeaks[j]+(r.rows[i+1].portPeaks[j]-r.rows[i].portPeaks[j])*(u-i);
+     const units=T(' м/с',' m/s'),label='№'+tube.tubeId28+' · ';
+     parts.push([label+T('в трубе','tube'),fmt(speed,2)+units]);
+     if(Bell29.inside(tube))parts.push([label+T('у внутренней кромки','inner mouth'),fmt(speed*z.shape.a/G.outlet,2)+units]);
+     if(Bell29.outside(tube))parts.push([label+T('снаружи','outer mouth'),fmt(speed*z.shape.a/z.shape.mouthOuter,2)+units]);
+     if(G.active||G.clearance<Tube29.major(Bell29.mouth(tube,true)))
+       parts.push([label+T('зазор ','gap ')+fmt(G.clearance,1)+T(' мм',' mm'),fmt(speed*z.shape.a/G.area,2)+units])
+   }
+   const caption=T('Пики по сечениям · ','Peaks by section · ')+fmt(freq,2)+T(' Гц',' Hz');
+   return detail?table([caption,T('Скорость','Speed')],parts):'<strong>'+caption+'</strong>'+parts.map(([k,a])=>'<div><span>'+k+'</span><b>'+a+'</b></div>').join('')
+ }
  const g=r?.gap13??port().gap13;
  if(!g)return '';
- const near=p.slot?(p.floor?p.sh:Math.min(p.sw,p.sh)):p.pd;
- if(!detail&&!g.invalid&&!g.blocked&&!g.active&&g.ratio>=1&&g.clearance>=near)return '';
+ const near=p.slot?(p.floor?p.sh:Math.min(p.sw,p.sh)):Tube29.major(Bell29.mouth(p,true));
+ if(!Bell29.on(p)&&!detail&&!g.invalid&&!g.blocked&&!g.active&&g.ratio>=1&&g.clearance>=near)return '';
  const dim=(x,n,u)=>Number.isFinite(x)?fmt(x,n)+' '+u:'—';
  const mm=x=>dim(x,x!==0&&Math.abs(x)<.01?5:2,'мм'), area=x=>dim(x/100,2,'см²');
  const hz=x=>dim(x,2,'Гц'),speed=x=>dim(x,2,'м/с');
- const gapName=g.kind==='elbow'?'Зазор до крышки':'Зазор сзади';
+ const gapName=g.kind==='elbow'?T('Зазор за поворотом','After the bend'):T('Зазор до стенки','Wall clearance');
  const rows=[[gapName,mm(g.clearance)]];
  let note='';
  if(g.invalid){
   note='<strong class="bad">Порт пересекает стенку. Уменьшите длину.</strong>';
  }else{
-  rows.push(['Проход у стенки',area(g.area)]);
+  rows.push([T('Сечение канала','Throat area'),area(port().a)],[T('Проход у стенки','Wall passage'),area(g.area)]);
   if(detail)rows.push(['Доступная часть периметра',mm(g.perimeter)],['Зазор при равных площадях',mm(g.reference)],['Минимальное сечение',area(g.throat)]);
   if(g.blocked){
    note='<strong class="bad">Выход перекрыт. Расчёт как для ЗЯ.</strong>';
@@ -1148,8 +1238,16 @@ function portGap13(r,detail=false){
    const peak=r.rows.reduce((a,b)=>a.airGap>=b.airGap?a:b);
    if(g.ratio<1)note='<strong class="warn">Зазор сужает выход порта.</strong>';
    if(detail)rows.push(['Доля площади выхода',dim(100*g.ratio,1,'%')],['Добавка к длине',mm(g.extra)]);
-   if(!detail)rows.push(['Скорость при '+hz(freq),speed(valueAt(r,'airGap'))]);
-   rows.push(['Пик при '+hz(peak.f),speed(peak.airGap)]);
+   const flow=valueAt(r,'airMean'),local=valueAt(r,'airGap');
+   rows.push([T('Пик в ','Peak in ')+(p.slot?T('канале','duct'):T('трубе','tube'))+' · '+hz(freq),speed(flow)],
+             [T('Пик в зазоре','Gap peak')+' · '+hz(freq),speed(local)]);
+   if(Bell29.on(p)){
+    const b=port();
+    if(Bell29.outside(p))rows.push([T('Наружное устье','Outside opening')+' · '+area(b.mouthOuter),speed(flow*b.a/b.mouthOuter)]);
+    if(Bell29.inside(p))rows.push([T('Внутреннее устье','Inside opening')+' · '+area(g.outlet),speed(flow*b.a/g.outlet)]);
+   }
+   if(g.active||detail)rows.push([T('Зазор / канал','Gap / duct'),'× '+fmt(port().a/g.area,2)]);
+   rows.push([T('Макс. в зазоре · ','Max. gap · ')+hz(peak.f),speed(peak.airGap)]);
    if(detail){
     rows.push(['Fb без влияния стенки',hz(g.fb0)],['Fb с учётом зазора',hz(r.fb)]);
     if(g.active&&Number.isFinite(g.mass))rows.push(['Добавочная масса',dim(g.mass,3,'кг/м⁴')]);
@@ -1157,9 +1255,10 @@ function portGap13(r,detail=false){
    }else rows.push([g.active?'Fb с поправкой':'Настройка Fb',Number.isFinite(g.fb0)&&g.active?fmt(g.fb0,2)+' → '+hz(r.fb):hz(r.fb)]);
   }
  }
+ const why=T('Пики синуса, усреднённые по сечению. В узком зазоре поток ускоряется локально. Меняются нагрузка и настройка. Прибавка SPL не гарантирована.','Sine peaks averaged over each section. A narrow gap accelerates flow locally and changes loading and tuning. No guaranteed SPL gain.');
  if(detail)return '<h3>Внутренний выход порта</h3>'+note+table(['Проход у стенки','Значение'],rows)+
-  (g.invalid||g.blocked?'':'<p>Площадь прохода равна доступному периметру, умноженному на зазор. Показана наибольшая скорость в зазоре на частотах 10–1000 Гц. Влияние стенки на настройку оценочное.</p>');
- return note+rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
+  (g.invalid||g.blocked?'':'<p>Площадь прохода равна доступному периметру, умноженному на зазор. Показана наибольшая скорость в зазоре на частотах 10–1000 Гц. Влияние стенки на настройку оценочное. '+why+'</p>');
+ return note+rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')+(g.active?'<p>'+why+'</p>':'')
 }
 function portNote10(r){
  const gap=portGap13(r,true);

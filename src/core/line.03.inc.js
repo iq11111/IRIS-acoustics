@@ -2,7 +2,7 @@
 // Call once for each side of a board, offset by +/- t/2 along its normal.
 // A 1-D path has no sample for a pocket or a blind branch with no direct
 // view. Return -1 there rather than mapping through a solid divider.
-function lineIndex13(q,g,x,z) {
+function lineIndex13(q,g,x,z,foot=null) {
   const path=g?.path,t=q.t,eps=1e-6;
   if(!path || !Number.isFinite(x+z) || x<t-eps || z<t-eps ||
      x>q.w-t+eps || z>q.d-t+eps)return -1;
@@ -31,6 +31,7 @@ function lineIndex13(q,g,x,z) {
       return;
     }
     best=d2;index=i;
+    if(foot){foot.x=x+dx;foot.z=z+dz}
   }
   // The last free-plan segment only passes through the side sheet.
   const n=path.length-1-(q.free?1:0);

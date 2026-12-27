@@ -6,10 +6,10 @@
      (p.fold?line('line','line','Перегородки канала'):p.vent&&p.slot?line('fins','parts','Перегородки в порту'):'')+
      (!p.fold&&!p.horn?line('brace','settings','Подбор ребра'):'')+
      (p.horn?note('Для рупора проверьте заполнение камеры отдельно.'):''):
-    area==='box'&&sub==='port'?line('ports','port','Несколько труб','До четырёх выходов. Каждой трубе можно задать стенку, длину, диаметр и координаты.'):
-    area==='speaker'&&sub==='speaker'?line('twin','speaker',hasTwin21(p)||isPair(p)?'Два динамика · настройка':'+ Добавить динамик','Настройте две одинаковые головки на фасаде или изобарическую пару.')+line('source','size','Профиль диффузора','Диффузор, подвес и колпачок задают геометрию передней полости.'):'';
+    area==='box'&&sub==='port'?line('ports','port','Несколько труб','До четырёх выходов. Для каждой трубы можно выбрать стенку, длину, ширину, высоту и координаты.'):
+    area==='speaker'&&sub==='speaker'?line('twin','speaker','+ Добавить динамик')+line('source','size','Профиль диффузора','Диффузор, подвес и колпачок задают геометрию передней полости.'):'';
    if(p.bp22&&((area==='box'&&sub==='fill')||(area==='speaker'&&sub==='speaker')))panel.innerHTML=area==='speaker'?line('source','size','Профиль диффузора'):note('Одинаковые материал и заполнение в обеих камерах.');
-   if(area==='box'&&sub==='size'&&!p.activePR25&&!p.fold&&!p.horn&&!p.bp22)panel.innerHTML=line('solid','box','Выбор формы и импорт STL','Задайте нестандартную геометрию и оцените её внутренний объём.')+line('twin','speaker',hasTwin21(p)||isPair(p)?'Два динамика · настройка':'+ Добавить динамик');
+   if(area==='box'&&sub==='size'&&!p.activePR25&&!p.fold&&!p.horn&&!p.bp22)panel.innerHTML=line('solid','box','Выбор формы и импорт STL / STEP','Задайте нестандартную геометрию и оцените её внутренний объём.')+line('twin','speaker','+ Добавить динамик');
    if(area==='analysis'&&sub==='analysis'&&!walls)panel.insertAdjacentHTML('beforeend',line('pr24','woofer22','ПИ · отдельное сравнение с ЗЯ','Независимый расчёт IRIS 24 со своим Vb. Настройки проекта находятся в разделе «Корпус».'));
   }
   if(area==='finish'&&!walls){const html=summary();if(panel.dataset.html!==html||!$('numbers20')){panel.dataset.html=html;panel.innerHTML=html}}
@@ -23,6 +23,7 @@
    }
    row.textContent=p.duo29?'Два короба · настроить полосы':'+ Добавить другой динамик';
   }
+  Bank29.sync(panel);
   panel.hidden=!panel.childElementCount;
  }
  title.onclick=onAction;
@@ -36,7 +37,6 @@
  focusDetail20=()=>{body.classList.add('detail20')};
  document.querySelector('.analysis').prepend(newEl('button','hideDetail20','Закрыть раздел ×'));
  $('hideDetail20').onclick=()=>body.classList.remove('detail20');
- $('simpleToggle').onclick=actions.more;
  $('modelTab').addEventListener('click',()=>{syncSections()});
  for(const id of ['wallsTab','drawingTab','partsTab'])$(id).addEventListener('click',()=>{syncSections();if(id!=='wallsTab')uiScroll20()});
  function uiScroll20(){if(scenePanel.getBoundingClientRect().top<0||innerWidth<=820)scenePanel.scrollIntoView({block:'start',behavior:'smooth'})}

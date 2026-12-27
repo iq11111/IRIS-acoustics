@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from audit import check_record, public_files
-from build import NAMES, assemble, load_sources
+from audit import check_record, public_files, check_catalog
+from build import VERSION, BUILD, NAMES, assemble, load_sources
 
 
 class Preview(unittest.TestCase):
@@ -17,12 +17,58 @@ class Preview(unittest.TestCase):
         self.assertNotIn(b"localOcr29", a[NAMES[0]])
         self.assertIn(b"function simulate(p)", a[NAMES[0]])
 
+    def test_public_version(self):
+        html = assemble()[NAMES[0]].decode()
+        tag = f"{VERSION} Preview №{BUILD}"
+        self.assertIn(f"<title>IRIS Wavecraft · {tag} ·", html)
+        self.assertIn(f"By МИХАЛЫЧ <i>{tag}</i>", html)
+        self.assertIn(f"<small>IRIS {tag}</small>", html)
+        self.assertIn(f"IRIS {VERSION}'", html)
+        self.assertNotIn("@IRIS_", html)
+        self.assertNotIn("29.1 Preview", html)
+        # The reader must cover the existing schema and extended mounts.
+        # The browser tests exercise actual save/open and a future schema.
+        contract = html.split("const Format20=", 1)[1].split("const storage=", 1)[0]
+        self.assertIn("key='iris.box-project', revision=1", contract)
+        self.assertIn("schemaVersion:", contract)
+        self.assertIn("version:29,params", contract)
+        self.assertIn("from>3", contract)
+        self.assertIn("schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision", contract)
+        self.assertIn("return validate(q)", contract)
+
     def test_worker_reuse(self):
         _, orders, files = load_sources()
         for marker in (b"const CoilFit=", b"const TsBench=", b"function simulateLine(p,g)", b"const Floor14="):
             found = [k for k, v in files.items() if marker in v]
             self.assertEqual(len(found), 1, marker)
             self.assertGreaterEqual(orders["standard"].count(found[0]), 2)
+
+    def test_local_catalog_keeps_current_project_reader(self):
+        # No private input. Substitute marked lines for the two catalogue
+        # slots. The separate tamper test exercises the file check.
+        from unittest.mock import patch
+        from build import LOCAL_CATALOG
+        spec, _, files = load_sources()
+        parts = spec["compatibility"]
+        self.assertEqual(len(LOCAL_CATALOG), 2)
+        lines = {0: {}, 1: {}}
+        for path in LOCAL_CATALOG:
+            i, start, stop = parts[path]
+            self.assertEqual(start, stop)
+            lines[i][start] = ("// LOCAL " + path + "\n").encode()
+        i, start, stop = spec["engine"]
+        lines[i][start] = b"const localOcr29=null;\n"
+        def fixture(path, i):
+            end = max([spec["engine"][2]] + [e for _, _, e in parts.values()])
+            return b"".join(lines[i].get(n, b"\n") for n in range(1, end+1))
+        with patch("build.checked", side_effect=fixture):
+            outputs = assemble(local_dir=Path("fixtures"))
+        self.assertEqual(len(outputs), 2)
+        for product in outputs.values():
+            self.assertIn(files["src/ui/application.03.inc.js"], product)
+            self.assertIn(f"Preview №{BUILD}".encode(), product)
+            for name in LOCAL_CATALOG:
+                self.assertIn(("// LOCAL " + name).encode(), product)
 
     def test_ocr_tamper(self):
         with TemporaryDirectory() as directory:
@@ -35,6 +81,17 @@ class Preview(unittest.TestCase):
         for value in (0, -1, True, "38", float("nan")):
             with self.assertRaisesRegex(ValueError, "Invalid vas"):
                 check_record(dict(name="Demo", source="Синтетический пример", fs=36, vas=value))
+
+    def test_catalog_locked(self):
+        table = assemble()[NAMES[0]].decode().split("<script>const catalog = ",1)[1].split(";</script>",1)[0]
+        check_catalog(table)
+        for before, after in (("Замеры IRIS", "Unknown"), ("Alpine", "Other"),
+                              ("https://support.jbl.com/", "https://other.invalid/"),
+                              ('"qtsSpec":', '"qts":'), ('"travelPP":12,', '"travelPP":11,'),
+                              ('"brand":"SEAS"', '"brand":"НОЭМА"'),
+                              ('"category":', '"extra":1,"category":')):
+            with self.assertRaises(ValueError):
+                check_catalog(table.replace(before, after, 1))
 
     def test_public_files(self):
         for path in public_files():

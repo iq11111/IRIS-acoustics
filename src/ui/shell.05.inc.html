@@ -55,16 +55,18 @@
 <section class="card scene">
 <div class="row sheetNav"><button id="modelTab" class="active"><i data-i="cube"></i>3D-модель</button><button id="wallsTab"><i data-i="layers"></i>Рёбра и вибрации</button><button id="drawingTab"><i data-i="front"></i>Чертёж</button><button id="partsTab">Детали</button><div class="push"></div><button id="magnet" aria-pressed="true" title="Привязка динамика и рёбер к центру"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v8a7 7 0 0 0 14 0V3h-4v8a3 3 0 0 1-6 0V3Z M3 7h4m6 0h4"/></svg><span>Магнит</span></button><button id="coolBtn">Керн</button><button id="saveSvg" class="icon" title="Скачать чертёж SVG"><i data-i="download"></i></button></div>
 <div class="row sceneControls" id="ribbon">
-<button id="viewOptions">Материал ▾</button><button id="dims" aria-pressed="true">Размеры</button><button id="resizeBox" aria-pressed="false" title="Тяните за грани, чтобы изменить ширину, высоту или глубину">Габариты</button><button id="explode" aria-pressed="false">Разобрать</button><button id="path" aria-pressed="true">Путь</button><div class="push"></div><button id="topCam" title="Вид сверху">Сверху</button>
+<button id="viewOptions">Материал ▾</button><button id="dims" aria-pressed="true">Размеры</button><button id="path" aria-pressed="true">Путь</button><div class="push"></div><button id="topCam" title="Вид сверху">Сверху</button>
 <button type="button" id="riskToggle17" title="Оценка риска срыва потока на кромках порта" aria-pressed="false" aria-controls="riskStrip17" hidden>Срыв</button>
+<button id="explode" aria-pressed="false">Разобрать</button>
 <button id="xray" class="outline" aria-pressed="false"><i data-i="layers"></i>Разрез</button>
 <button id="front" class="icon" title="Вид спереди" aria-label="Вид спереди"><i data-i="front"></i></button>
-<button id="resetCam" class="icon" title="Сбросить вид (Home)" aria-label="Сбросить вид"><i data-i="reset"></i></button></div>
+<button id="resetCam" class="icon" title="Исходный ракурс (Home)" aria-label="Исходный ракурс"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m2.5 11 9.5-8 9.5 8M5 9v11h5v-6h4v6h5V9"/></svg></button>
+<button id="photo29" class="icon" type="button" title="Снимок с четырёх сторон и в разрезе" aria-label="Снимок корпуса" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.8h3L9 4h6l2 2.8h3a2 2 0 0 1 2 2v9.3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4.2"/></svg></button></div>
 <div id="riskStrip17" role="group" aria-label="Оценка риска срыва на кромках порта" hidden>
 <span id="riskHz17"></span><span id="riskOuter17" data-lip="outer"></span><span id="riskInner17" data-lip="inner"></span>
 <button type="button" id="riskMore17" title="Открыть подробный расчёт потока и вихрей">Вихри ↗</button><div class="field17bar"><button id="flowAim17" title="Повернуть модель вдоль среза и приблизить порт">К порту</button><select id="flowType17" aria-label="Поле в модели"><option value="swirl">Вихри</option><option value="eddy">Турбулентность</option><option value="u">Скорость</option></select><button id="flowPlay17" aria-label="Показать цикл потока">▶</button><input id="flowPhase17" type="range" min="0" max="23" value="0" step="1" aria-label="Фаза потока в 3D"><span id="flowInfo17"></span></div></div>
 <section id="wallStudio" hidden>
-<div class="row sceneControls" id="wallControls"><button id="wallOrbit">Общий вид</button><button id="wallFace">К стенке</button><button id="wallFlex13" title="Открыть расчёт совместных колебаний и влияния швов на АЧХ">Сборка и АЧХ</button><button id="wallBare" aria-pressed="false">Без рёбер</button><div class="push"></div><button id="wallHelp">Как рассчитано</button></div>
+<div class="row sceneControls" id="wallControls"><button id="wallOrbit">Общий вид</button><button id="wallFace">К стенке</button><button id="wallFlex13" title="Открыть расчёт совместных колебаний и влияния швов на АЧХ">Сборка и АЧХ</button><button id="wallBare" aria-pressed="true" title="Показать без рёбер">С рёбрами</button><div class="push"></div><button id="wallHelp">Как рассчитано</button></div>
 <div class="wallStage"><canvas id="wall3d" aria-label="Карта пикового прогиба стенок. Выберите стенку, затем проведите линию ребра"></canvas><div id="wallOverlay"></div></div><div id="wallLegend"></div>
 <div class="row sceneFoot" id="wallFoot"></div>
 </section>
@@ -73,8 +75,17 @@
 <section class="card monitor">
 <div class="row"><h2>Параметры</h2><div class="push"></div><button id="check" title="Проверки геометрии и режима работы"></button></div>
 <div id="metrics"></div>
-<div class="row tone"><span>Частота анализа</span><div class="push"></div><label><input id="freq" aria-label="Частота анализа" type="number" step="0.1" min="10" max="1000" value="40"> Гц</label></div>
-<input type="range" id="slider" aria-label="Частота анализа" min="0" max="1000" step="1">
+<div class="row tone">
+ <span id="analysisLabel29">Частота анализа</span><span id="analysisTag29"></span>
+ <select id="analysisTarget29" aria-label="Опорная частота анализа" hidden></select>
+ <span class="analyseReadout29">
+  <label><span class="freqNumber29"><input id="freq" aria-label="Частота анализа" type="number" step="any" min="10" max="1000" inputmode="decimal" value="40"><span id="freqRead29" aria-hidden="true">40,0</span></span> Гц</label>
+  <button type="button" id="analysisLock29" aria-pressed="false" aria-label="Привязать частоту анализа" aria-controls="freq slider live bars graph">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path class="locked29" d="M7 10V7a5 5 0 0 1 10 0v3"/><path class="unlocked29" d="M8 10V6a4.5 4.5 0 0 1 9 0l1 0"/><path d="M12 15v2"/></svg>
+  </button>
+ </span>
+</div>
+<input type="range" id="slider" aria-label="Частота анализа" min="0" max="1000" step="any">
 <div class="row" id="live"></div>
 <div id="bars"></div>
 </section>
@@ -82,6 +93,7 @@
 <section class="card plot">
 <div class="row plotHead"><h2>Графики</h2><div class="lab15" role="group" aria-label="Эксперименты"><button id="environment15" title="Сравнить АЧХ одного короба на улице, в комнате и в машине" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3v14h16M4 12c4-12 7 7 13-8M4 8c4 10 7-8 13 4"/></svg>Среда</button><button id="airLab16" title="Открыть поле скоростей воздуха перед динамиком и портом" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h8a2.3 2.3 0 1 0-2.3-2.3M2 10h14a2.3 2.3 0 1 0-2.3-2.3M2 13h8a2.3 2.3 0 1 1-2.3 2.3"/></svg>Воздух</button><button id="vortex17" title="Оценить риск срыва и свиста, проверить вихри и запись WAV" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 14a8 8 0 1 1 0-9C20 11 15 16 10 15S5 7 11 7a2.9 2.9 0 1 1-2 4"/></svg>Вихри</button><button id="phasor15" title="Вклады источников, разность фаз и сумма давлений" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16 13 3m-4 1 4-1 .2 4M3 16h14m-3-3 3 3-3 3M11 16a8 8 0 0 0-3-6"/></svg>Фаза</button></div><button id="flex13" class="outline" title="Совместные колебания всех панелей, швы и изменение АЧХ"><i data-i="layers"></i>Сборка и АЧХ</button><button id="compare" class="outline" title="Зафиксировать текущую кривую для сравнения"><i data-i="copy"></i>Сравнить</button><button id="checkModel" class="outline" title="Проверить расчёты и сверить динамик с файлом">Сверка</button><div class="push"></div><select id="band" aria-label="Полоса графика"><option value="200">10 – 200 Гц</option><option value="500">10 – 500 Гц</option><option value="1000">10 – 1 000 Гц</option><option value="20000">10 Гц – 20 кГц</option></select><button id="csv" class="icon" title="Скачать все графики в CSV" aria-label="Экспорт CSV"><i data-i="download"></i></button></div>
 <nav id="curves"></nav><div id="wideNote29" hidden></div>
+<small id="excNoteYT" hidden>Пиковый ход в одну сторону, мм. Для синуса Xpeak = √2 × Xrms, размах Xpp = 2 × Xpeak. Сравнивайте Xpeak с односторонним Xmax.</small>
 <div class="chart"><canvas id="graph" tabindex="0" role="slider" aria-label="График. Щёлкните для выбора частоты или используйте стрелки"></canvas></div>
 <div class="row legend"><span class="key" id="keyNow"></span><span class="key old" id="keyOld" hidden></span><div class="push"></div><span id="graphValue"></span></div>
 <div id="labNote15"><div id="labWhy15" hidden></div><details><summary id="labBasis15">Расчётная модель</summary><p id="labLimits15"></p></details></div>

@@ -96,15 +96,37 @@ function coneEstimate(o){
  const body=.2618*(o.g-o.e)*(o.c*o.c+o.c*neck+neck*neck)/1e6;
  return {motor,neck,body,mvd:motor+body}
 }
+// Ideal small-signal linkage of two identical drivers. Distances are from
+// the outside face of the baffle. The chamber is outside the net cabinet.
+function isoDimensions29(q){
+ const back=q.isoLayout22==='back',tandem=q.isoLayout22==='tandem';
+ const motors=back?2:tandem?1:0;
+ const length=q.isoGap+motors*q.driverDepth;
+ const extension=length+2*q.flange+(motors?0:q.driverDepth);
+ const plane=length+2*q.flange;
+ const aperture=q.contour29&&globalThis.Frame29?Frame29.area(q.contour29.cut):Math.PI*q.cut*q.cut/4;
+ const relief=typeof Profile15!=='undefined'&&!q.contour29?Profile15.volume(Profile15.geometry(q)):null;
+ // Signed volume in front of the cone is only available from a real
+ // measured profile. Without one the reference is a flat diaphragm.
+ const pocket=relief?.litres??0;
+ const hole=aperture*q.t/1e6;
+ const mvd=q.refVolume>=0?q.refVolume:q.disp>0?q.disp+hole:null;
+ const shell=aperture>0?aperture*length/1e6:null;
+ const air=shell==null||motors&&mvd==null?null:shell+(2-motors)*pocket-motors*mvd;
+ const displacement=back?-(hole+pocket):q.disp;
+ const rise=relief?Math.max(0,relief.protrusion,-q.profile15.h3||0):0;
+ return {motors,length,extension,plane,aperture,hole,mvd,shell,air,displacement,
+   relief:relief?pocket:null,rise,reverse:!tandem,margin:q.isoGap-(2-motors)*rise}
+}
 function isPair(q){return q.isobaric==='parallel'||q.isobaric==='series'}
-function pairPe(q){return q.pe*(isPair(q)||(q.twin21&&!q.horn&&!q.fold&&q.isobaric==='single')?2:1)}
+function pairPe(q){return q.pe*(isPair(q)?2:Drivers29.count(q))}
 function acousticPair(q){
  if(!isPair(q))return q;
  const a=q.isobaric==='parallel'?.5:2;
- return {...q,...(q.isoLayout22==='back'?{disp:-Math.PI*q.cut*q.cut*q.t/4e6}:{}),vas:q.vas/2,re:q.re*a,le:q.le*a,pe:pairPe(q)}
+ return {...q,...(q.isoLayout22==='back'?{disp:isoDimensions29(q).displacement}:{}),vas:q.vas/2,re:q.re*a,le:q.le*a,pe:pairPe(q)}
 }
 function driverExtension(q){
- return isPair(q)?(q.isoLayout22==='back'?2:1)*q.driverDepth+2*q.flange+q.isoGap:Math.max(0,q.flange-driverOffset(q.mount,q.t,q.flange))
+ return isPair(q)?isoDimensions29(q).extension:Math.max(0,q.flange-driverOffset(q.mount,q.t,q.flange))
 }
 function offsetLabel(id){return ({front:'Снаружи',flush:'В потай',rear:'Изнутри'})[id]}
 if(typeof module!=='undefined')module.exports={temperatureFactor,driverOffset,seatCorrection,bbNeck,coneEstimate,isPair,acousticPair,pairPe,driverExtension};
@@ -262,7 +284,7 @@ function qwLayout26(q){
   const [a,c]=b,shift=R?1:-1,end=R?w-t:t;
   const span=(R?a.x1-t:w-t-a.x1)-t/2;
   if(eq(a.x1,a.x2)&&eq(a.z1,t)&&eq(a.z2,z)&&eq(c.x1,a.x1+shift*t/2)&&eq(c.x2,end)&&eq(c.z1,z-t/2)&&eq(c.z1,c.z2)&&span>10&&W-span-t>=10&&z>2*t+10&&
-     (R?q.x-t:w-t-q.x)<span)return {n:2,L:true,span,first:z-2*t,step:q.exitW}
+     ((R?q.x-t:w-t-q.x)<span||['left','right'].includes(q.driverWall29)))return {n:2,L:true,span,first:z-2*t,step:q.exitW}
  }
  if(!b.length||R!==(b.length%2===0)||!eq(b.at(-1).z1+t/2,z))return null;
  let prev=t,prevGap=0;
@@ -304,7 +326,60 @@ function qwAxis26(q){
  return {axis26:true,gross,wood,net,isolated,tap,mouth,length,total:length,clear:d-t-q.depth,chamber:0,openWidth:exitW,minWidth:Math.min(exitW,a.span||Infinity),bendDeg:a.L?90:0,path,segs,segments:segs.slice(),invalid:[],warnings,error:net>0&&first.area>0&&tap<=W?'':'Проверьте вытеснение в первом ходе и положение динамика.'}
 }
 
+// A folded duct does not get shorter when the driver passes the end
+// of a partition. Trace the full run from its closed side before finding
+// the tap. Projection is restricted to unobstructed paths (no crossing
+// a divider to find a geometrically close segment on the next run).
 function traceMaze(p){
+ const isSide=p.fold==='qw'&&p.free&&['left','right'].includes(p.driverWall29);
+ if(p.fold!=='qw'||!p.free||!Array.isArray(p.boards))return traceMazeBase29(p);
+ const {t,w,h,d}=p;
+ const front={...p,driverWall29:'front'};
+ const layout=qwLayout26(p);
+ if(isSide){
+   const fault=DW29.problem(p);
+   if(fault)return {error:fault,invalid:[],warnings:[],path:[],segments:[],segs:[]}
+ }
+ // Preserve the straight and L-shaped project conventions for a front
+ // driver. For a custom path, the raster tracer uses the actual inlet normal.
+ if(!layout||(!isSide&&(layout.n===1||layout.L)))return traceMazeBase29(p);
+ let x;
+ if(layout.L)x=p.exitSide==='right'?t+layout.span/2:w-t-layout.span/2;
+ else if(layout.n===1)x=w/2;
+ else x=t+(w-2*t-layout.gaps[0])/2;
+ const g=traceMazeBase29({...front,x,disp:0,brace:0});
+ if(g.error||!g.segs?.length)return g;
+ const fail=error=>({...g,error,segments:[]});
+ const [X,,Z]=isSide?DW29.point(p,t):[p.x,p.y,t],foot={};
+ const index=lineIndex13(p,g,X,Z,foot);
+ if(index<0)return fail('Нет свободного пути от динамика к оси канала. Проверьте перегородки.');
+ const segs=g.segs,start=g.path[index],arc=segs.slice(0,index).reduce((a,b)=>a+b.len,0);
+ const tap=arc+Math.min(segs[index].len,Math.hypot(foot.x-start.x,foot.z-start.z));
+ const total=g.net,occ=(p.disp||0)+(p.brace||0);
+ if(!(total>occ))return fail('Вытеснение превышает доступный объём линии.');
+ // Local, volume-conserving 1-D estimate. Distribute the solid around
+ // the tap, never in the acoustic outlet extension through the wall.
+ const radius=Math.max(t,p.contour29?Frame29.ext(p.contour29.cut,p.contour29.angle)[0]:(p.cut||p.diam)/2);
+ const inside=segs.slice(0,-1);
+ let length=0,weighted=0;
+ const weights=inside.map(s=>{
+   const cover=Math.max(0,Math.min(length+s.len,tap+radius)-Math.max(length,tap-radius));
+   weighted+=cover*s.area/1e4;length+=s.len;
+   return cover/s.len
+ });
+ if(Math.abs(occ)>0){
+   if(weighted<=Math.max(0,occ)*1.1){
+     inside.forEach(s=>s.area*=1-occ/total);
+     g.warnings.push('Вытеснение распределено по всей длине канала.')
+   }else inside.forEach((s,i)=>s.area*=1-occ*weights[i]/weighted)
+ }
+ g.segments=segs.slice();g.tap=tap;g.net=total-occ;
+ g.tap29=foot;g.clear=ventClearance(p).gap;
+ if(layout.L&&isSide)g.warnings=g.warnings.map(s=>s.replace(' Динамик принят у закрытого конца.',''));
+ return g
+}
+
+function traceMazeBase29(p){
  'use strict';
  const {w,h,d,t,boards,exitZ,exitW}=p, right=p.exitSide==='right',bh=p.fold==='bh';
  const W=w-2*t,H=h-2*t,D=d-2*t,X=w-t,Z=d-t,T=t/2;
@@ -401,12 +476,16 @@ function traceMaze(p){
   }
   return Math.sqrt(m)
  }
- const sx=clamp(p.x,t+.1,X-.1),depth=ray(sx,t,0,1);
+ const side=DW29.side(p),inward=side&&p.driverWall29==='right'?-1:1;
+ const sx=clamp(p.x,t+.1,(side?Z:X)-.1),wall=inward===1?t:X;
+ const localRay=(u,v,a,b)=>side?ray(wall+inward*(v-t),u,inward*b,a):ray(u,v,a,b);
+ const depth=localRay(sx,t,0,1);
  g.clear=depth+t-(p.depth||0);
  if(depth<2)return err('На оси динамика нет свободного прохода.');
- const l0=ray(sx,t+.1,-1,0),r0=ray(sx,t+.1,1,0);
- const axial=l0+r0<.96*W&&depth>1.3*(l0+r0);
- const source=axial?pt(sx+(r0-l0)/2,t):pt(sx,t+depth/2),exit=pt(right?X:t,exitZ);
+ const l0=localRay(sx,t+.1,-1,0),r0=localRay(sx,t+.1,1,0);
+ const axial=l0+r0<.96*(side?D:W)&&depth>1.3*(l0+r0);
+ const U=axial?sx+(r0-l0)/2:sx,V=axial?0:depth/2;
+ const source=side?pt(wall+inward*V,U):pt(U,t+V),exit=pt(right?X:t,exitZ);
  if(!axial&&space(source.x,source.z)<.2)return err('Перегородка перекрывает точку подключения динамика.');
  if(ray(exit.x,exit.z,right?-1:1,0)<.1)return err('Перегородка перекрывает центр устья.');
  const probe=exit.x+(right?-.01:.01);
@@ -525,7 +604,8 @@ function traceMaze(p){
  const stub=axial?0:ray(source.x,source.z,-u,-v);
  const path=stub>.05?[pt(source.x-stub*u,source.z-stub*v),...main]:main.slice();
  const tap=stub>.05?stub:0;
- if(!u&&!axial)g.warnings.push('Подвод у динамика идёт по глубине. Проверьте положение начала канала на плане.');
+ if(side)g.warnings.push('Боковая установка в свободном плане. Положение акустического центра и заглушённого участка оценено по видимому пути.');
+ else if(!u&&!axial)g.warnings.push('Подвод у динамика идёт по глубине. Проверьте положение начала канала на плане.');
  const lengths=[],angles=[];
  let arc=0;
  for(let i=1;i<path.length;i++){
@@ -606,6 +686,7 @@ if(typeof module!=='undefined')module.exports=traceMaze;
  * Static comparison under an imposed differential pressure, no SPL coupling.
  */
 function panelRigidity(p,N=9,M=4){
+ if(Elbow29.rotated(p))return panelRigidity(Elbow29.frame(p).local(),N,M);
  // The first plate starts at the back of the baffle. Its map runs rearward.
  const floor=p.vent&&p.slot&&p.floor;
  if(floor&&p.sw!=null&&!(p.sw>0))return null;
@@ -623,6 +704,7 @@ function panelRigidity(p,N=9,M=4){
 // Corner stock (ribH + t) is below the root and does not lengthen this
 // plate. Chamfers, glue compliance and coupled bend motion are omitted.
 function riserRigidity(p,N=9,M=4){
+ if(Elbow29.rotated(p))return riserRigidity(Elbow29.frame(p).local(),N,M);
  if(!(p.vent&&p.slot&&p.floor&&p.bend))return null;
  const length=p.pl-p.d,span=p.w-2*p.t;
  if(!(length>0&&length<=p.h-3*p.t-p.sh+1e-6&&p.d>2*p.t+p.sh&&span>0))return null;
@@ -726,6 +808,10 @@ if(typeof module!=='undefined'){
    Gap is measured parallel to the driver's axis, from z = depth.
    No thermal or acoustic prediction is inferred from this geometry. */
 function ventClearance(p) {
+  if(globalThis.irisShape29?.active(p)&&!p.fold&&!p.horn&&!isPair(p)){
+    const c=globalThis.irisShape29.motorClearance(p);
+    if(c)return c
+  }
   if(DW29.on(p)){
     const c=ventClearance(DW29.local(p));
     for(const k of ['obstacle','centerObstacle'])if(c[k]==='Задняя стенка')c[k]='Противоположная стенка';
@@ -834,23 +920,23 @@ function ventClearance(p) {
     if(hit(x,y))centre(z,name);
     if(spec>0&&z-depth<spec)masks.push(hit);
   }
-  if(Dock26.active(p)||p.vent&&!p.slot&&p.ports20?.length){slot(...Dock26.box(p),'Порт · '+Dock26.names[p.portWall26]);if(!p.slot)for(const v of p.ports20||[])slot(...Dock26.box({...p,...v}),'Труба')}else if(p.vent && p.pl>=motorFront) {
+  if(p.ductBoxes29){
+    for(const box of p.ductBoxes29)slot(...box,'Щелевой порт')
+  }else if(Elbow29.on(p)){
+    const [a,b]=Elbow29.frame(p).blocks();
+    slot(...a,'Полка Г-образного порта');
+    slot(...b,Elbow29.rotated(p)?'Второй участок Г-образного порта':'Вертикальная стенка Г-образного порта')
+  }else if(Dock26.active(p)||p.vent&&!p.slot&&p.ports20?.length){slot(...Dock26.box(p),'Порт · '+Dock26.names[p.portWall26]);if(!p.slot)for(const v of p.ports20||[])slot(...Dock26.box({...p,...v}),'Труба')}else if(p.vent && p.pl>=motorFront) {
     if(p.slot) {
       const floor=!!p.floor;
       const x0=floor?t:p.px-p.sw/2-t, x1=floor?w-t:p.px+p.sw/2+t;
       const y0=floor?h-t-p.sh-t:p.py-p.sh/2-t, y1=floor?h-t:p.py+p.sh/2+t;
-      const folded=floor&&p.bend;
-      slot(x0,y0,t,x1,y1,folded?d-t:p.pl,'Щелевой порт');
-      if(folded&&p.pl>d){
-        // The upward leg sits on the shelf. Its front surface is one
-        // board thickness closer to the driver than the rear edge of the shelf.
-        slot(x0,y0-(p.pl-d),d-2*t-p.sh,x1,y0,d-t,'Вертикальная стенка Г-образного порта');
-      }
+      slot(x0,y0,t,x1,y1,p.pl,'Щелевой порт');
     } else {
-      const r=p.pd/2+3;
-      if(sq(x-p.px)+sq(y-p.py)<=sq(radius+r)){
-        const hit=(a,b)=>sq(a-p.px)+sq(b-p.py)<=sq(r);
-        const name='Круглый порт';
+      const r=Bell29.width(p)/2,b=Bell29.width(p,true)/2;
+      if(Tube29.distance(x-p.px,y-p.py,r,b)<=radius){
+        const hit=(a,y)=>Tube29.contains(a-p.px,y-p.py,r,b);
+        const name=Tube29.oval(p)?'Овальный порт':'Круглый порт';
         closest(motorFront,name);
         if(hit(x,y))centre(motorFront,name);
         if(spec>0&&motorFront-depth<spec)masks.push(hit);
@@ -934,15 +1020,21 @@ function wallResponse(width,height,t,props,ribs,frequency,holes=[]) {
       for(const h of holes) {
         const r=h.r>0?h.r:h.w/2;
         if(![h.x,h.y,r].every(Number.isFinite)||!(r>0&&(h.r>0||h.h>0)))return null;
-        for(const x of [(h.x-r)/1000,(h.x+r)/1000])if(x>0&&x<a)cuts.push(x);
+        const xs=h.outline?Frame29.knots(h.outline,h.angle):[-r,r];
+        for(const u of xs){const x=(h.x+u)/1000;if(x>0&&x<a)cuts.push(x)}
       }
       cuts.sort((u,v)=>u-v);
       function intervals(x) {
         const ys=[];
         for(const h of holes) {
+          if(h.outline){
+            const cut=Frame29.slice(h.outline,h.angle,1000*x-h.x);if(!cut)continue;
+            const lo=Math.max(0,(h.y+cut[0])/1000),hi=Math.min(b,(h.y+cut[1])/1000);
+            if(hi>lo)ys.push([lo,hi]);continue
+          }
           const X=Math.abs(1000*x-h.x);
           if(X>(h.r>0?h.r:h.w/2))continue;
-          const d=h.r>0?Math.sqrt(Math.max(0,h.r*h.r-X*X)):h.h/2;
+          const d=h.r>0?Math.sqrt(Math.max(0,h.r*h.r-X*X))*((h.ry??h.r)/h.r):h.h/2;
           const lo=Math.max(0,(h.y-d)/1000), hi=Math.min(b,(h.y+d)/1000);
           if(hi>lo)ys.push([lo,hi]);
         }

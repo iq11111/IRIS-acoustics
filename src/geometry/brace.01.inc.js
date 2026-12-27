@@ -66,28 +66,45 @@ const BraceGeometry = (()=>{
     return [[1,1],[1,-1],[-1,-1],[-1,1]].map(([m,n])=>[u,2].map(j=>
       a.c[j]+m*a.axis[0][j]*a.half[0]+n*a.axis[1][j]*a.half[1]))
   }
-  function span(a,x,y,r){
+  function span(a,x,y,r,ry=r){
     if(!a||!(r>=0))return null;
     if(a.k===2){
       const d=[x-a.c[0],y-a.c[1],0];
       const du=Math.max(Math.abs(dot(d,a.axis[0]))-a.half[0],0);
       const dv=Math.max(Math.abs(dot(d,a.axis[1]))-a.half[1],0);
-      return Math.hypot(du,dv)<=r+EPS*.01?[a.lo,a.hi]:null;
+      if(r===ry)return Math.hypot(du,dv)<=r+EPS*.01?[a.lo,a.hi]:null;
+      // Normalize both axes. Test the unit circle against every edge of
+      // the transformed stock, including a centre inside the rectangle.
+      if(du===0&&dv===0)return [a.lo,a.hi];
+      const p=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([m,n])=>[0,1].map(j=>
+        (-d[j]+m*a.axis[0][j]*a.half[0]+n*a.axis[1][j]*a.half[1])/(j?ry:r)));
+      let [u,v]=p.at(-1);
+      for(const [w,h] of p){
+        const i=w-u,j=h-v,t=Math.max(0,Math.min(1,-(u*i+v*j)/(i*i+j*j||1)));
+        if((u+t*i)**2+(v+t*j)**2<=1+1e-10)return [a.lo,a.hi];
+        u=w;v=h
+      }
+      return null;
     }
     const other=a.k===0?x:y, pos=a.k===0?y:x;
     const off=delta(other,a.lo,a.hi);
-    if(off>r)return null;
-    const half=Math.sqrt(Math.max(0,r*r-off*off));
+    const across=a.k===0?r:ry,along=a.k===0?ry:r;
+    if(off>across)return null;
+    const half=along*Math.sqrt(Math.max(0,1-(off/across)**2));
     const f=clip(clip(footprint(a),0,pos-half,1),0,pos+half,-1);
     if(!f.length)return null;
     const bounds=f.map(v=>v[1]);return [Math.min(...bounds),Math.max(...bounds)];
   }
-  function cylinder(a,x,y,r,z0,z1){
+  function cylinder(a,x,y,r,z0,z1,ry=r){
     if(!(r>EPS&&z1-z0>EPS))return false;
-    const range=span(a,x,y,r-EPS);
+    const range=span(a,x,y,r-EPS,ry-EPS);
     return !!range&&range[1]>z0+EPS&&range[0]<z1-EPS;
   }
   function driver(a,p){
+    if(p.contour29){
+      if(Frame29.prism(p,p,a)<-EPS)return 'габарит корзины динамика';
+      return ''
+    }
     const {x,y,t,depth}=p;
     const r=(p.diam||p.cut||0)/2;
     const front=p.cut>0?p.cut/2:r*.884;
@@ -120,7 +137,9 @@ const BraceGeometry = (()=>{
       const center=x+t;
       const rot=([x,y,z])=>[z,y,-x], turn=o=>({...o,k:2-o.k,c:[o.c[2],o.c[1],center-o.c[0]],axis:o.axis.map(rot),lo:o.k?o.lo:center-o.hi,hi:o.k?o.hi:center-o.lo});
       const head=turn(a),hit=driver(head,{...p,x:d/2,y:h/2});
-      if(hit||cylinder(head,d/2,h/2,p.diam/2,-Math.max(p.flange||0,p.xmax||0),0))return 'Пересечение с динамиком';
+      const reach=-Math.max(p.flange||0,p.xmax||0);
+      const flange=p.contour29?Frame29.prism(p,{x:d/2,y:h/2},head,[[p.contour29.frame,reach,0,p.contour29.angle]])<-EPS:cylinder(head,d/2,h/2,p.diam/2,reach,0);
+      if(hit||flange)return 'Пересечение с динамиком';
       for(const front of (b.order===4?[true]:[false,true])){
         const width=front?w-3*t-b.rear:b.rear;
         const inset=front?driverExtension(p)+(p.xmax||0):Math.max(0,p.depth-t)+p.ventMin;
@@ -129,8 +148,10 @@ const BraceGeometry = (()=>{
       }
       return ''
     }
-    const hit=driver(a,p);
-    if(hit)return 'Занятая область — '+hit;
+    for(const head of Drivers29.all(p)){
+      const hit=driver(a,Drivers29.local(p,head));
+      if(hit)return 'Занятая область — '+hit
+    }
     const {w,d,h,t,pl}=p;
     if(p.vent&&!p.slot){
       for(const v of [p,...(p.ports20||[])]){
@@ -139,27 +160,22 @@ const BraceGeometry = (()=>{
         const swap=flat?([x,y,z])=>[x,z,y]:([x,y,z])=>[z,y,x];
         const b=side||flat?{...a,k:flat?[0,2,1][a.k]:2-a.k,c:swap(a.c),axis:a.axis.map(swap)}:a;
         const L=flat?h:side?w:d,rev=face==='right'||face==='back'||face==='bottom';
-        if(cylinder(b,v.px,v.py,v.pd/2+3,rev?L-v.pl:t,rev?L-t:v.pl))return 'Пересечение с трубой №'+(v.tubeId28||1);
+        const a0=Math.max(t,Bell29.outside(v)),a1=v.pl-Bell29.inside(v);
+        for(const [lo,hi,r] of [[t,a0,Bell29.outside(v)],[a0,a1,0],[a1,v.pl,Bell29.inside(v)]]){
+          if(hi>lo&&cylinder(b,v.px,v.py,v.pd/2+3+r,rev?L-hi:lo,rev?L-lo:hi,Tube29.height(v)/2+3+r))return 'Пересечение с трубой №'+(v.tubeId28||1);
+        }
       }
+    }else if(Elbow29.on(p)){
+      const f=Elbow29.frame(p);
+      if(f.blocks().some(b=>overlap(a,box(...b))))return 'Пересечение с Г-образным портом';
+      if(overlap(a,box(...f.box(t,f.exit-1e-4,f.end,f.W-t,f.exit,f.D-t))))
+        return 'Ребро перекрывает внутреннее устье Г-образного порта';
     }else if(p.vent&&pl>t){
       if(p.slot){
-        const bent=p.floor&&p.bend;
-        const shelfY=h-2*t-p.sh;
-        // The bottom passage includes the turning space against the back.
-        // Above the shelf only the riser and its air column are reserved.
-        const duct=p.floor?box(t,shelfY,t,w-t,h-t,bent?d-t:pl):
+        const duct=p.floor?box(t,h-2*t-p.sh,t,w-t,h-t,pl):
           box(p.px-p.sw/2-t,p.py-p.sh/2-t,t,p.px+p.sw/2+t,p.py+p.sh/2+t,pl);
         if(overlap(a,duct))return 'Пересечение со щелевым портом';
-        if(bent&&pl>d){
-          const outlet=shelfY-(pl-d),z=d-t-p.sh;
-          if(overlap(a,box(t,outlet,z-t,w-t,shelfY,d-t)))
-            return 'Пересечение с вертикальным участком Г-образного порта';
-          // A joint flush with the solid edge is fine. Contact across the
-          // open part of the mouth obstructs it even at exactly zero gap.
-          if(overlap(a,box(t,outlet-1e-4,z,w-t,outlet,d-t)))
-            return 'Ребро перекрывает верхнее устье Г-образного порта';
-        }
-      };
+      }
     }
     if(p.fold){
       const free=p.free||Array.isArray(p.fold);
@@ -203,7 +219,7 @@ const BraceGeometry = (()=>{
   // Actual glued rectangles in local wall coordinates. Contacts are derived
   // from the solid stock, never from the duct's bounding box (mostly air).
   // An edge or a corner merely grazing a panel has no bonded area.
-  function contacts(p){
+  function contacts(p,solids){
     const {w,d,h,t}=p,W=w-2*t,H=h-2*t,D=d-2*t;
     const faces={front:[],back:[],left:[],right:[],top:[],bottom:[]};
     if(!(W>0&&H>0&&D>0))return faces;
@@ -223,6 +239,9 @@ const BraceGeometry = (()=>{
     const flush=(a,b)=>Math.abs(a-b)<=1e-6;
     function project(a,kind,label,owner,extra){
       if(!a||!a.half.every(x=>Number.isFinite(x)&&x>EPS))return;
+      // Capture the same physical boards that produce the line supports.
+      // No reconstruction from a face's bounding rectangle or a glue line.
+      if(solids)solids.push({stock:a,kind,label,owner});
       const patches=[];
       for(const [face,u,v,k,sign] of planes){
         const normal=a.axis.findIndex(n=>Math.abs(n[k])>1-1e-13);
@@ -272,7 +291,7 @@ const BraceGeometry = (()=>{
     if(p.bp22){
       const x=t+p.bp22.rear;
       project(box(x,t,t,x+t,h-t,d-t),'partition','Перегородка БП · X '+(+x.toFixed(2))+' мм');
-      const aperture=Math.PI*Math.pow((p.cut||p.diam*.88)/2,2);
+      const aperture=p.contour29?Frame29.area(p.contour29.cut):Math.PI*Math.pow((p.cut||p.diam*.88)/2,2);
       for(const rows of Object.values(faces))for(const item of rows)if(item.kind==='partition')item.massH*=Math.max(0,1-aperture/(D*H));
     }
     const manual=p.stiffeners||[];
@@ -288,14 +307,36 @@ const BraceGeometry = (()=>{
       return faces;
     }
     if(!(p.vent&&p.slot&&p.pl>t))return faces;
-    const floor=!!p.floor,bend=floor&&p.bend,sw=floor?W:p.sw,sh=p.sh;
+    if(Elbow29.on(p)){
+      const f=Elbow29.frame(p),{sw,end,exit,top,up,edge}=f;
+      project(box(...f.shelf),'shelf','Полка порта');
+      project(box(...f.riser),'riser','Доска после поворота');
+      if(!p.rib||!(p.ribT>0&&p.ribH>0))return faces;
+      const horizontal=p.ribDir==='h',reach=horizontal?sw:p.sh,depth=p.ribH;
+      const full=flush(depth,reach),count=p.ribCount===2?2:1;
+      for(let i=0;i<count;i++){
+        const a=i?p.ribX2:p.ribX;
+        if(!Number.isFinite(a))continue;
+        const lo=a-p.ribT/2,hi=a+p.ribT/2;
+        const low=horizontal?f.box(t,lo,t,t+depth,hi,end):f.box(lo,top+t,t,hi,top+t+depth,end);
+        project(box(...low),'rib','Ребро порта №'+(i+1),null,(rib,length)=>{
+          if(full&&!horizontal&&rib.face===edge)rib.tie={span:sw,at:a-t,length,depth}
+        });
+        if(!horizontal&&p.ribUp){
+          project(box(...f.box(lo,exit,end,hi,top+t+depth,end+depth)),'return','Ребро подъёма №'+(i+1),null,rib=>{
+            if(full&&rib.face===Elbow29.opposite(f.face))rib.tie={span:sw,at:a-t,length:up,depth}
+          })
+        }
+      }
+      return faces
+    }
+    const floor=!!p.floor,sw=floor?W:p.sw,sh=p.sh;
     const x0=floor?t:p.px-sw/2,top=floor?h-t-sh:p.py-sh/2;
-    const end=bend?d-t-sh:p.pl,up=bend?p.pl-d:0,exit=top-t-up;
+    const end=p.pl;
     if(!(sw>0&&sh>0&&end>t&&end<=d-t+1e-6&&x0>=t-EPS&&x0+sw<=w-t+EPS&&
-         top>=(p.side22?t:2*t)-EPS&&top+sh<=h-t+EPS&&(!bend||up>0&&exit>=t-EPS)))return faces;
+         top>=(p.side22?t:2*t)-EPS&&top+sh<=h-t+EPS))return faces;
     const pad=floor?0:t;
     if(!p.side22)project(box(x0-pad,top-t,t,x0+sw+pad,top,end),'shelf','Полка порта');
-    if(bend)project(box(t,exit,end-t,w-t,top-t,end),'riser','Вертикальная доска порта');
     if(!floor){
       if(!p.side22)project(box(x0-t,top+sh,t,x0+sw+t,top+sh+t,end),'ductBottom','Нижняя доска порта');
       if(p.side22!=='left')project(box(x0-t,top,t,x0,top+sh,end),'ductLeft','Левая доска порта');
@@ -317,19 +358,12 @@ const BraceGeometry = (()=>{
         if(floor&&full&&!horizontal&&rib.face==='bottom')
           rib.tie={span:sw,at:centre-x0,length,depth};
       });
-      if(bend&&!horizontal&&p.ribUp){
-        // The elbow web starts at the riser's outlet and extends below
-        // the shelf. Only the part opposite the riser is tied to it.
-        project(box(lo,exit,end,hi,top+depth,end+depth),'return','Ребро подъёма №'+(i+1),null,rib=>{
-          if(full&&rib.face==='back')rib.tie={span:sw,at:centre-x0,length:up,depth};
-        });
-      }
     }
     return faces;
   }
   return {conflict,ventGap,mask,contacts};
 })();
-function braceContacts(p){return BraceGeometry.contacts(p)}
+function braceContacts(p,solids){return BraceGeometry.contacts(p,solids)}
 function braceConflict(p,index){return BraceGeometry.conflict(p,index)}
 function braceVentGap(p,index,radius=0){return BraceGeometry.ventGap(p,index,radius)}
 function braceVentMask(p,index,spec){return BraceGeometry.mask(p,index,spec)}
@@ -340,12 +374,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports={braceConflict,bra
  * World coordinates and rib endpoints use millimetres. Plate values use μm.
  * The same affine projection drives rendering and hit testing on all six sides.
  */
-function makeWallView(canvas,onChange,onSelect){
+function makeWallView(canvas,onChange,onSelect,onCamera){
   'use strict';
   const g=canvas.getContext('2d'),tau=2*Math.PI;
   const home=[.58,.37],poses={front:[0,0],back:[Math.PI,0],left:[-Math.PI/2,0],
     right:[Math.PI/2,0],top:[0,Math.PI/2],bottom:[0,-Math.PI/2]};
-  let [az,el]=home,zoom=1,panX=0,panY=0,W=0,H=0,scale=1,frame=0;
+  let [az,el]=home,zoom=1,panX=0,panY=0,W=0,H=0,scale=1,frame=0,orbit=null;
+  const share=()=>onCamera?.({az,el,zoom,panX,panY});
   let p=null,faces=[],opts={},visible=[],drag=null,hover=null,focused='',range=1;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const len=([x,y])=>Math.hypot(x,y);
@@ -418,8 +453,13 @@ function makeWallView(canvas,onChange,onSelect){
     const sx=Math.abs(w*ca)+Math.abs(d*sa);
     const sy=h*ce+Math.abs(w*sa*se)+Math.abs(d*ca*se);
     const margin=Math.min(38,Math.min(W,H)*.1);
-    scale=Math.max(.001,Math.min((W-margin*2)/sx,(H-margin*1.72)/sy))*zoom;
-    const X=W/2+panX,Y=H/2+panY-(focused?6:3);
+    // The two canvases can have different heights. Transfer the actual
+    // CSS px/mm and pivot until a resize, not just the zoom multiplier.
+    if(orbit&&(orbit.w!==W||orbit.h!==H))orbit=null;
+    const fit=orbit||RISSceneSolids.frame(p,0,W,H,margin);
+    const placed=RISSceneSolids.place(fit,W,H,zoom,ca,sa,ce,se);
+    scale=placed.scale;
+    const X=placed.X+panX,Y=placed.Y+panY;
     // Keep callbacks from previous frames independent of subsequent zooms.
     const unit=scale;
     const P=(x,y,z=0)=>[X+unit*(ca*(x-w/2)+sa*(z-d/2)),
@@ -451,14 +491,15 @@ function makeWallView(canvas,onChange,onSelect){
   function holes(f){
     for(const q of f.holes||[]){
       const {x,y,r,w,h}=q;
-      const dy=r>0?r:h/2;
+      const dy=r>0?q.ry??r:h/2;
       if(!(dy>0))continue;
       const edge=linear(x,y-dy,x,y+dy,'#0e2032','#425363','#dae1e0');
       const inside=linear(x,y-dy,x,y+dy,'#060d18','#142133','#233044');
       const thick=clamp(2/scale,1,dy*.16);
       if(r>0){
-        circle(x,y,r,inside,edge,thick);
-        circle(x,y,r*.94,null,'#03071199',thick*.48);
+        g.save();g.translate(x,y);g.scale(1,dy/r);
+        circle(0,0,r,inside,edge,thick);
+        circle(0,0,r*.94,null,'#03071199',thick*.48);g.restore();
       }else if(w>0){
         g.fillStyle=inside;g.fillRect(x-w/2,y-h/2,w,h);
         g.strokeStyle=edge;g.lineWidth=thick;g.strokeRect(x-w/2,y-h/2,w,h);
@@ -483,12 +524,18 @@ function makeWallView(canvas,onChange,onSelect){
     for(let u=spacing;u<w;u+=spacing)line([u,0],[u,h],'#f4fcff19',.84/scale);
     for(let v=spacing;v<h;v+=spacing)line([0,v],[w,v],'#f4fcff19',.84/scale);
     g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
-    // Mark glue lines on the deformed face. No handles: they follow the duct.
+    // Actual rectangular glue prints. A round cap invents half a board width
+    // of overlap and draws a bright disk where two boards meet.
+    g.lineCap='butt';g.lineJoin='miter';
     if(opts.showRibs!==false)for(const r of f.contacts||[]){
-      const a=[r.x1,r.y1],b=[r.x2,r.y2];
-      line(a,b,'#d7fafe32',r.b);
+      const a=[r.x1,r.y1],b=[r.x2,r.y2],d=delta(b,a),n=len(d);
+      if(!(n>1e-6&&r.b>0))continue;
+      const normal=[-d[1]/n,d[0]/n],half=r.b/2;
+      const shape=[along(a,normal,half),along(b,normal,half),along(b,normal,-half),along(a,normal,-half)];
+      poly(shape,'#d7fafe54','#102e46ba',.75/scale);
       g.setLineDash([6/scale,4/scale]);
-      line(a,b,'#102e46d9',3/scale);line(a,b,'#e1ffff',1.45/scale);
+      line(a,b,'#102e46d9',Math.min(r.b*.7,3/scale));
+      line(a,b,'#e1ffff',Math.min(r.b*.42,1.35/scale));
       g.setLineDash([]);
     }
     holes(f);g.restore();
@@ -501,7 +548,7 @@ function makeWallView(canvas,onChange,onSelect){
       }
     }
     const r=f.response;
-    const cutout=r&&(f.holes||[]).some(q=>q.r>0?Math.hypot(r.x-q.x,r.y-q.y)<q.r:
+    const cutout=r&&(f.holes||[]).some(q=>q.r>0?((r.x-q.x)/q.r)**2+((r.y-q.y)/(q.ry??q.r))**2<1:
       Math.abs(r.x-q.x)<q.w*.5&&Math.abs(r.y-q.y)<q.h*.5);
     if(!cutout&&r?.peak>0&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&m.facing>.12){
       const [x,y]=m.project(r.x,r.y);
@@ -509,6 +556,32 @@ function makeWallView(canvas,onChange,onSelect){
       circle(x,y,5.1,null,'#fff',1.25);
       circle(x,y,1.55,'white');
     }
+  }
+  function supports3D(project){
+    if(!opts.showRibs||!opts.solids?.length||focused||drag?.kind==='rib'||drag?.kind==='new')return;
+    const eye=[Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)];
+    const dot=v=>v.reduce((sum,c,i)=>sum+c*eye[i],0),visibleFaces=[];
+    // Normal view of a single wall shows only its contact rectangles.
+    if(Math.max(...eye.map(Math.abs))>.9998)return;
+    for(const {stock:{c,axis,half},kind} of opts.solids){
+      if(kind==='partition')continue; // a port or driver cutout may interrupt this plate
+      const vector=(k,sign)=>axis[k].map(n=>n*half[k]*sign);
+      for(let k=0;k<3;k++){
+        const d=dot(axis[k]);if(Math.abs(d)<1e-6)continue;
+        const u=(k+1)%3,v=(k+2)%3,n=vector(k,Math.sign(d)),center=n.map((x,i)=>x+c[i]);
+        const path=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+          const a=vector(u,i),b=vector(v,j);
+          return project(...center.map((value,h)=>value+a[h]+b[h]))
+        });
+        visibleFaces.push({path,z:dot(center),rib:['brace','rib','return'].includes(kind),edge:half[k]>Math.min(...half)+.001})
+      }
+    }
+    g.save();g.lineCap='butt';g.lineJoin='bevel';
+    for(const {path,rib,edge} of visibleFaces.sort((a,b)=>a.z-b.z)){
+      poly(path,rib?(edge?'#ffe9b791':'#ffc46948'):(edge?'#e7f8ff55':'#b8e4ff18'),
+        rib?'#fff0c1db':'#d6f1ff9c',rib?1.35:1)
+    }
+    g.restore()
   }
   function endpoints(m,r){
     return [m.project(r.x1,r.y1),m.project(r.x2,r.y2)];
@@ -604,7 +677,14 @@ function makeWallView(canvas,onChange,onSelect){
     const shade=g.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'#12253a67');shade.addColorStop(.58,'#12253a27');shade.addColorStop(1,'#12253a00');
     circle(0,0,1,shade);g.restore();
+    if(opts.surface){
+      const eye=[Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)];
+      visible=opts.surface.draw(opts.surface.cache,g,rect.project,eye,scale,heat,poly,opts.face);
+      canvas.risProject?.(null);
+      return
+    }
     for(const m of visible)panel(m);
+    supports3D(rect.project);
     if(focused&&visible.length===1){
       const m=visible[0],{f,project,tx,ty}=m;
       const bottom=m.V[1]>=0?f.height+ty:-ty,left=m.U[0]>0?-tx:f.width+tx;
@@ -643,11 +723,16 @@ function makeWallView(canvas,onChange,onSelect){
       const front=visible.some(m=>m.f.id==='front');
       if(front){
         if(Number.isFinite(p.x)&&Number.isFinite(p.y))data.driver=project(p.x,p.y);
-        if(p.vent){
+        if(p.vent&&!Elbow29.on(p)){
           const floor=p.slot&&p.floor;
           const x=floor?p.w/2:p.px,y=floor?p.h-p.t-p.sh/2:p.py;
           if(Number.isFinite(x)&&Number.isFinite(y))data.outer=project(x,y);
         }
+      }
+      if(Elbow29.on(p)){
+        const f=Elbow29.frame(p);
+        if(visible.some(m=>m.f.id===f.face))data.outer=project(...f.path[0]);
+        if(DW29.on(p))data.driver=project(...DW29.point(p))
       }
       if(p.fold){
         const side=p.free?p.exitSide:p.walls?.length%2?'left':'right';
@@ -671,6 +756,7 @@ function makeWallView(canvas,onChange,onSelect){
     return distance(q,along(a,[u,v],t));
   }
   function pick(q){
+    if(opts.surface)return opts.surface.pick(visible,q);
     let face=null,hit=null,best=Infinity;
     for(const m of visible){
       if(m.facing<.055)continue;
@@ -706,7 +792,8 @@ function makeWallView(canvas,onChange,onSelect){
     else if(kind==='orbit'){
       if(!drag.rotated&&distance(q,start)<3)return;
       focused='';drag.rotated=true;
-      az=drag.az-du*.009;el=clamp(drag.el+dv*.008,-Math.PI/2,Math.PI/2);
+      az=drag.az-du*.009;
+      el=clamp(drag.el+dv*.008,p.fold?Math.min(0,drag.el):-1.51,p.fold?Math.PI/2:1.51);
     }else if(kind==='new'){
       [drag.points.x2,drag.points.y2]=local(m,q);
     }else if(kind==='rib'){
@@ -722,11 +809,12 @@ function makeWallView(canvas,onChange,onSelect){
       drag.points=points;
       onChange(m.f.id,drag.index,{...points},'move');
     }
+    if(kind==='orbit'||kind==='pan')share();
     render();
   }
   canvas.style.touchAction='none';cursor();
   canvas.addEventListener('pointerdown',e=>{
-    if(drag||!visible.length||e.button>1)return;
+    if(drag||!visible.length&&!opts.surface||e.button>1)return;
     e.preventDefault();
     const q=position(e),hit=pick(q),m=hit?.m;
     const kind=e.button===1||e.shiftKey?'pan':hit?.rib?'rib':opts.draw&&hit?.inside?'new':'orbit';
@@ -745,7 +833,7 @@ function makeWallView(canvas,onChange,onSelect){
     cursor();render();
   });
   canvas.addEventListener('pointermove',e=>{
-    if(!visible.length)return;
+    if(!visible.length&&!opts.surface)return;
     const q=position(e);
     if(!drag){
       const next=pick(q);
@@ -774,9 +862,9 @@ function makeWallView(canvas,onChange,onSelect){
   canvas.addEventListener('wheel',e=>{
     if(drag||e.ctrlKey||!W||!H)return;
     e.preventDefault();
-    const [x,y]=position(e),k=clamp(zoom*Math.exp(-.0014*e.deltaY*(e.deltaMode===1?16:1)),.55,4)/zoom;
-    panX+=(1-k)*(x-W/2-panX);panY+=(1-k)*(y-H/2+(focused?6:3)-panY);
-    zoom*=k;render();
+    const [x,y]=position(e),k=clamp(zoom*Math.exp(-.0014*e.deltaY*(e.deltaMode===1?16:1)),.5,3)/zoom;
+    panX+=(1-k)*(x-W/2-panX);panY+=(1-k)*(y-H/2-panY);
+    zoom*=k;share();render();
   },{passive:false});
   new ResizeObserver(render).observe(canvas);
   window.addEventListener('resize',render);
@@ -785,13 +873,24 @@ function makeWallView(canvas,onChange,onSelect){
       const d=drag;drag=null;onChange(d.m.f.id,d.index,{...d.points},'end');
     }
     drag=null;hover=null;focused=poses[id]?id:'';
-    [az,el]=poses[id]||home;panX=panY=0;zoom=1;cursor();render();
+    [az,el]=poses[id]||home;panX=panY=0;zoom=1;share();cursor();render();
   }
   return {
     update(box,panels,settings){
       p=box;faces=panels||[];opts={showRibs:true,selected:-1,...settings};
       range=opts.scale>0?opts.scale:Math.max(1e-12,...faces.map(f=>f.response?.peak||0));
       images.clear();cursor();render();
+    },
+    setCamera(camera){
+      if(drag||!camera)return;
+      ({az,el,zoom,panX,panY}=camera);
+      orbit=camera.orbit?{...camera.orbit,w:canvas.clientWidth,h:canvas.clientHeight}:null;
+      focused='';hover=null;cursor();render();
+    },
+    normal([x,y,z]){
+      if(drag)return;
+      focused='';hover=null;
+      az=Math.atan2(x,-z);el=Math.atan2(-y,Math.hypot(x,z));panX=panY=0;zoom=1;share();render()
     },
     focus(id){pose(id)},
     reset(){pose('')},

@@ -142,15 +142,21 @@
   if(rtInfo.clippedRT)warnings.push('Оценка RT60 ограничена диапазоном 0,05–20 с.');
   const M=config.mass||meta.mass||0,massKnown=!!config.mass||meta.known!==false;
   const H=(meta.h||0)/1000,D=(meta.d||0)/1000,W=(meta.w||0)/1000;
-  const half=(config.spacing*.001||D)*.5,lever=config.lever*.001||(H-(meta.y||0)*.001);
-  const J=M*(H*H/3+D*D/12),a=config.bearing*rad,b=config.tilt*rad,dx=Math.sin(a),dy=Math.cos(a);
+  // The BP diaphragm moves along the cabinet width. Use that span
+  // for rocking and exchange the fore/aft and side axes of the feet.
+  const bp=!!rows[0].bpPorts,span=bp?W:D,across=bp?D:W;
+  const half=(config.spacing*.001||span)*.5,lever=config.lever*.001||(H-(meta.y||0)*.001);
+  const J=M*(H*H/3+span*span/12),a=config.bearing*rad,b=config.tilt*rad;
+  const dx=bp?Math.cos(a):Math.sin(a),dy=bp?-Math.sin(a):Math.cos(a);
+  const mouths=bp?sources.flatMap(s=>rows[0].bpPorts.map(({dx})=>({...s,x:s.x+dx}))):sources;
+  if(bp)warnings.push('БП · качание по ширине короба. Для давления порты на оси X, угол опор влияет только на механическую связь. Проверьте массу АС.');
   // Room sources mark the acoustic centre on the front baffle. Rotate
   // its offset to the support centre in the same frame as the four feet.
   // Optional offsets are in mm. Without them use the previous centroid.
   const sideShift=Number.isFinite(meta.x)?W/2-meta.x*.001:0;
   const forwardShift=Number.isFinite(meta.depthToBack)?D/2-meta.depthToBack*.001:0;
-  const cx=dy*sideShift+dx*forwardShift,cy=-dx*sideShift+dy*forwardShift;
-  const dzLoad=Math.sin(b),dyLoad=Math.cos(b)*lever+dzLoad*forwardShift;
+  const cx=Math.cos(a)*sideShift+Math.sin(a)*forwardShift,cy=-Math.sin(a)*sideShift+Math.cos(a)*forwardShift;
+  const dzLoad=Math.sin(b),dyLoad=Math.cos(b)*lever+dzLoad*(bp?0:forwardShift);
   const mech=M>0&&J>0&&half>0&&rows.some(r=>Array.isArray(r.force)||ArrayBuffer.isView(r.force));
   if(!mech)warnings.push('Нет массы, габаритов или силы. Учтено только звуковое давление.');
   else if(!massKnown)warnings.push('Масса головки не задана. Уточните массу всей колонки.');
@@ -170,7 +176,7 @@
   if(mech)for(const s of sources)for(const sign of [-1,1]){
    const ends=[];
    for(const side of [-.5,.5]){
-    let x=s.x+cx+dx*half*sign+dy*W*side,y=s.y+cy+dy*half*sign-dx*W*side;
+    let x=s.x+cx+dx*half*sign+dy*across*side,y=s.y+cy+dy*half*sign-dx*across*side;
     if(!inside(geo.poly,x,y)){
      clipped=true;
      let l=0,h=1;
@@ -195,7 +201,7 @@
     if(!wall&&!inside(geo.poly,x,y))continue;
     const h=geo.height(x),z=wall?b*h:upper?h:0;
     const da=u*v/(nu*nv)*(wall?h/v:upper?Math.hypot(1,geo.slope(x)):1);
-    points.push({x:a*u,y:b*v,da,r:dist(listener,x,y,z),src:sources.map(s=>dist(s,x,y,z))});
+    points.push({x:a*u,y:b*v,da,r:dist(listener,x,y,z),src:mouths.map(s=>dist(s,x,y,z))});
    }
    return {points,...def};
   };
@@ -238,6 +244,9 @@
     const t=(s.phase||0)*rad-omega*(s.delay||0)*.001,x=l*Math.cos(t),y=l*Math.sin(t);
     return {p:x*pr-y*pi0,q:x*pi0+y*pr,F:x*force[0]-y*force[1],G:x*force[1]+y*force[0]};
    });
+   const acoustic=bp?TR.flatMap(s=>row.bpPorts.map(({re,im})=>({
+    p:s.p*re-s.q*im,q:s.p*im+s.q*re
+   }))):TR;
    const baseR=row.re*pr-row.im*pi0,baseI=row.re*pi0+row.im*pr;
    const diff=config.manual&&Number.isFinite(row.otherRe+row.otherIm);
    const altR=diff?row.otherRe*pr-row.otherIm*pi0:baseR,altI=diff?row.otherRe*pi0+row.otherIm*pr:baseI;
@@ -248,8 +257,8 @@
     const {points}=surfaces[l];
     for(const p of points){
      let a=0,b=0;
-     for(let u=0;u<TR.length;u++){
-      const R=p.src[u],ca=Math.cos(k*R)/R,sa=Math.sin(k*R)/R,s=TR[u];
+     for(let u=0;u<acoustic.length;u++){
+      const R=p.src[u],ca=Math.cos(k*R)/R,sa=Math.sin(k*R)/R,s=acoustic[u];
       a-=s.p*ca+s.q*sa;b-=s.q*ca-s.p*sa;
      }
      p.a=a;p.b=b;

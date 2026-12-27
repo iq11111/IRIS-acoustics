@@ -64,8 +64,8 @@ function xDialog29(coil,old,onApply){
  popup.innerHTML='<form novalidate><h2 id="xTitle29">Расчёт Xmax</h2><p>Для центрированной катушки. Измерьте оба размера вдоль оси хода.</p>'+
   '<div data-sketch></div><label>Высота намотки катушки, мм<input id="xWinding29" autocomplete="off" inputmode="decimal" placeholder="—"></label>'+
   '<label>Толщина верхнего фланца магнита, мм<input id="xPlate29" autocomplete="off" inputmode="decimal" placeholder="—"></label>'+
-  '<output aria-live="polite"></output><p>Геометрическая оценка хода в одну сторону. Измеренный Xmax может отличаться.</p>'+
-  '<div class="actions29"><button type="button" class="outline">Отмена</button><button type="submit" class="primary">'+(old?'Заменить Xmax':'Применить')+'</button></div></form>';
+  '<output aria-live="polite"></output><p>Оценка хода в одну сторону по геометрии. Она не учитывает BL(x) и Cms(x) и не определяет линейный предел.</p>'+
+  '<div class="actions29"><button type="button" class="outline">Закрыть</button><button type="submit" class="primary"'+(old?' disabled':'')+'>'+(old?'Xmax уже задан':'Применить')+'</button></div></form>';
  document.body.appendChild(popup);
  const form=popup.querySelector('form'),w=$('xWinding29'),p=$('xPlate29'),result=form.querySelector('output'),ok=form.querySelector('[type=submit]');
  const number=el=>/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(el.value.trim())?Number(el.value.trim().replace(',','.')):NaN;
@@ -75,11 +75,13 @@ function xDialog29(coil,old,onApply){
   ok.disabled=true;
   const winding=number(w),plate=number(p),s={...coil,winding,plate};
   popup.querySelector('[data-sketch]').innerHTML=RISCone9.coilSvg({...s,winding:winding>0&&winding<=1000?winding:null,plate:plate>0&&plate<=1000?plate:null});
-  if(!w.value.trim()||!p.value.trim()){result.textContent='Xmax = |намотка − фланец| / 2';return}
+  if(!w.value.trim()||!p.value.trim()){result.textContent='Xgeo = |намотка − фланец| / 2';return}
   try{
    const value=Number(Coil14.xmax(s).toPrecision(12));
    if(!(value>0&&valid('xmax',value)))throw Error(value===0?'При одинаковой высоте запас хода равен нулю.':'Проверьте размеры. Xmax превышает 150 мм.');
-   result.textContent='Xmax = |'+format(winding)+' − '+format(plate)+'| / 2 = '+format(value)+' мм'+(old?' · сейчас '+old+' мм':'');
+   result.textContent='Xgeo = |'+format(winding)+' − '+format(plate)+'| / 2 = '+format(value)+' мм'+(old?' · сейчас '+old.replace(/[^0-9.,]/g,'')+' мм':'');
+   // A passport or measured value must survive implicit submission with Enter.
+   if(old){result.textContent+=' · '+ 'Для переноса оценки сначала очистите поле Xmax.';return}
    ok.disabled=false;
    return [value,Coil14.settings({...s,appliedXmax:value})]
   }catch{result.textContent=winding===plate?'При одинаковой высоте запас хода равен нулю.':'Укажите оба размера от 0,01 до 1000 мм. Оценка Xmax должна быть в пределах 150 мм.'}
@@ -89,6 +91,58 @@ function xDialog29(coil,old,onApply){
  popup.addEventListener('keydown',e=>e.stopPropagation());
  popup.addEventListener('close',()=>popup.remove(),{once:true});
  refresh();popup.showModal();w.focus();w.select()
+}
+// IR-169 • Validate text units at both T/S import boundaries (paste and TXT).
+// No solver, direct manual input or saved project is changed by this guard.
+function meterText169(text){
+ const raw=parseRewText(text);
+ if(!raw?.vas)return raw;
+ const reject=()=>{throw Error(document.documentElement.lang==='en'
+  ?'Vas was not imported. Check the unit and enter one volume, for example Vas = 58.2 L.'
+  :'Vas не перенесён. Проверьте единицу и задайте один объём, например Vas = 58,2 л.')};
+ const scales=new Map();
+ for(const [factor,labels] of [
+  [1,['l','л','liter','liters','litre','litres','литр','литра','литров','dm3','дм3']],
+  [1000,['м3','m3']], [.001,['cm3','см3','cc','ml','мл']], [1e-6,['mm3','мм3']],
+  [28.316846592,['ft3','cuft']], [.016387064,['in3','cuin']]
+ ])for(const k of labels)scales.set(k,factor);
+ const lines=text.normalize('NFKC').toLowerCase().replace(/["“”_]/g,'').replace(/[−–]/g,'-')
+   .split(/\r\n?|\n/).map(s=>s.trim()).filter(s=>s&&!/^(?:from measurement|added mass(?: \d+)? measurement|secondary measurement)\b/.test(s));
+ const next=/^(?:re|z\s*min|f\s*min|f\s*3|le|lef3|dd|sd|fs|qms|qes|qts|fts|lp|mms|cms|rms|bl|eta|η0?|eff|xmax|pe)\b/;
+ const field=/(?:^|[^a-z0-9η])vas(?![a-z0-9η])/g;
+ const hits=lines.flatMap((s,i)=>Array.from(s.matchAll(field),m=>({i,pos:m.index+m[0].length})));
+ if(hits.length!==1)reject();
+ const {i,pos}=hits[0],line=lines[i];
+ let item=line.slice(pos);
+ // Read a label/value pair from the same column for pasted two-row tables.
+ if(lines[i+1]){
+  const sep=/[;\t|]/.test(line)?/[;\t|]/:line.includes(',')?',':/ +/;
+  const labels=line.split(sep).map(s=>s.trim());
+  const j=labels.findIndex(k=>/^vas($|[ (\[])/.test(k));
+  if(j>=0&&labels.length>1&&!labels.some(k=>/^[+\-.,\d]|[:=]/.test(k))&&labels.some(k=>next.test(k))){
+   const values=lines[i+1].split(sep);
+   if(labels.length!==values.length)reject();
+   item=labels[j].slice(3)+' '+values[j]
+  }
+ }
+ const m=/^[\s:;,=|]*(?:[([]([^\])\r\n]{1,24})[)\]][\s:;=|]*)?([+\-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+\-]?\d+)?)/.exec(item);
+ if(!m)reject();
+ let tail=item.slice(m[0].length).trimStart(),after='';
+ // A delimited unit column, as in Vas;0,0582;м³, is still explicit.
+ if(/^[,;|]\s*[a-zа-яёμ(\[]/.test(tail))tail=tail.slice(1).trimStart();
+ if(tail&&!next.test(tail)&&!/^([,;|]|$)/.test(tail)){
+  const u=/^(?:[([]([^\])]{1,24})[)\]]|(cu\s*(?:ft|in)|[a-zа-яё]+(?:\s*\^?\s*\d+)?))/.exec(tail);
+  if(!u)reject();
+  after=u[1]||u[2];
+  tail=tail.slice(u[0].length).trimStart();
+  if(tail&&!next.test(tail)&&!/^([,;|]|$)/.test(tail))reject()
+ }
+ const factors=[m[1],after].filter(Boolean).map(s=>scales.get(s.replace(/[\s^]/g,'')));
+ if(factors.some(k=>!k||k!==factors[0]))reject();
+ if(!factors.length)return raw; // Existing unlabelled Vas field is in litres.
+ const value=Number(m[2].replace(',','.'))*factors[0];
+ if(!(value>0&&Number.isFinite(value)))reject();
+ return {...raw,vas:value}
 }
 function openMeter(d,done=null,imported=null,partial29=null){
  const {fields:defs,core:keys}=TsBench;

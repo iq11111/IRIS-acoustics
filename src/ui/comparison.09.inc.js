@@ -25,7 +25,7 @@
    const solve=q=>solveModel(working(q),projectLine(q));
    base=live=context(q,tab.value==='0'?result:solve(q));
    const b=q.bp22,ports=b||q.vent&&!q.slot&&!multi20(q)&&!q.bend&&!q.fold&&!q.horn;
-   const opts=[['d','Глубина, мм'],...(ports?[[b?'lf':'pl',b?'Длина спереди, мм':'Длина трубы, мм'],[b?'df':'pd','Диаметр, мм']]:[]),...(b?.order===6?[['lr','Длина сзади, мм'],['dr','Ø сзади, мм']]:[]),['rs','Rs, Ом'],...(!q.tsData?.fit?[['le','Le, мГн']]:[])];
+   const opts=[['d','Глубина, мм'],...(ports?[[b?'lf':'pl',b?'Длина спереди, мм':'Длина трубы, мм'],[b?'df':'pd',!b&&Tube29.oval(q)?'Ширина трубы, мм':'Диаметр, мм'],...(!b&&Tube29.oval(q)?[['ph29','Высота трубы, мм']]:[])]:[]),...(b?.order===6?[['lr','Длина сзади, мм'],['dr','Ø сзади, мм']]:[]),['rs','Rs, Ом'],...(!q.tsData?.fit?[['le','Le, мГн']]:[])];
    const val=k=>['df','dr','lf','lr'].includes(k)?b[k]:q[k];
    const box=$c('edit');
    box.innerHTML='<div class="c23bar"><span>Эксперимент</span><select id="c23var" aria-label="Какой параметр менять">'+opts.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select><input id="c23range" aria-label="Изменить значение" type="range"><input id="c23value" type="number" aria-label="Значение параметра"><button id="c23reset">Вернуть исходное</button>'+(q.hp||q.lp?'<label><input type="checkbox" id="c23nof">Без фильтров</label>':'')+'</div><small id="c23delta"></small>';
@@ -36,7 +36,11 @@
     try{
      if(!fin(n)||n<+value.min||n>+value.max)throw Error('Допустимо от '+value.min+' до '+value.max+'.');
      if(k in q1&&k!=='df'&&k!=='dr'&&k!=='lf'&&k!=='lr')q1[k]=n;else q1.bp22[k]=n;
-     if(q1.vent&&['d','pl'].includes(k)&&(n!==from)&&q1.pl>q1.d-q1.t&&!q1.bend)throw Error('Выход порта дошёл до задней стенки. Уменьшите длину или увеличьте глубину.');
+     if(q1.vent&&['d','pl'].includes(k)&&(n!==from)&&q1.pl>(q1.shape29?portGeometry(q1).localD:Dock26.length(q1))-q1.t&&!q1.bend)throw Error('Выход порта дошёл до задней стенки. Уменьшите длину или увеличьте глубину.');
+     if(!b&&ports&&Tube29.oval(q)&&['ph29','pd','pl','d'].includes(k)){
+       const reason=ovalIssue29(q1,q);if(reason)throw Error(reason)
+     }
+     if(Bell29.any(q1)){const problem=BellUI29.issue(q1);if(problem)throw Error(problem)}
      live=context(q1,solve(q1));
      const freq=b&&['dr','lr'].includes(k)?'fbRear':b||q.vent?'fb':'fc';
      const x=base.input[freq],y=live.input[freq],delta=y-x;

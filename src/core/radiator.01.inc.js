@@ -20,14 +20,14 @@ const PR25=(()=>{
   return {face:s.face,u:w>=2*x?lim(rnd(s.u),x,w-x):w/2,v:h>=2*y?lim(rnd(s.v),y,h-y):h/2}
  }
  function drivers(p){
-  return [{face:'front',u:p.x,v:p.y},...(p.twin21&&!p.fold&&!p.horn&&p.isobaric==='single'?[{face:'front',u:p.twin21.x,v:p.twin21.y}]:[])]
+  return Drivers29.all(p).map(head=>({face:'front',u:head.x,v:head.y}))
  }
  function conflict(p,a,i,s=a.spots[i]){
   const [w,h,d]=dims(p,s.face),[x,y]=border(p,a,s.face);
   if(w+1e-6<2*x||h+1e-6<2*y)return 'ПИ не помещается на этой стенке. Увеличьте панель или выберите другую стенку.';
   if(Math.min(s.u-x,w-x-s.u,s.v-y,h-y-s.v)<-1e-5)return 'Край ПИ выходит за границу панели или заходит на стык.';
   if(a.depth+a.x>d-p.t)return 'Недостаточно места по глубине для ПИ с грузом и ходом.';
-  for(const z of drivers(p))if(s.face===z.face&&Math.hypot(s.u-z.u,s.v-z.v)<(p.diam+a.diam)/2+1)return 'Фланец ПИ пересекает динамик.';
+  for(const z of drivers(p))if(s.face===z.face&&(p.contour29?Frame29.gap(p.contour29.frame,p.contour29.angle,s.u-z.u,s.v-z.v,Frame29.ellipse(a.diam))<1:Math.hypot(s.u-z.u,s.v-z.v)<(p.diam+a.diam)/2+1))return 'Фланец ПИ пересекает динамик.';
   for(const [j,z] of a.spots.entries())if(j!==i&&s.face===z.face&&Math.hypot(s.u-z.u,s.v-z.v)<a.diam+1)return 'ПИ пересекает соседнюю мембрану.';
   return ''
  }
@@ -39,12 +39,21 @@ const PR25=(()=>{
   return ''
  }
  function buried(p,a=p.pr25){
-  const parts=[...drivers(p).map(s=>[s,p.cut||p.diam,(p.depth||p.t)+(p.xmax||0)]),...a.spots.map(s=>[s,a.cut,a.depth+a.x])];
-  for(let i=drivers(p).length;i<parts.length;i++){
+  const heads=drivers(p);
+  const parts=[...heads.map(s=>[s,p.cut||p.diam,(p.depth||p.t)+(p.xmax||0)]),...a.spots.map(s=>[s,a.cut,a.depth+a.x])];
+  for(let i=heads.length;i<parts.length;i++){
    const [s,r,d]=parts[i],o=pos(p,s,-d/2),n=axis(s.face);
    for(let j=0;j<i;j++){
     const [t,R,D]=parts[j],q=pos(p,t,-D/2),m=axis(t.face);
     if(s.face===t.face)continue;
+    if(j<heads.length&&p.contour29){
+     // Project the passive unit, including its travel, through the
+     // occupied depth interval of each part of the active driver.
+     const ref={face:s.face,u:s.u,y:s.v,flat:n===1,side:n===0,r:r/2,ry:r/2,
+       lo:o[n]-d/2,hi:o[n]+d/2,flange:a.diam/2,flangeY:a.diam/2};
+     if(Frame29.tube({...p,depth:D},{x:t.u,y:t.v},ref)<-1e-6)return true;
+     continue
+    }
     if(n===m){
      if(Math.abs(o[n]-q[n])<(d+D)/2&&Math.hypot(...o.map((v,k)=>n===k?0:v-q[k]))<(r+R)/2)return true
     }else if(o.every((v,k)=>Math.abs(v-q[k])<((k===n?d:r)+(k===m?D:R))/2))return true

@@ -37,7 +37,7 @@ function portWallModel(p,g,rho,wb,Map) {
   }
   const branches=g.areas.map((A,i)=>{
     const P=g.perimeters[i];
-    const cut=lip(A,P,g.bevelOuter,g.outerSpans[i],g.outerCuts[i],g.edgeOuter)+
+    const cut=g.bell29?g.bell29.friction:lip(A,P,g.bevelOuter,g.outerSpans[i],g.outerCuts[i],g.edgeOuter)+
               lip(A,P,g.bevelInner,g.innerSpans[i],g.innerCuts[i],g.edgeInner);
     return part(A,P,g.branchLength,1000*rho*(g.branchLength+g.corrections[i])/A,cut,false);
   });
@@ -104,15 +104,20 @@ function sourceModel13(p,{S,M,C,R,bl,bl2,rs,volts,mul,sum,div}) {
 function simulate(p) {
   'use strict';
   const pr=p.activePR25&&!p.fold&&!p.vent&&!p.bp22&&!p.horn?PR25.clean(p.pr25):null;
-  const original21=p,two21=p.twin21&&!p.fold&&!p.horn&&p.isobaric==='single'?p.twin21:null;
-  const reFac21=two21?(two21.wire==='series'?2:.5):1;
-  if(two21)p={...p,sd:2*p.sd,vas:2*p.vas,disp:2*p.disp,pe:2*p.pe,re:p.re*reFac21,le:p.le*reFac21};
+  // Common piston velocity, uniform chamber pressure, matched heads and
+  // equal drive polarity. Sd and Vas add. C_total=C/N, M_total=N*M.
+  // BL follows from Qes and the equivalent winding. Excursion is per cone.
+  const original21=p,count21=Drivers29.count(p),two21=count21>1;
+  const reFac21=two21?Drivers29.factor(p):1;
+  if(two21)p={...p,sd:count21*p.sd,vas:count21*p.vas,disp:count21*p.disp,pe:count21*p.pe,re:p.re*reFac21,le:p.le*reFac21};
   const pi = Math.PI, tau = 2*pi, c = p.speed ?? 343, rho = p.tsData?.bulk?p.tsData.bulk/(c*c):1.204, sqrt2 = Math.SQRT2;
   const {w,h,d,t,pd,pl,fs,qes,qms,vas,re} = p;
   const {rs=0,le=0,ql=7,dist=1,volts=2.83,angle=0,disp=0,brace=0} = p;
   const gross = (p.shape29&&(globalThis.irisShape29?globalThis.irisShape29.calc(p)?.L:p.airShapeLitres29))||(w-2*t)*(h-2*t)*(d-2*t)/1e6;
   const slot = p.vent && p.slot === true, end=p.end??.732;
   const geo=portGeometry(p), {sw,sh,px,py}=geo, multi=geo.parallel20, gap13=multi?null:geo.gap13;
+  if(geo.flareError29)throw new RangeError(geo.flareError29);
+  if(geo.bend&&!Dock26.eligible(p))throw new RangeError(Dock26.elbowWarning);
   if(Dock26.active(p)&&(!Dock26.eligible(p)||!Dock26.bounds(p)||pl<t))throw new RangeError('Проверьте положение порта и выбранную стенку.');
   if(multi){const issue=portProblem20(p);if(issue)throw new RangeError(issue)}
   if(gap13?.invalid)throw new RangeError('Конец порта пересекает стенку короба.');
@@ -122,7 +127,10 @@ function simulate(p) {
   // exclude the baffle thickness already excluded from gross volume.
   if(geo.bend&&!geo.fitBend)throw new RangeError('Проверьте длину полки, высоту подъёма Г-порта и зазор над выходом.');
   const portLitres = geo.dispMm3/1e6;
-  const foamCalc20=p.foam20?foamGeometry20(p):null;
+  // Workers receive the same compact layer model as the interactive preview.
+  const lining=p.foam20&&p.shape29&&(globalThis.irisShape29?.active(p)?foamShape29.layout(p):
+    !globalThis.irisShape29&&p.liningAir29);
+  const foamCalc20=p.foam20?(lining||foamGeometry20(p)):null;
   const prLitres=pr?pr.n*pr.disp:0;
   const net = gross-disp-brace-prLitres-portLitres-(foamCalc20?.solid||0);
   const S = p.sd/1e4, Sp=vent?(geo.sumArea20||geo.a)/1e6:0;
@@ -186,8 +194,13 @@ function simulate(p) {
   // delay dist/c is subtracted; off-centre path differences remain. Use six
   // Gauss-Legendre nodes in squared radius and 24 mirrored azimuth samples.
   const lateral = dist*Math.sin(angle*pi/180), axial = dist*Math.cos(angle*pi/180);
-  function aperture(x,y,area,rect=false,channel=-1,axial=dist*Math.cos(angle*pi/180),offset26=0) {
-    const b = Math.hypot(lateral-(x-w/2)/1000-offset26,(y-h/2)/1000);
+  // The microphone is fixed in world coordinates. Project it into the same
+  // local frame as every rectangular radiation window, including split ducts.
+  const slotMic=Elbow29.rotated(p)?Elbow29.frame(p).uvn([w/2+1000*lateral,h/2,-1000*axial]):null;
+  function aperture(x,y,area,rect=false,channel=-1,axial=dist*Math.cos(angle*pi/180),offset26=0,localMic=null,ellipse=null) {
+    const mic=localMic||rect&&slotMic;
+    if(mic)axial=Math.abs(mic[2])/1000;
+    const b=mic?Math.hypot(x-mic[0],y-mic[1])/1000:Math.hypot(lateral-(x-w/2)/1000-offset26,(y-h/2)/1000);
     const radius = Math.sqrt(area/pi);
     const nodes = [0.033765242898424,0.169395306766868,0.380690406958402,
                    0.619309593041598,0.830604693233132,0.966234757101576];
@@ -206,8 +219,8 @@ function simulate(p) {
         const nx=Math.min(24,Math.ceil(rw/c)), ny=Math.min(24,Math.ceil(rh/c));
         for (let u=0;u<nx;u++) for (let v=0;v<ny;v++) {
           for (let i=0;i<6;i++) for (let j=0;j<6;j++) {
-            const dx=(xc-w/2+rw*((nodes[i]+u)/nx-0.5))/1000-lateral+offset26;
-            const dy=(yc-h/2+rh*((nodes[j]+v)/ny-0.5))/1000;
+            const dx=(xc-(mic?mic[0]:w/2)+rw*((nodes[i]+u)/nx-0.5))/1000-(mic?0:lateral-offset26);
+            const dy=(yc-(mic?mic[1]:h/2)+rh*((nodes[j]+v)/ny-0.5))/1000;
             point(Math.hypot(axial,dx,dy),frac*weights[i]*weights[j]/(nx*ny));
           }
         }
@@ -218,6 +231,19 @@ function simulate(p) {
         // A separate branch receives its own complex volume flow below.
         const frac=channel<0?window.fraction:window.fraction/geo.fracs[channel];
         region(window.x,window.y,window.w,window.h,frac);
+      }
+    } else if(ellipse&&Tube29.oval(ellipse)){
+      // Preserve azimuth in the panel frame. The circular reduction to
+      // |b| loses the azimuth of the listener for an elliptical radiator.
+      const dx=(x-(mic?mic[0]:w/2))/1000-(mic?0:lateral-offset26);
+      const dy=(y-(mic?mic[1]:h/2))/1000;
+      const rx=ellipse.pd/2000,ry=ellipse.ph29/2000;
+      for(let i=0;i<6;i++){
+        const r=Math.sqrt(nodes[i]);
+        for(let j=0;j<24;j++){
+          const theta=(j+.5)*pi/12;
+          point(Math.hypot(axial,dx+r*rx*Math.cos(theta),dy+r*ry*Math.sin(theta)),weights[i]/24)
+        }
       }
     } else {
       for (let i=0;i<6;i++) {
@@ -241,35 +267,63 @@ function simulate(p) {
       }
     };
   }
-  const offset22=(p.isobaric==='parallel'||p.isobaric==='series')&&['back','tandem'].includes(p.isoLayout22)?((p.isoLayout22==='back'?2:1)*p.driverDepth+2*p.flange+p.isoGap)/1000:0;
-  const mounted29=()=>{
-    const mic=[w/2+1000*lateral,h/2,-1000*axial],axis=PR25.axis(p.driverWall29);
-    const delta=DW29.point(p).map((v,j)=>(v-mic[j])/1000);
-    const offset=Math.hypot(...delta.filter((_,k)=>k!==axis));
-    return aperture(w/2+1000*(lateral-offset),h/2,S,false,-1,Math.abs(delta[axis]))
+  // In a clamshell pair the back of the outer driver radiates. Its
+  // reference piston is at the mounting plane, not at the magnet tip.
+  const offset22=(p.isobaric==='parallel'||p.isobaric==='series')?
+    ((p.isoLayout22==='back'?2:p.isoLayout22==='tandem'?1:0)*p.driverDepth+2*p.flange+p.isoGap)/1000:0;
+  // One fixed listener in enclosure coordinates, resolved into each real
+  // mounting plane. Preserve all path delays through complex summation.
+  const plates=p.shape29?(globalThis.irisShape29?.mountingData?.(p)??p.apertures29):null;
+  const onPlate=(f,x,y,area,rect=false,index=-1,offset=0,ellipse=null)=>{
+    const mic=[w/2+1000*lateral,h/2,-1000*axial];
+    const v=f.at.map((s,i)=>mic[i]-s-1000*offset*f.n[i]);
+    const project=a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2];
+    return aperture(x,y,area,rect,index,axial,0,[x+project(f.u),y+project(f.v),project(f.n)],ellipse)
   };
-  const primary21=DW29.on(p)?mounted29():aperture(p.x,p.y,two21?S/2:S,false,-1,axial-offset22),secondary21=two21?aperture(two21.x,two21.y,S/2):null;
-  const driver=two21?{r:primary21.r,response(omega){const a=primary21.response(omega),b=secondary21.response(omega);return [(a[0]+b[0])/2,(a[1]+b[1])/2]}}:primary21;
+  const mounted29=d=>{
+    const mic=[w/2+1000*lateral,h/2,-1000*axial],axis=PR25.axis(DW29.key(d));
+    const delta=DW29.point(Drivers29.local(p,d)).map((v,j)=>(v-mic[j])/1000);
+    const offset=Math.hypot(...delta.filter((_,k)=>k!==axis));
+    return aperture(w/2+1000*(lateral-offset),h/2,pistonArea,false,-1,Math.abs(delta[axis]))
+  };
+  const pistonArea=S/count21;
+  const primary21=plates?.head?onPlate(plates.head,p.x,p.y,pistonArea,false,-1,offset22):
+    DW29.on(p)?mounted29(p):aperture(p.x,p.y,pistonArea,false,-1,axial-offset22);
+  const fields21=[primary21,...Drivers29.extra(p).map((d,i)=>{
+    const {x,y}=d;
+    if(DW29.key(d)!=='front')return mounted29(d);
+    const plate=i===0?plates?.second:plates?.more?.[i-1];
+    return plate?onPlate(plate,x,y,pistonArea):aperture(x,y,pistonArea)
+  })];
+  // Ud is the total volume velocity. Average the individual complex
+  // transfer functions, preserving distance, directivity and phase.
+  const driver=two21?{r:primary21.r,response(omega){
+    let u=0,v=0;
+    for(const source of fields21){const [a,b]=source.response(omega);u+=a;v+=b}
+    return [u/count21,v/count21]
+  }}:primary21;
   // One common microphone, each tube's own projection. Compact low-frequency
   // 2π reference: no diffraction, shielding, mutual radiation or polarity flip.
-  const path28=({px:u,py:v,portWall26:face},area)=>{
+  const path28=(ref,area)=>{
+    const {px:u,py:v,portWall26:face}=ref;
     if(face==='top'||face==='bottom'){
       // Plate coordinates (x,z), microphone [w/2+lateral,h/2,-axial].
       // Both vertical offsets are h/2 at the centre-height listening plane.
-      return aperture(u,h/2+v+1000*axial,area,false,-1,h/2000)
+      return aperture(u,h/2+v+1000*axial,area,false,-1,h/2000,0,null,ref)
     }
-    if(face==='back')return aperture(u,v,area,false,-1,axial+d/1000);
+    if(face==='back')return aperture(u,v,area,false,-1,axial+d/1000,0,null,ref);
     if(face==='left'||face==='right'){
       // Tangential offset is axial + u/1000; normal is microphone x - face x.
-      return aperture(u,v,area,false,-1,Math.abs((face==='left'?-1:1)*w/2000-lateral),axial+w/2000+lateral)
+      return aperture(u,v,area,false,-1,Math.abs((face==='left'?-1:1)*w/2000-lateral),axial+w/2000+lateral,null,ref)
     }
-    return aperture(u,v,area)
+    return aperture(u,v,area,false,-1,axial,0,null,ref)
   };
-  const outlets=multi?multi.map(({ref,shape})=>path28(ref,shape.a/1e6)):wallZ&&geo.split?geo.areas.map((a,i)=>aperture(px,py,a/1e6,true,i)):null;
+  const outlets=multi?multi.map(({ref,shape})=>path28(Bell29.mouth(ref),shape.mouthOuter/1e6)):wallZ&&geo.split?geo.areas.map((a,i)=>plates?.pipe?onPlate(plates.pipe,px,py,a/1e6,true,i):aperture(px,py,a/1e6,true,i)):null;
   
   // Back face has +d propagation along the normal. For the two sides the
   // local horizontal coordinate is world z (towards the rear), not world x.
-  const exit26=()=>Dock26.flat(p)?path28(p,Sp):!Dock26.active(p)?aperture(px,py,Sp,slot):Dock26.side(p)?
+  const outletRef=geo.bell29?Bell29.mouth(p):p,outletArea=geo.bell29?geo.mouthOuter/1e6:Sp;
+  const exit26=()=>plates?.pipe?onPlate(plates.pipe,px,py,outletArea,slot,-1,0,outletRef):!slot?path28(outletRef,outletArea):geo.bend?aperture(px,py,Sp,true):Dock26.flat(p)?path28(p,Sp):!Dock26.active(p)?aperture(px,py,Sp,slot):Dock26.side(p)?
     aperture(px,py,Sp,slot,-1,Math.abs((p.portWall26==='left'?-1:1)*w/2000-lateral),axial+w/2000+lateral):
     aperture(px,py,Sp,slot,-1,axial+d/1000);
   const port = outlets?outlets[0]:vent ? exit26() : null;
@@ -284,7 +338,7 @@ function simulate(p) {
   // Optional IR-22 observation only. Even without wall friction, a full
   // divider leaves separate radiating windows with known flow fractions.
   const tracePorts15=p.source13&&p.phasorTrace15&&vent?
-    (outlets||(geo.split?geo.areas.map((a,i)=>aperture(px,py,a/1e6,true,i)):[port])):null;
+    (outlets||(geo.split?geo.areas.map((a,i)=>plates?.pipe?onPlate(plates.pipe,px,py,a/1e6,true,i):aperture(px,py,a/1e6,true,i)):[port])):null;
   // rms phasors [real, imaginary]
   const mul = ([a,b],[u,v]) => [a*u-b*v,b*u+a*v];
   const div = ([a,b],[u,v]) => {
@@ -340,7 +394,7 @@ function simulate(p) {
     const waves28=(i>=0||i===-2)&&vent&&!slot?[]:null;
     function contribution28(part,rad,ref){
       const re=-rho*f*part[1]*volts,im=rho*f*part[0]*volts;
-      waves28.push({id:ref?(ref.tubeId28||1):0,wall:ref?(ref.portWall26||'front'):(DW29.on(p)?p.driverWall29:'front'),r:rad.r,
+      waves28.push({id:ref?(ref.tubeId28||1):0,wall:ref?(plates?.pipe?.id||ref.portWall26||'front'):(plates?.head?.id||(DW29.on(p)?p.driverWall29:'front')),r:rad.r,
         re,im,spl:dB(Math.hypot(re,im)/2e-5),phase:Math.atan2(im,re)*180/pi})
     }
     function listener(cone,inward,portFlow,capture=false) {

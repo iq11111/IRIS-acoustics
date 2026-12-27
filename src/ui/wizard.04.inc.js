@@ -1,1 +1,1 @@
-  dlg.innerHTML='<header class="iwHead"><div><h2 id="iwTitle">'+escaped+'</h2></div><button type="button" id="iwClose" aria-label="Закрыть мастер">×</button></header>'+
+  dlg.innerHTML='<header class="iwHead"><img alt="" src="'+document.querySelector('#wavecraft img').src+'"><div><small>IRIS @IRIS_VERSION@ Preview №@IRIS_BUILD@</small><h2 id="iwTitle">'+escaped+'</h2></div><button type="button" id="iwClose" aria-label="Закрыть мастер">×</button></header>'+

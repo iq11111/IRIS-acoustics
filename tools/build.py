@@ -3,11 +3,20 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ("IRIS-29.1.html", "IRIS-29.1-OCR.html")
+BASELINE = ("IRIS-29.1.html", "IRIS-29.1-OCR.html")
+PREVIEW = json.loads((ROOT / "layout.json").read_text(encoding="utf-8"))["preview"]
+VERSION, BUILD = PREVIEW["release"], PREVIEW["build"]
+if not re.fullmatch(r"[0-9]+\.[0-9]+", VERSION) or type(BUILD) is not int or BUILD < 1:
+    raise ValueError("Invalid preview version")
+NAMES = (f"IRIS-{VERSION}.html", f"IRIS-{VERSION}-OCR.html")
+# The catalogue is data. Taking the entire historical UI and defaults
+# along with it would silently remove newer optional JSON fields.
+LOCAL_CATALOG = {"src/catalog/records.01.inc.js", "src/catalog/extra.01.inc.js"}
 EXPECTED = (
     "ab172d5f8cb35d312269e5cad84d74371b50f36dd9e9967b4594fd7b8c2ce61f",
     "0fafbfc53166e17a2397ea1dcb60013221ded52ff3f4712bc731c1e2623117fa",
@@ -21,7 +30,7 @@ def digest(data):
 def checked(path, index):
     data = path.read_bytes()
     if digest(data) != EXPECTED[index]:
-        raise ValueError("Wrong IRIS 29.1 baseline: " + NAMES[index])
+        raise ValueError("Wrong IRIS 29.1 baseline: " + BASELINE[index])
     return data
 
 
@@ -38,7 +47,7 @@ def load_sources():
     if "@ocr-engine" in orders["standard"] or orders["ocr"].count("@ocr-engine") != 1:
         raise ValueError("Misplaced OCR dependency")
     paths = set(orders["ocr"] + orders["standard"]) - {"@ocr-engine"}
-    if not set(spec["compatibility"]) <= paths:
+    if not (set(spec["compatibility"]) | set(spec["originalOnly"])) <= paths:
         raise ValueError("Unknown compatibility slot")
     files = {}
     for name in sorted(paths):
@@ -50,12 +59,15 @@ def load_sources():
     return spec, orders, files
 
 
-def assemble(baseline=None, ocr_from=None):
+def assemble(baseline=None, ocr_from=None, local_dir=None):
     spec, orders, files = load_sources()
+    if sum(p is not None for p in (baseline, ocr_from, local_dir)) > 1:
+        raise ValueError("Choose only one resource mode")
+    resource_dir = baseline or local_dir
     lines = {}
-    if baseline:
-        for i, name in enumerate(NAMES):
-            lines[i] = checked(baseline / name, i).splitlines(keepends=True)
+    if resource_dir:
+        for i, name in enumerate(BASELINE):
+            lines[i] = checked(resource_dir / name, i).splitlines(keepends=True)
     elif ocr_from:
         lines[1] = checked(ocr_from, 1).splitlines(keepends=True)
 
@@ -65,11 +77,29 @@ def assemble(baseline=None, ocr_from=None):
             raise ValueError("Invalid baseline interval")
         return b"".join(lines[i][first - 1:last])
 
-    if baseline:
+    if resource_dir:
+        if not LOCAL_CATALOG.issubset(spec["compatibility"]):
+            raise ValueError("Missing catalogue segment")
         for path, location in spec["compatibility"].items():
+            if baseline or path in LOCAL_CATALOG:
+                files[path] = segment(location)
+    if baseline:
+        # These modules were added after the byte-exact historical build.
+        for path in spec.get("previewOnly", []):
+            files[path] = b""
+        for path, location in spec["originalOnly"].items():
             files[path] = segment(location)
     if lines:
         files["@ocr-engine"] = segment(spec["engine"])
+    # Do not rewrite numerical data, project schema identifiers or user content.
+    # Historical assembly keeps its own labels and verified filenames.
+    for path in files:
+        if path == "@ocr-engine":
+            continue
+        version = b"29.1" if baseline else VERSION.encode("ascii")
+        files[path] = (files[path].replace(b"@IRIS_VERSION@", version)
+                       .replace(b"@IRIS_BUILD@", str(BUILD).encode("ascii"))
+                       .replace(b"@IRIS_NEW_CREATOR@", b"" if baseline else b",'IRIS " + version + b"'"))
     built = {}
     for i, edition in enumerate(orders):
         if i == 1 and not lines:
@@ -78,8 +108,8 @@ def assemble(baseline=None, ocr_from=None):
         if (b"const localOcr29=" in data) != bool(i):
             raise ValueError("Unexpected OCR payload")
         if baseline and digest(data) != EXPECTED[i]:
-            raise ValueError("Not byte-identical to baseline: " + NAMES[i])
-        built[NAMES[i]] = data
+            raise ValueError("Not byte-identical to baseline: " + BASELINE[i])
+        built[(BASELINE if baseline else NAMES)[i]] = data
     return built
 
 
@@ -88,13 +118,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ocr-from", type=Path, help="Local 29.1 OCR HTML, verified by SHA-256")
     mode.add_argument("--baseline-dir", type=Path, help="Reproduce both original files and check SHA-256")
+    mode.add_argument("--local-dir", type=Path, help="Local 29.1 resources with the current wizard, private output")
     parser.add_argument("--check", action="store_true", help="Compare against existing outputs, write nothing")
     args = parser.parse_args()
-    target = ROOT / ("private/verified" if args.baseline_dir else "dist")
-    built = assemble(args.baseline_dir, args.ocr_from)
+    target = ROOT / ("private/verified" if args.baseline_dir else "private/current" if args.local_dir else "dist")
+    built = assemble(args.baseline_dir, args.ocr_from, args.local_dir)
     if target.resolve() != target:
         parser.error("Output directory must not be a symlink")
-    if args.baseline_dir and target == args.baseline_dir.resolve():
+    if any(d and target == d.resolve() for d in (args.baseline_dir, args.local_dir)):
         parser.error("Input and output folders must differ")
     for name, data in built.items():
         path = target / name

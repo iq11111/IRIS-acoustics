@@ -27,7 +27,8 @@
   q.coil14=coil29;
   try{syncDriverVolume(q)}catch(e){$('tsFileError').textContent=e.message;return}
   if(done){done(q);return}
-  tab='speaker';sheet='model';replace(q);$('dialog').close();notify('Замер применён. Проверьте монтаж и ограничения динамика.')
+  const oldSize=q.nosov26;tab='speaker';sheet='model';replace(q);if(p!==q)return;
+  $('dialog').close();if(oldSize===q.nosov26)notify('Замер применён. Проверьте монтаж и ограничения динамика.')
  };
  if(imported)load(imported,d.name||'Мой динамик',false);
  else load(d.tsData&&!d.tsData.inactive?d.tsData.raw:fromBase(),d.name,false);
@@ -40,7 +41,7 @@ function initDriver9(){
  $('openDriver9').onclick=()=>openDriver9('ts');
  for(const id of ['model3d','fold3d'])$(id).risDriverClick=()=>openDriver9('ts');
  $('roomBtn9').onclick=()=>{
-  if(!result)return notify('Проверьте геометрию короба перед расчётом комнаты.');
+  if(!result&&!p.ortho27)return notify('Проверьте геометрию короба перед расчётом комнаты.');
   try{openRoom9()}catch(e){notify(e.message)}
  };
  const fitBtn=document.createElement('button');fitBtn.id='zGraph9';fitBtn.className='outline';fitBtn.textContent='Кривая REW';fitBtn.title='Загрузить полную кривую импеданса или проверить параметры';
@@ -98,16 +99,25 @@ function driverPane9(){
  const panel=(k,s)=>'<section hidden data-pane="'+k+'">'+s+'</section>';
  return '<div id="driverPanels9"><nav id="driverNav9" aria-label="Динамик">'+nav+'</nav>'+
  panel('ts',group('Параметры Тиля — Смолла',grid('fs vas qes qms re le sd xmax pe')+'<p id="derived"></p><div id="tsStatus"></div><button id="tsOpen" class="outline full">Ввести все параметры</button><button class="outline full" id="xmax14">Рассчитать Xmax</button><small id="xmaxSource14"></small><p>Данные одной головки. Нулевые Xmax и Pe отключают проверку пределов.</p>'))+
- panel('size','<button id="driverDims" class="primary full">Размеры и вытеснение · A–G</button><div id="driverVolume"></div><button class="outline full" id="profileOpen15">Профиль диффузора и объём</button><button class="outline full" id="airOpen15">Sd, ход и перемещение воздуха</button><button class="outline full" id="size14">Катушка и фланец</button><button class="outline full" id="mass14">Масса и крепление</button>'+group('Установка',mountControls(p,'')+grid('diam driverDepth cut disp flange'+(isPair(p)?' isoGap':''))+'<p>Глубина G измеряется от опорной поверхности фланца до задней точки магнита.</p><div id="est9"></div>'))+
- panel('materials',group('Диффузор и подвес','<div class="motor8">'+seatSelector('cone9','Материал диффузора',p.coneMaterial,{unknown:'Не указан',paper:'Целлюлоза',poly:'Полипропилен',metal:'Металл',carbon:'Карбон'})+seatSelector('surround9','Профиль подвеса',p.surround,{unknown:'Не указан',single:'Одноволновой',double:'Двухволновой'})+'</div><p>Форма и цвет меняются в 3D. Влияние собранного подвеса уже входит в измеренные T/S.</p><button class="outline full" id="compareCms9">Сравнить подвесы по Cms</button>')+group('Магнитная система',motorControls(p)))+
+ panel('size','<button type="button" id="frameButton29" class="outline full">Форма динамика</button><button id="driverDims" class="primary full">Размеры и вытеснение · A–G</button><div id="driverVolume"></div><button class="outline full" id="profileOpen15">Профиль диффузора и объём</button><button class="outline full" id="airOpen15">Sd, ход и перемещение воздуха</button><button class="outline full" id="size14">Катушка и фланец</button><button class="outline full" id="mass14">Масса и крепление</button>'+group('Установка',mountControls(p,'')+grid((p.contour29?'driverDepth disp flange':'diam driverDepth cut disp flange')+(isPair(p)?' isoGap':''))+'<p>Глубина G измеряется от опорной поверхности фланца до задней точки магнита.</p><div id="est9"></div>'))+
+ panel('materials',group('Диффузор и подвес','<div class="motor8">'+seatSelector('cone9','Материал диффузора',p.coneMaterial,{unknown:'Не указан',paper:'Целлюлоза',heavy:'Плотный · сабвуфер',poly:'Полипропилен',metal:'Металл',carbon:'Карбон'})+seatSelector('basket29','Корзина',p.dims?.basket||p.basket29||'stamped',{stamped:'Штампованная',cast:'Литая'})+seatSelector('surround9','Профиль подвеса',p.surround,{unknown:'Не указан',single:'Одноволновой',double:'Двухволновой'})+'</div><p id="heavyCone29" '+(p.coneMaterial==='heavy'?'':'hidden')+'>Рельефное покрытие и мелкое плетение колпачка. Фактура меняет только вид. Состав и толщину уточните по паспорту.</p><p>Форма и цвет меняются в 3D. Влияние собранного подвеса уже входит в измеренные T/S.</p><button class="outline full" id="compareCms9">Сравнить подвесы по Cms</button>')+group('Магнитная система',motorControls(p)))+
  panel('cool','<button id="heat14" class="outline full">Нагрев и остывание во времени</button>'+coolingEditor())+'</div>'
 }
 function bindPane9(){
  for(const b of all('#driverNav9 button'))b.onclick=()=>{section9(b.dataset.mode);view.cool=b.dataset.mode==='cool';display()};
+ $('basket29').onchange=e=>{
+  const basket=e.target.value;
+  replace(p.dims?{...p,dims:{...p.dims,basket}}:{...p,basket29:basket})
+ };
  $('cone9').onchange=e=>replace({...p,coneMaterial:e.target.value});
  $('surround9').onchange=e=>replace({...p,surround:e.target.value});
  $('xmax14').onclick=$('size14').onclick=()=>openCoil14('size');
  $('mass14').onclick=()=>openFlex13('mass');
+ $('frameButton29').onclick=FrameEditor29.open;
+ if(p.contour29){
+  $('frameButton29').textContent=FrameEditor29.label(p.contour29.frame)+' · '+FrameEditor29.sizes(p.contour29.frame)+' · '+fmt(p.contour29.angle,1)+'°';
+  $('driverDims').hidden=$('profileOpen15').hidden=$('airOpen15').hidden=true
+ }
  $('profileOpen15').onclick=()=>openProfile15(false);
  $('airOpen15').onclick=()=>openProfile15(true);
  $('heat14').onclick=()=>openCoil14('heat');

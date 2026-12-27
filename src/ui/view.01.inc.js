@@ -1,23 +1,41 @@
 const activeScene=()=>p.fold?foldedScene:scene;
 const foldTitle=q=>q.fold==='bh'?'Складной рупор':'ЧВ';
-const shapeKeys=['shape29','w','h','d','t','x','y','walls','free','boards','exitSide','exitZ','exitW','goal','ratio','flare','loss','brace','stiffeners'];
-function switchType(fold,vent=false,horn=false,pi=false){
- if(horn&&isPair(p)){openDriver9('size');return notify('Для переднего рупора выберите один динамик.')}
- if(!!p.activePR25===pi&&!p.bp22&&fold===p.fold&&vent===p.vent&&horn===p.horn)return;
+const shapeKeys=['shape29','driverWall29','w','h','d','t','x','y','walls','free','boards','exitSide','exitZ','exitW','goal','ratio','flare','loss','brace','stiffeners'];
+function switchType(fold,vent=false,horn=false,pi=false,mode='single'){
+ const introducing=mode==='pair',leaving=mode==='single'&&isPair(p);
+ if(hasTwin21(p)&&(fold||horn||introducing||pi))return notify('Сначала оставьте одну головку в списке динамиков.');
+ if(introducing&&DW29.any(p))return notify('Сначала верните динамик на фасад.');
+ if(introducing&&shape29.active(p))return notify('Для пары сначала выберите прямоугольный корпус.');
+ if(!introducing&&!leaving&&!!p.activePR25===pi&&!p.bp22&&fold===p.fold&&vent===p.vent&&horn===p.horn)return;
  if(p.fold)lastMaze[p.fold]=p;else if(!p.bp22)plainShape=p;
- let q={...p,activePR25:pi,fold,vent,horn,free:false,bp22:null};
+ let source=p;
+ if(leaving)try{source=Isobaric29.single(p)}catch(err){notify(err.message);return}
+ let q={...source,activePR25:pi,fold,vent,horn,free:false,bp22:null};
  const prior=fold?lastMaze[fold]:p.fold?plainShape:null;
  if(prior)for(let k of shapeKeys)q[k]=prior[k];
  else if(p.bp22&&!fold){q.x=q.w*.45;q.y=q.h/2;q.py=q.h*.71;q.px=Dock26.width(q)*.82;q.pl=Math.min(Dock26.length(q)-q.t-10,q.pl);if(Dock26.active(q))fitPort(q,true)}
  else if(fold){
-  q.stiffeners=[];try{q=freeFrom(Maze.preset({...q,goal:38,ratio:1.5,flare:'flat'},3))}catch(err){notify(err.message);return}
+  q.stiffeners=[];try{q=freeFrom(Maze.preset({...q,driverWall29:'front',goal:38,ratio:1.5,flare:'flat'},3))}catch(err){notify(err.message);return}
+ }
+ if(introducing){
+  try{
+   const wire=isPair(q)?q.isobaric:q.twin21?.wire||'parallel';
+   q=Isobaric29.convert(q,wire,q.isoLayout22||'face',q.isoGap??40)
+  }catch(e){notify(e.message);return}
+ }
+ if(shape29.active(q)){
+  q.shape29={...q.shape29,vent:!!vent};
+  if(shape29.fit(q,true)&&!shape29.fit({...p})&&shape29.active(p))return openSolid18({alignment:!!vent})
  }
  if(pi){q.pr25=PR25.preset(q);prIndex25=0;view.resize=false;view.cool=false;boxTab10='size';curve='db'}
  view.selected=0;view.lid=false;view.exploded=false;view.wire=false;
  if(isElbow(q)&&!fitElbow(q,true))return notify('Увеличьте высоту или глубину для Г-порта.');
- xray=false;scene.xray(false);sheet='model';page='report';showPage('report');
- replace(q);activeScene().reset()
- if(pi)prPost25();else if(Dock26.active(p))cameraPR25(p.portWall26);
+ xray=introducing||mode==='keep'&&xray;scene.xray(xray);sheet='model';page='report';showPage('report');
+ const camera=activeScene().getCamera();
+ delete camera.cut;
+ replace(q);
+ if(pi)prPost25();
+ if(camera&&!p.bp22)activeScene().setCamera(camera)
 }
 function adjust(q){
  if(!q.fold)return fitPort(q);if(q.free)return freeAdjust(q);
@@ -127,6 +145,7 @@ function qwSync26(){
 function qwPick26(n){
  const old=qwLayout26(p);
  if(old?.n===n&&(n!==2||old.L))return;
+ if(DW29.side(p)&&n===2)return notify('Для нового Г-образного хода сначала верните динамик на фасад.');
  try{
   const q=validate(qwSet26(p,n));
   for(let k=0;k<q.stiffeners.length;k++)if(ribProblem(q,k))throw Error('Ребро '+(k+1)+' мешает новой раскладке. Проверьте раздел «Наполнение».');
@@ -160,7 +179,7 @@ function mazeFields(){
  (p.fold==='qw'?'<select id="flare" class="full"><option value="flat">Прямой · постоянное сечение</option><option value="wide">Расширение · 1 → 2</option><option value="narrow">Сужение · 2 → 1</option></select>':'<p>Задняя камера и ступенчатое раскрытие от ½ до 2 базовых сечений.</p>')+
  '<p id="estimate"></p><button class="outline full" id="design">Построить по цели</button><button class="full" id="peakFit">Подстроить пик по ширине</button>')+
  group('Внешние размеры',grid('w h d',true)+'<div style="height:10px"></div>'+grid('t brace'))+
- group('Динамик на фасаде',grid('x y'))+group('Среда и потери',grid('loss speed')+'<p>Затухание в дБ/м на 100 Гц. Масштабируется по квадратному корню из частоты.</p>')
+ group('Положение динамика',panelHead29()+grid('x y'))+group('Среда и потери',grid('loss speed')+'<p>Затухание в дБ/м на 100 Гц. Масштабируется по квадратному корню из частоты.</p>')
 }
 function proposal(){
  try{

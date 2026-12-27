@@ -46,11 +46,15 @@ const PortGap13=(()=>{
     const clearance=Math.abs(g.topGap)<=eps?0:g.topGap;
     let perimeter,land,turnJ,landJ,edges;
     if(!slot){
-      perimeter=pi*p.pd;
+      perimeter=g.perimeters?.[0]??pi*p.pd;
       land=(g.u-p.pd)/2;
-      turnJ=1/(8*pi);
+      // Solve the thin, uniform-inflow gap on the elliptic disk:
+      // pressure is proportional to 1-x²/a²-y²/b², zero at the rim.
+      // Its integrated kinetic energy reduces to 1/(8π) for a circle.
+      turnJ=p.ph29!=null&&p.ph29!==p.pd?p.pd*p.ph29/(4*pi*(p.pd**2+p.ph29**2)):1/(8*pi);
       // Radial flow across the tube wall, integral dr/(2*pi*r).
-      landJ=Math.log1p(2*land/p.pd)/(2*pi);
+      // Parallel contours on the narrow rim: P(s) ≈ P(0) + 2πs.
+      landJ=Math.log1p(p.ph29!=null&&p.ph29!==p.pd?2*pi*land/perimeter:2*land/p.pd)/(2*pi);
       edges=1;
     }else{
       // One long edge for a shelf. A separate rectangular duct can release
@@ -138,8 +142,8 @@ const PortGap13=(()=>{
     const gap=b.gap13;
     if(!gap)return nominal;
     if(!gap.perimeter||!(L>0&&Number.isFinite(L)))return NaN;
-    const end=b.bend?p.d+p.h-3*p.t-p.sh:p.d-p.t;
-    const base=b.bend?p.d+1:p.t;
+    const end=b.bend?b.localD+b.localH-3*p.t-p.sh:b.localD-p.t;
+    const base=b.bend?b.localD+1:b.bell29?Bell29.minLength(p):p.t;
     if(!(end>base))return nominal;
     if(Number.isFinite(nominal)){
       const test=portGeometry({...p,pl:nominal}).gap13;

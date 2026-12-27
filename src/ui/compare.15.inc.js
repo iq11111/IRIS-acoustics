@@ -28,16 +28,16 @@ function bevelControls(){
  };
  return '<details id="portFlares"'+(p.bevelOuter||p.bevelInner?' open':'')+'><summary>Раструбы и скосы <span id="bevelBadge"></span></summary>'+
  '<div class="flareProfile" id="flareProfile"></div>'+
- '<div class="grid">'+slider('Outer','Размер на фасаде')+slider('Inner','Размер внутри короба')+'</div>'+
+ '<div class="grid">'+slider('Outer','Размер у входа')+slider('Inner','Размер внутри короба')+'</div>'+
  '<nav class="seg" id="bevelPresets"><button type="button" id="flatEdges">Обнулить</button><button type="button" id="bothEdges">Оба по 8 мм</button></nav>'+
  '<button type="button" class="outline full" id="editEdges">Изменить в 3D</button>'+
  '<div id="bevelNote"></div></details>'
 }
 function upChoice(){
  if(!isElbow(p)||!p.rib)return '';
- if(p.ribDir==='h')return '<p>Для продолжения за поворотом выберите «Вертикально». Горизонтальная распорка остаётся в нижнем канале.</p>';
+ if(p.ribDir==='h')return '<p>Горизонтальные рёбра идут до поворота. Для прохода до выхода выберите «Вертикально».</p>';
  const set=(id,txt,on)=>'<button type="button" id="'+id+'" class="'+(on?'active':'')+'" aria-pressed="'+on+'">'+txt+'</button>';
- return '<div class="ribPath"><b>Куда идёт ребро</b><nav class="seg" aria-label="Продолжение ребра">'+set('ribLow','Только по дну',!p.ribUp)+set('ribUp','По дну и вверх',!!p.ribUp)+'</nav><div id="ribSummary"></div><button type="button" id="compareUp" class="outline full">Сравнить оба варианта</button></div>'
+ return '<div class="ribPath"><b>Куда идёт ребро</b><nav class="seg" aria-label="Продолжение ребра">'+set('ribLow','До поворота',!p.ribUp)+set('ribUp','До выхода',!!p.ribUp)+'</nav><div id="ribSummary"></div><button type="button" id="compareUp" class="outline full">Сравнить оба варианта</button></div>'
 }
 function bindPortTools(){
  if($('portVolume'))$('portVolume').onclick=()=>{
@@ -100,10 +100,10 @@ function syncPortTools(){
   return '<g '+(bottom?'transform="translate(0 60) scale(1 -1)"':'')+'><path fill="#edc58e" stroke="#996436" d="'+path+'V4H12Z"/><path fill="none" stroke="#db571e" stroke-width="2.4" d="M12 '+(21-r)+left+'M'+(236-end)+' 21'+right+'"/></g>'
  };
  $('flareProfile').innerHTML='<svg viewBox="0 0 248 60" aria-label="Условный профиль вдоль щели" role="img"><rect x="12" y="6" width="224" height="48" fill="#d9f4f4"/>'+edge(false)+edge(true)+'<path stroke="#137483" stroke-dasharray="4 4" d="M17 30H231"/></svg>';
- const where=p.side22?'Снаружи слева и справа. Внутри только край перегородки.':p.floor?'Снаружи сверху и снизу. Внутри — край '+(p.bend?'вертикальной доски.':'полки.'):p.sw>=p.sh?'Две кромки сверху и снизу.':'Две кромки слева и справа.';
+ const where=p.side22?'Снаружи слева и справа. Внутри только край перегородки.':p.floor?'Снаружи обработайте обе длинные кромки. Внутри обработайте край '+(p.bend?'второй доски.':'полки.'):p.sw>=p.sh?'Две кромки сверху и снизу.':'Две кромки слева и справа.';
  const apart=b.lipSegmentsOuter.length>1;
- $('bevelNote').innerHTML=where+(apart?' Напротив рёбер оставлена ровная полоса.':'')+'<div class="portFlow"><span>Фасад<b>'+fmt(b.mouthOuter/100,2)+'</b></span><span>Горло<b>'+fmt(b.a/100,2)+'</b></span><span>Внутри<b>'+fmt(b.mouthInner/100,2)+'</b></span></div>Сечения в см². Ноль оставляет прямой край. Минимальный остаток материала 1 мм.';
- if($('ribSummary'))$('ribSummary').textContent='Сечение на подъёме '+fmt(b.turnArea/100,2)+' см². '+(b.ribUp?(b.ribH===b.sh?'Есть опора на заднюю стенку.':'Ребро не доходит до задней стенки.'):'За поворотом канал свободен.')
+ $('bevelNote').innerHTML=where+(apart?' Напротив рёбер оставлена ровная полоса.':'')+'<div class="portFlow"><span>'+Dock26.names[p.portWall26||'front']+'<b>'+fmt(b.mouthOuter/100,2)+'</b></span><span>Горло<b>'+fmt(b.a/100,2)+'</b></span><span>Внутри<b>'+fmt(b.mouthInner/100,2)+'</b></span></div>Сечения в см². Ноль оставляет прямой край. Минимальный остаток материала 1 мм.';
+ if($('ribSummary'))$('ribSummary').textContent='Сечение после поворота '+fmt(b.turnArea/100,2)+' см². '+(b.ribUp?(b.ribH===b.sh?'Есть опора на стенку у поворота.':'Ребро не доходит до стенки у поворота.'):'За поворотом канал свободен.')
 }
 function volumeReport(q,b,r){
  const v=n=>fmt(n,3)+' л',vol=n=>v(n/1e6);
@@ -117,7 +117,7 @@ function volumeReport(q,b,r){
  if(r?.foamCalc20)calc.splice(calc.length-1,0,['Каркас оклейки',v(-r.foamCalc20.solid)]);
  if(r&&Math.abs(r.netEq-r.net)>.0005)calc.push(['С учётом наполнителя',v(r.netEq)]);
  return '<div class="portBudget">'+table(['Расчёт короба','Объём'],calc)+'<h3>Что входит в объём порта</h3>'+table(['Внутри корпуса','Объём'],rows)+
- '<p>Толщина панели уже вычтена при расчёте внутренних размеров.'+(q.side22?' Верх, дно и боковина общие с коробом. В вычет вошли только объём канала и одна перегородка.':q.floor?' Дно, боковины'+(q.bend?' и задняя стенка':'')+' используются совместно с коробом.':'')+'</p>'+
+ '<p>Толщина панели уже вычтена при расчёте внутренних размеров.'+(q.side22?' Верх, дно и боковина общие с коробом. В вычет вошли только объём канала и одна перегородка.':q.bend?' Стенки корпуса образуют часть канала. Их объём повторно не вычитается.':q.floor?' Дно и боковины используются совместно с коробом.':'')+'</p>'+
  (q.slot?'<p>Ребро вытесняет воздух внутри самого канала. При неизменных наружных размерах порта суммарный вычет остаётся прежним. В поле «Распорки» указывайте только дополнительные детали, которых нет в модели.</p>':'')+
  ((!b.fitBend||b.topGap< -1e-8||!r)?'<p class="warn">Проверьте геометрию перед раскроем. Здесь приведены размеры всего заданного канала.</p>':'')+'</div>'
 }
@@ -129,26 +129,27 @@ function compareRiser(){
  });
  const pair=(label,fn)=>[label,...cases.map(fn)];
  const closed=cases.every(x=>x.r?.gap13?.blocked);
- return '<h3>Продолжать ли ребро вверх</h3>'+table(['Вариант','По дну','И вверх'],[
-  pair('Сечение подъёма, см²',x=>fmt(x.b.turnArea/100,2)),
+ return '<h3>Продолжать ли ребро после поворота</h3>'+table(['Вариант','До поворота','До выхода'],[
+  pair('После поворота, см²',x=>fmt(x.b.turnArea/100,2)),
   pair('Весь порт, л',x=>fmt(x.b.dispMm3/1e6,3)),
-  pair('Рёбра за фасадом, л',x=>fmt(x.b.ribsMm3/1e6,3)),
+  pair('Рёбра за входной панелью, л',x=>fmt(x.b.ribsMm3/1e6,3)),
   closed?pair('ЗЯ · Fc, Гц',x=>fmt(x.r.fc,2)):pair('Настройка Fb, Гц',x=>fmt(x.r?.fb,2)),
   pair('Пиковая скорость, м/с',x=>fmt(x.r?Math.max(...x.r.rows.map(a=>a.air)):null,2))
- ])+'<p>Если нужно усилить только нижнюю полку, ребро можно закончить перед поворотом. Продление поддерживает вертикальную доску и сужает проход на подъёме. Если довести ребро до задней стенки, появится дополнительная опора. '+(closed?'Чтобы сравнить настройку и скорость, откройте проход над портом.':'Сравните прогиб, настройку и скорость при своей мощности.')+'</p>'
+ ])+'<p>Ребро до поворота усиливает полку. Продление поддерживает вторую доску и сужает проход после поворота. При опоре на стенку ребро работает как распорка. '+(closed?'Чтобы сравнить настройку и скорость, откройте выход порта.':'Сравните прогиб, настройку и скорость при своей мощности.')+'</p>'
 }
 function riserPanel(){
  if(!isElbow(p))return '';
  const s=riserRigidity({...p,flexSupports:true});if(!s)return '';
  const m=Math.max(s.bare.peak,s.braced.peak);
- return '<h3>Вертикальная доска · перепад 100 Па</h3>'+
- (!s.available?'<p>Пиковый прогиб без рёбер '+fmt(s.bare.peak,3)+' мкм. Для сравнения добавьте вертикальное ребро в нижнем канале.</p>':
- '<div class="heat"><div>Только по дну'+heatmap(s.bare.map,m)+'</div><div>По дну и вверх'+heatmap(s.braced.map,m)+'</div></div>'+
- table(['Прогиб доски','По дну','И вверх'],[['Пик, мкм',fmt(s.bare.peak,3),fmt(s.braced.peak,3)],['Средний, мкм',fmt(s.bare.avg,3),fmt(s.braced.avg,3)],['Жёсткость','× 1','× '+fmt(s.ratio,2)]])+
- '<p>Выбрано «'+(s.enabled?'По дну и вверх':'Только по дну')+'». Красный соответствует '+fmt(m,3)+' мкм на обеих картах. Нижняя кромка — стык с полкой.</p>')+
- '<p>Статическая оценка при жёстком стыке с полкой, опоре на боковины и свободном верхнем крае. Для распорки учтена податливость задней стенки. Влияние обработки краёв, податливость клея и совместная вибрация досок не учтены. При короткой доске погрешность выше.</p>'
+ return '<h3>Доска после поворота · перепад 100 Па</h3>'+
+ (!s.available?'<p>Пиковый прогиб без рёбер '+fmt(s.bare.peak,3)+' мкм. Для сравнения добавьте вертикальное ребро на первом участке.</p>':
+ '<div class="heat"><div>До поворота'+heatmap(s.bare.map,m)+'</div><div>До выхода'+heatmap(s.braced.map,m)+'</div></div>'+
+ table(['Прогиб доски','До поворота','До выхода'],[['Пик, мкм',fmt(s.bare.peak,3),fmt(s.braced.peak,3)],['Средний, мкм',fmt(s.bare.avg,3),fmt(s.braced.avg,3)],['Жёсткость','× 1','× '+fmt(s.ratio,2)]])+
+ '<p>Выбрано «'+(s.enabled?'До выхода':'До поворота')+'». Красный соответствует '+fmt(m,3)+' мкм на обеих картах. Внизу карты показан стык с полкой.</p>')+
+ '<p>Статическая оценка при жёстком стыке с полкой, двух боковых опорах и свободном крае у выхода. Для распорки учтена податливость стенки у поворота. Влияние обработки краёв, податливость клея и совместная вибрация досок не учтены. При короткой доске погрешность выше.</p>'
 }
 function portCutNotes(q,b){
+ if(isElbow(q))return elbowCutNotes29(q,b);
  let html='';
  if(b.ribUp)html+='<p>Состыкуйте две полосы каждого ребра в торец. Нижняя полоса идёт от фасада до поворота, следующая поднимается от её нижней кромки до верха вертикальной доски. Совместите их по одной оси X. '+(b.ribH===b.sh?'Полосы опираются на дно и заднюю стенку.':'Просвет у дна и задней стенки '+fmt(b.sh-b.ribH)+' мм.')+'</p>';
  if(b.bevelInner||b.bevelOuter){
@@ -163,11 +164,22 @@ function portCutNotes(q,b){
  return html
 }
 function bevelReport(q,b,r){
+ if(Bell29.any(q)&&!multi20(q)){
+   const plain=simulate({...working(q),flare29:null});
+   return table(['Труба','Без раструбов','В проекте'],[
+    ['Наружное устье, см²',fmt(b.a/100,2),fmt(b.mouthOuter/100,2)],
+    ['Горло, см²',fmt(b.a/100,2),fmt(b.a/100,2)],
+    ['Внутреннее устье, см²',fmt(b.a/100,2),fmt(b.mouthInner/100,2)],
+    ['Объём Vb, л',fmt(plain.net,3),fmt(r.net,3)],
+    ['Эффективная длина, мм',fmt(plain.leff,2),fmt(r.leff,2)],
+    ['Настройка Fb, Гц',fmt(plain.fb,2),fmt(r.fb,2)]
+   ])+'<p>Корпус, горло и L одинаковы. Втулки внутри корпуса меняют вытеснение. Поправка торца приближённая. Шум и компрессию нужно измерить.</p>'
+ }
  if(!q.slot||!(b.bevelOuter||b.bevelInner))return '';
  if(r.gap13?.blocked)return portCutNotes(q,b)+'<p>Внутренний выход перекрыт. Обработка кромок сама по себе не откроет проход.</p>';
  const plain=simulate({...working(q),bevelOuter:0,bevelInner:0});
  return portCutNotes(q,b)+table(['Профиль щели','Прямой край','С обработкой'],[
- ['На фасаде, см²',fmt(b.a/100,2),fmt(b.mouthOuter/100,2)],['Горло, см²',fmt(b.a/100,2),fmt(b.a/100,2)],
+ ['Снаружи, см²',fmt(b.a/100,2),fmt(b.mouthOuter/100,2)],['Горло, см²',fmt(b.a/100,2),fmt(b.a/100,2)],
  ['Внутри, см²',fmt(b.turnArea/100,2),fmt(b.mouthInner/100,2)],['Эффективная длина, мм',fmt(plain.leff,2),fmt(r.leff,2)],
  ['Настройка Fb, Гц',fmt(plain.fb,2),fmt(r.fb,2)]
  ])+'<p>Для расширяющегося участка учитывается изменение сечения вдоль оси через интеграл ∫dx/S(x). Поправка торцов приближённая. Для каждого конца взята половина исходной поправки с пересчётом по площади раскрытия. Для радиуса профиль задан четвертью окружности. Обработка кромок влияет на настройку даже при неизменном объёме. Потери в углу и <a href="https://aes.org/publications/elibrary-page/?id=20683" target="_blank" rel="noopener">шум потока</a> требуют проверки замером.</p>'
@@ -328,6 +340,9 @@ function initMarkers(){
    for(const [part,el] of buttons)if(!groups.has(part)){el.remove();buttons.delete(part)}
    const finite=a=>a&&Number.isFinite(a[0])&&Number.isFinite(a[1]);
    const handles=Object.values(data.handles||{}).filter(finite);
+   // Every visible mouth and driver is also the starting point of a drag.
+   // Protect them even when a warning references a different component.
+   const grips=[data.driver,data.outer,...(data.tubes28||[]).filter(t=>t.visible).map(t=>t.outer)].filter(finite);
    const spots=[],paths=[];
    for(const g of [...groups.values()].sort((a,b)=>+b.bad-+a.bad)){
     const [x0,y0]=finite(g.at)?g.at:[W/2,H/2];
@@ -356,6 +371,8 @@ function initMarkers(){
      const hit=([cx,cy],gap)=>cx>left-gap&&cx<left+w+gap&&cy>top-gap&&cy<top+h+gap;
      let n=spots.filter(a=>left<a.x+a.w+5&&left+w+5>a.x&&top<a.y+a.h+4&&top+h+4>a.y).length*10000;
      n+=handles.filter(a=>hit(a,19)).length*2500+(hit([x,y],20)?700:0);
+     n+=grips.filter(a=>hit(a,24)).length*3500;
+     if(left<64&&top<110)n+=600;
 
      if(left+w>W-126&&top<46)n+=300;
      if(id==='wall3d'&&top<48)n+=300;
@@ -373,7 +390,7 @@ function initMarkers(){
 }
 function markTarget(item,z,id){
  const t=item.s||'',panel=z.panel||z.project;
- const box=z.project(p.w*.72,p.t,p.d*.4),nose=z.driver||panel(p.x,p.y,0),throat=z.outer||panel(p.px,p.py,0);
+ const box=z.project(p.w*.72,p.t,p.d*.4),nose=z.driver||panel(p.x,p.y,0),throat=z.slot29?.tag||z.outer||panel(p.px,p.py,0);
  if(item.song13)return ['song13','Резонанс порта',throat];
  if(t.startsWith('Замер T/S.'))return ['ts','Замер',nose];
  if(item.rib!=null){

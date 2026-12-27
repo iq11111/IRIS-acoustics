@@ -87,7 +87,9 @@ function simulateLine(p,g) {
   
     return {radiation,pressureKernel,r:range0};
   }
-  const front=piston(S,Math.hypot(mx-p.x/1000,my-p.y/1000),mz);
+  const side=p.fold==='qw'&&p.free&&(p.driverWall29==='right'||p.driverWall29==='left');
+  const front=side?piston(S,Math.hypot(mz-p.x/1000,my-p.y/1000),mx-(p.driverWall29==='right'?w/1000:0)):
+    piston(S,Math.hypot(mx-p.x/1000,my-p.y/1000),mz);
   const out=piston(A2,Math.hypot(mz-mouth.z/1000,my-mouth.y/1000),mx-mouth.x/1000);
   // rms phasors [real, imaginary]
   const mul = ([a,b],[u,v]) => [a*u-b*v,b*u+a*v];

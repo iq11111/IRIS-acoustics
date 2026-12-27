@@ -65,7 +65,7 @@
  const menuBox=newEl('div','menu20');menuBox.hidden=true;body.append(menuBox);
  const qaTip=newEl('div','tip20');qaTip.hidden=true;qaTip.setAttribute('role','tooltip');body.append(qaTip);
  const click=id=>()=>$(id)?.click();
- let area='box',sub='size',advanced=false,locked=false,cache='',menuId=null;
+ let area='box',sub='size',locked=false,cache='',menuId=null;
  const navButton=(id,key,name,why)=>'<button type="button" data-do="'+id+'" title="'+esc(why||name)+'">'+ico(key)+'<span>'+name+'</span></button>';
  const line=(id,key,name,why)=>'<div class="i20item">'+navButton(id,key,name,why)+(why?help(why):'')+'</div>';
  const label=t=>'<h3 class="i20label">'+t+'</h3>';

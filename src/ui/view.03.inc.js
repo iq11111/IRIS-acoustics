@@ -83,13 +83,24 @@ function skinInfo31(k,hz,lines){
  el.replaceChildren(...items)
 }
 
+function cutCentres29(q){
+ if(!hasTwin21(q))return '';
+ const en=document.documentElement.lang==='en';
+ const names=en?{front:'Front',back:'Rear',top:'Top',bottom:'Bottom',left:'Left',right:'Right'}:PR25.names;
+ // The project stores cabinet coordinates. Use the same stock offsets as
+ // the SVG drill template, even if a panel is shortened by a slot.
+ const rows=FrameSheets29.panels(q).flatMap(panel=>FrameSheets29.points(q,panel)
+   .map(({n,x,y})=>[n,names[panel.face],fmt(x,2),fmt(y,2)])).sort((a,b)=>a[0]-b[0]);
+ return '<h3>'+(en?'Driver centres on each blank':'Центры динамиков на заготовках')+'</h3>'+
+   table(en?['No.','Panel','X, mm','Y, mm']:['№','Деталь','X, мм','Y, мм'],rows)
+}
 function parts(){
  if(shape29.active(p))return shape29.panels(p,false);
  if(p.bp22)return bp22Parts(false);
- const cut=p.cut?'Ø '+fmt(p.cut)+' мм':'по чертежу головки';
- const install=p.mount==='flush'?'Выборка под фланец Ø '+fmt(p.diam)+' мм на глубину '+fmt(p.flange)+' мм. Проверьте допуск и остаток материала.':p.mount==='rear'?'Крепление с тыльной стороны фасада. Проверьте ход подвеса в вырезе.':'Крепление снаружи.';
- return basicParts()+(p.activePR25?'<h3>Пассивные излучатели · '+p.pr25.n+' шт.</h3><p>Вырез Ø '+fmt(p.pr25.cut)+' мм, фланец Ø '+fmt(p.pr25.diam)+' мм. Вытеснение на каждый '+fmt(p.pr25.disp,3)+' л. Груз на каждый '+fmt(p.pr25.add,2)+' г.</p>':'')+elbowReport(p)+'<h3>Монтаж · '+offsetLabel(p.mount)+'</h3><p>'+install+' Вырез '+cut+'. Вытеснение '+(d21Twin(p)?'пары '+fmt(2*p.disp,3)+' л. Одинаковые вырезы. Центр второго динамика X '+fmt(p.twin21.x)+' мм, Y '+fmt(p.twin21.y)+' мм.':fmt(driverLitres21(p),3)+' л.')+'</p>'+
- (isPair(p)?'<p>Проставка изобарической пары · 1 шт. Толщина '+fmt(isoShell22(p))+' мм. '+isoLayoutName22(p)+'. Зазор '+fmt(p.isoGap)+' мм. Наружный Ø '+fmt(p.diam)+' мм, отверстие '+cut+'. Проверьте герметичность, зазор подвесов и размещение крепежа. Проставка не входит в площадь листа.</p>':'')+ribParts()
+ const cut=p.contour29?FrameSheets29.desc(p.contour29.cut)+' мм':p.cut?'Ø '+fmt(p.cut)+' мм':'по чертежу головки';
+ const install=p.mount==='flush'?'Выборка под фланец '+(p.contour29?FrameSheets29.desc(p.contour29.frame):'Ø '+fmt(p.diam))+' мм на глубину '+fmt(p.flange)+' мм. Проверьте допуск и остаток материала.':p.mount==='rear'?'Крепление с тыльной стороны панели. Проверьте ход подвеса в вырезе.':'Крепление снаружи.';
+ return basicParts()+(p.activePR25?'<h3>Пассивные излучатели · '+p.pr25.n+' шт.</h3><p>Вырез Ø '+fmt(p.pr25.cut)+' мм, фланец Ø '+fmt(p.pr25.diam)+' мм. Вытеснение на каждый '+fmt(p.pr25.disp,3)+' л. Груз на каждый '+fmt(p.pr25.add,2)+' г.</p>':'')+elbowReport(p)+'<h3>Монтаж · '+offsetLabel(p.mount)+'</h3><p>'+install+' Вырез '+cut+'. Вытеснение '+fmt(driverLitres21(p),3)+' л.'+(hasTwin21(p)?' Одинаковые вырезы × '+Drivers29.count(p)+'.':'')+'</p>'+cutCentres29(p)+
+ (isPair(p)?'<p>Проставка изобарической пары · 1 шт. Толщина '+fmt(isoShell22(p))+' мм. '+isoLayoutName22(p)+'. Зазор '+fmt(p.isoGap)+' мм. Наружный контур '+(p.contour29?FrameSheets29.desc(p.contour29.frame):'Ø '+fmt(p.diam))+' мм, отверстие '+cut+'. Проверьте герметичность, зазор подвесов и размещение крепежа. Проставка не входит в площадь листа.</p>':'')+ribParts()
 }
 function basicParts(only=false){if(shape29.active(p))return shape29.panels(p,only);if(p.bp22)return bp22Parts(only);if(p.free&&p.fold)return newParts(only);
  const {w,h,d,t}=p,H=h-2*t,W=w-2*t,D=d-2*t,rows=[['Фасад и задняя',2,w,h],['Верх и дно',2,w,D]];
@@ -97,18 +108,30 @@ function basicParts(only=false){if(shape29.active(p))return shape29.panels(p,onl
  const side=p.walls.length%2?'Левая':'Правая';
  rows.push([side==='Левая'?'Правая':'Левая',1,D,H],[side+' · до устья',1,p.walls.at(-1).z-t/2,H]);
  p.walls.forEach((v,i)=>rows.push(['Перегородка '+(i+1),1,W-v.gap,H]))
+ }else if(isElbow(p)){
+   // An edge opening can shorten just one blank or leave a separate strip.
+   const g=port();
+   rows.length=0;
+   for(const a of Elbow29.panels(p))rows.push([elbowBlankName29(a),1,a.w,a.h]);
+   rows.push(['Полка порта',1,g.sw,g.shelfLen],
+     [Elbow29.rotated(p)?'Доска после поворота':'Подъём Г-порта',1,g.sw,g.up])
  }else{
- rows.push(['Боковины',2,D,H]);if(p.vent&&p.slot&&p.pl>t&&p.side22)rows.push(['Перегородка порта',1,H,p.pl-t]);else if(p.vent&&p.slot&&p.pl>t&&p.floor)rows.push(['Полка порта',1,p.sw,port().shelfLen],...(p.bend?[['Подъём Г-порта',1,p.sw,port().up]]:[]));else if(p.vent&&p.slot&&p.pl>t)rows.push(['Верх и дно канала',2,p.sw+2*t,p.pl-t],['Стенки канала',2,p.sh,p.pl-t])
+   rows.push(['Боковины',2,D,H]);
+   if(p.vent&&p.slot&&p.pl>t){
+     if(p.side22)rows.push(['Перегородка порта',1,H,p.pl-t]);
+     else if(p.floor)rows.push(['Полка порта',1,p.sw,port().shelfLen]);
+     else rows.push(['Верх и дно канала',2,p.sw+2*t,p.pl-t],['Стенки канала',2,p.sh,p.pl-t])
+   }
  }
- if(p.vent&&p.slot&&!p.rib&&p.fins18?.length)for(const [i,r] of p.fins18.entries()){const c=p.d-p.t-p.sh/2,b=p.bend&&Math.min(r.z1,r.z2)<c&&Math.max(r.z1,r.z2)>c;rows.push(['Пластина '+(i+1)+' · '+fmt(r.t,1)+' мм'+(b?' · развёртка, уточнить стык':' '),1,p.sh,Math.hypot(r.z2-r.z1,r.x2-r.x1)])}
+ if(p.vent&&p.slot&&!p.rib&&p.fins18?.length)for(const [i,r] of p.fins18.entries()){const c=Dock26.length(p)-p.t-p.sh/2,b=p.bend&&Math.min(r.z1,r.z2)<c&&Math.max(r.z1,r.z2)>c;rows.push(['Пластина '+(i+1)+' · '+fmt(r.t,1)+' мм'+(b?' · развёртка, уточнить стык':' '),1,p.sh,Math.hypot(r.z2-r.z1,r.x2-r.x1)])}
  if(p.rib&&p.vent&&p.slot)rows.push(['Ребро порта · '+fmt(p.ribT)+' мм · '+(p.ribDir==='h'?'гориз.':'верт.'),p.ribCount,p.ribH,port().ribLen]);
  if(isElbow(p)&&port().ribUp)rows.push(['Ребро подъёма · '+fmt(p.ribT)+' мм',p.ribCount,p.ribH,p.ribH+t+port().up]);
  if(only)return rows;
  return table(['Деталь · '+t+' мм','Размер, мм','Кол-во'],rows.map(([k,n,x,y])=>[k,fmt(x,1)+' × '+fmt(y,1),n]))+
- '<p>Материал без запаса '+fmt(rows.reduce((a,[k,n,x,y])=>a+n*x*y,0)/1e6,3)+' м². Стыки в торец. Проверьте пропил, крепёж и посадку.</p><p>Динамик · '+(DW29.on(p)?PR25.names[p.driverWall29]+' · на детали X '+fmt(dw29Panel(p).x,2)+' · Y '+fmt(dw29Panel(p).y,2):'X '+fmt(p.x)+' · Y '+fmt(p.y))+' мм. '+(p.cut?'Вырез Ø'+p.cut+' мм.':'Диаметр выреза не задан.')+(p.vent&&!multi20(p)&&!Dock26.active(p)?' Порт X '+p.px+' · Y '+p.py+' мм, '+(p.slot?p.sw+' × '+p.sh:'наружный Ø'+(p.pd+6))+' мм, длина '+p.pl+' мм.':'')+(p.horn?' Показан только задний корпус.':'')+'</p>'+
- (multi20(p)||Dock26.active(p)&&!p.slot?tubeCuts20(p):'')+
+ '<p>Материал без запаса '+fmt(rows.reduce((a,[k,n,x,y])=>a+n*x*y,0)/1e6,3)+' м². Стыки в торец. Проверьте пропил, крепёж и посадку.</p><p>Динамик · '+(DW29.on(p)||isElbow(p)?PR25.names[DW29.key(p)]+' · на детали X '+fmt(dw29Panel(p).x,2)+' · Y '+fmt(dw29Panel(p).y,2):'X '+fmt(p.x)+' · Y '+fmt(p.y))+' мм. '+(p.contour29?'Вырез '+FrameSheets29.desc(p.contour29.cut)+' мм.':p.cut?'Вырез Ø'+p.cut+' мм.':'Диаметр выреза не задан.')+(p.vent&&!isElbow(p)&&!multi20(p)&&!Dock26.active(p)&&!Bell29.any(p)?' Порт X '+p.px+' · Y '+p.py+' мм, '+(p.slot?p.sw+' × '+p.sh:'вырез '+Bell29.text(p,x=>fmt(x,2)))+' мм, длина '+p.pl+' мм.':'')+(p.horn?' Показан только задний корпус.':'')+'</p>'+
+ (multi20(p)||Bell29.any(p)||Dock26.active(p)&&!p.slot?tubeCuts20(p):'')+
  (p.vent&&p.slot?portCutNotes(p,port()):'')+plateNote29(p)+
- (p.vent&&p.side22?'<p>Щель '+(p.side22==='left'?'слева':'справа')+' во всю внутреннюю высоту. Перегородка стоит между дном и крышкой на расстоянии '+fmt(p.sw,1)+' мм от внутренней грани боковины до ближней поверхности. Начало за фасадом.</p>':p.vent&&p.floor?'<p>Нижний канал использует дно и обе боковины корпуса. Вырежьте проём в фасаде по чертежу. Полка ставится встык изнутри.</p>':'')+
+ (p.vent&&p.side22?'<p>Щель '+(p.side22==='left'?'слева':'справа')+' во всю внутреннюю высоту. Перегородка стоит между дном и крышкой на расстоянии '+fmt(p.sw,1)+' мм от внутренней грани боковины до ближней поверхности. Начало за фасадом.</p>':p.vent&&p.floor&&!isElbow(p)?'<p>Нижний канал использует дно и обе боковины корпуса. Вырежьте проём в фасаде по чертежу. Полка ставится встык изнутри.</p>':'')+
  (p.fold?'<p>Перегородки через одну от левой и правой стенки. Последняя входит в торец укороченной боковины. Боковое устье без дополнительной панели.</p>':'')
 }
 // Cabinet overlay shares complete grid solutions with the two-ended laboratory.
@@ -230,16 +253,21 @@ $('flowAim17').onclick=()=>{
  focusReturn17=scene.getCamera();
  if(!xray&&!view.wire&&!view.exploded){riskOpenedCut17=true;xray=true;scene.xray(true)}
  const g=portGeometry(p),tall=p.slot&&!p.floor&&(!!p.side22||g.sh>g.sw);
- const az=tall?.92:1.28,el=tall?1.14:.19,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ const f=g.bend?Elbow29.frame(p):null;
+ const eye=f&&f.U.map((x,i)=>.938*x-.29*f.N[i]-.19*f.V[i]);
+ const az=f?Math.atan2(eye[0],-eye[2]):tall?.92:1.28,el=f?-Math.asin(eye[1]):tall?1.14:.19;
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  const canvas=$('model3d'),W=canvas.clientWidth,H=canvas.clientHeight;
  const pad=view.dims===false?16:W<400?26:34,sep=view.exploded?Math.min(p.w,p.h,p.d)*.38:0;
- const sw=p.w+2*sep,sh=p.h+2*sep,sd=p.d+2*sep;
- const fit=Math.min((W-pad*2)/(sw*ca+sd*sa),(H-pad*1.78)/(sh*ce+sw*sa*se+sd*ca*se));
- const h=tall?g.sw:g.sh,depth=g.bend?p.d-p.t-g.sh/2:p.pl;
+ const fit=RISSceneSolids.frame(p,sep,W,H,pad,RISSceneSolids.mounting(p)).base;
+ const h=tall?g.sw:g.sh,depth=g.bend?f.D-p.t-g.sh/2:p.pl;
  const extent=depth+Math.min(2.5*h,depth)+Math.min(2.5*h,g.topGap);
  const zc=(depth+Math.min(2.5*h,g.topGap)-Math.min(2.5*h,depth))/2;
- const mid=[g.px-p.w/2,g.py-p.h/2-(g.bend?g.up/2:0),zc-p.d/2-sep];
- const want=Math.min(W*.78/(extent*sa+4*h*ca),H*.72/(4*h+(g.bend?g.up:0)+extent*ca*se));
+ const mid=f?f.point(f.px,f.py-g.up/2,zc-sep).map((x,i)=>x-[p.w,p.h,p.d][i]/2):
+   [g.px-p.w/2,g.py-p.h/2,zc-p.d/2-sep];
+ const span=axis=>Math.abs(axis[f.z])*extent+Math.abs(axis[f.v])*(4*h+g.up)+Math.abs(axis[f.u])*4*h;
+ const want=f?Math.min(W*.78/span([ca,0,sa]),H*.72/span([se*sa,ce,-se*ca])):
+   Math.min(W*.78/(extent*sa+4*h*ca),H*.72/(4*h+extent*ca*se));
  const zoom=clamp(want/fit,1.05,3),s=fit*zoom;
  if(Number.isFinite(s))scene.setCamera({az,el,zoom,panX:-s*(ca*mid[0]+sa*mid[2]),panY:-s*(ce*mid[1]+se*(sa*mid[0]-ca*mid[2]))});
  $('flowAim17').textContent='Весь короб';display()
@@ -289,6 +317,10 @@ function syncVortexCabinet17(){
 }
 function display(){
  displayMaterial31();if(p.ortho27)return;
+ if($('builtSize29')){
+   const span=shape29.calc(p)?.bounds?.span;
+   $('builtSize29').textContent=span?'Габариты сборки '+span.map(x=>fmt(x,1)).join(' × ')+' мм':'Проверьте размеры заготовки.'
+ }
  syncDriver21();
  if(p.bp22&&sheet!=='walls'&&sheet!=='model'&&(!result||bp22Fault(p))){sheet='model';notify('Проверьте геометрию обеих камер.')} 
  const riskCue17=syncVortexCabinet17();
@@ -301,10 +333,9 @@ function display(){
  for(let k of ['model','drawing','parts'])$(k+'Tab').classList.toggle('active',sheet===k);
  if(walls){refreshWalls();return}
  if(!model){d21Render();return}
- if(!!p.bp22!==bp29Visible){bp29Visible=!!p.bp22;xray=bp29Visible;scene.setCamera({az:bp29Visible?-.49:.49,el:bp29Visible?.44:.212,cut:xray,zoom:1,panX:0,panY:0})}
+ if(!!p.bp22!==bp29Visible){bp29Visible=!!p.bp22;xray=bp29Visible;scene.setCamera({cut:xray})}
  view.bg=view.bgChoice==='auto'?(isDark12()?'#223240':'#a5bd9f'):view.bgChoice;
  $('stage').style.background=view.bg;
- $('resizeBox').setAttribute('aria-pressed',view.resize);
  $('xray').innerHTML=fold?(view.lid?'Снять крышку':'Крышка'):'Разрез';
  $('xray').setAttribute('aria-pressed',fold?view.lid:xray);
  $('explode').setAttribute('aria-pressed',view.exploded);
@@ -330,8 +361,8 @@ function foldPage(errors){
  if(page==='layout')return parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
  if(page==='port')return (g.axis26?'<p>Сечения и длины по прямолинейным участкам. Внутренний объём угловой полости из расчёта исключён. Длина линии ':p.free?'<p>Углы по сглаженной оси. Трасса с наибольшим свободным проходом. Местные потери в поворотах не оценены.</p>':'<p>Цель '+fmt(p.goal)+' Гц · стартовая длина '+fmt(a.length/1000,3)+' м · фактически ')+fmt(g.length/1000,3)+' м. '+(bh?'Камера '+fmt(g.chamber,2)+' л.':'Точка подключения '+fmt(g.tap)+' мм от глухого конца.')+'</p>'+
  table(['Участок','Длина, мм','Сечение, см²',p.free?'Угол, °':'Доля Sd'],g.segments.map((v,i)=>[v.name,fmt(v.len),fmt(v.area),p.free?fmt(v.turnDeg,1):fmt(v.area/p.sd,2)]))+
- '<p>Длины по оси канала. Сечение первого хода ЧВ уменьшено на эквивалент вытеснения. Устье открыто '+((p.free?p.exitSide==='left':p.walls.length%2)?'слева':'справа')+'.</p>';
- if(page==='technical')return '<p>Путь до диффузора '+fmt(r.rDriver,3)+' м · до устья '+fmt(r.rPort,3)+' м. Верхняя оценочная граница одномерного расчёта '+fmt(r.limitHz,0)+' Гц. Опорная полка '+fmt(r.refSpl,2)+' дБ SPL.</p><p>Qts '+fmt(r.qts,3)+' · Mms '+fmt(r.mms)+' г · BL '+fmt(r.bl,2)+' Тл·м. Скорость звука '+fmt(p.speed,2)+' м/с.</p><button class="outline full" id="foldHelp">Как работает расчёт</button>';
+ '<p>Длины по оси канала. '+(g.tap29?'Точка подключения в '+fmt(g.tap,1)+' мм от закрытого конца. Вытеснение учитывается в эффективных сечениях. ':'Вытеснение учитывается в сечении канала. ')+'Устье открыто '+((p.free?p.exitSide==='left':p.walls.length%2)?'слева':'справа')+'.</p>';
+ if(page==='technical')return (DW29.side(p)?'<p>Боковой динамик. В сумме учитывается разность путей. Затенение корпусом, дифракция и поперечные моды не учтены.</p>':'')+'<p>Путь до диффузора '+fmt(r.rDriver,3)+' м · до устья '+fmt(r.rPort,3)+' м. Верхняя оценочная граница одномерного расчёта '+fmt(r.limitHz,0)+' Гц. Опорная полка '+fmt(r.refSpl,2)+' дБ SPL.</p><p>Qts '+fmt(r.qts,3)+' · Mms '+fmt(r.mms)+' г · BL '+fmt(r.bl,2)+' Тл·м. Скорость звука '+fmt(p.speed,2)+' м/с.</p><button class="outline full" id="foldHelp">Как работает расчёт</button>';
  if(page==='modes')return '<p>Нечётные гармоники прямой однородной линии длиной '+fmt(g.length/1000,3)+' м. Реальные резонансы ищите на кривой «Нагрузка линии».</p>'+table(['Порядок','Частота, Гц'],[1,3,5,7,9].map(n=>[n,fmt(n*r.quarter,2)]));
  return ''
 }
@@ -484,7 +515,7 @@ function freeFields(){
  const point=(k,title)=>'<label class="field">'+title+'<div class="entry"><input type="number" step="any" id="fp_'+k+'">мм</div></label>';
  return '<div class="group"><div class="row"><h3 style="margin:0">Лабиринт</h3><div class="push"></div><button id="template" class="outline">К шаблону</button></div><div class="row editbar"><button id="drawPanel" class="primary">＋ Нарисовать</button><button id="delPanel" class="outline">Убрать</button><button id="clearPanels" title="Убрать все панели" class="outline">Все −</button></div>'+
  '<label class="tick"><input id="snap" type="checkbox" '+(view.snap?'checked':'')+'> Привязка к стенкам</label><h3 id="qwBoards26" style="margin-top:12px">Выбрать перегородку</h3><div id="boardPicker"></div><div id="xy" class="grid">'+point('x1','A · X')+point('z1','A · Z')+point('x2','B · X')+point('z2','B · Z')+'</div><p id="actualSize"></p><p id="mouthRead31"></p><div id="pathStatus"></div><button id="waveBtn" class="full outline">2D · проверить резонанс</button></div>'+
- group('Внешние размеры',grid('w h d',true)+'<div style="height:8px"></div>'+grid('t brace'))+group('На фасаде',grid('x y'))+group('Параметры линии',grid('loss speed')+'<p>Затухание в дБ/м при 100 Гц. X от левой грани, Z от фасада. Повороты учитываются через путь и сечения.</p>')
+ group('Внешние размеры',grid('w h d',true)+'<div style="height:8px"></div>'+grid('t brace'))+group('Положение динамика',panelHead29()+(DW29.side(p)?grid('x y').replace('Центр X','Центр Z'):grid('x y'))+'<p>'+headAxes29(p)+'</p>')+group('Параметры линии',grid('loss speed')+'<p>Затухание в дБ/м при 100 Гц. X от левой грани, Z от фасада. Повороты учитываются через путь и сечения.</p>')
 }
 function syncFree(){
  if(p.fold==='qw'&&tab==='box')qwSync26();
@@ -514,6 +545,7 @@ function bindFree(){
  $('clearPanels').onclick=()=>{view.selected=0;replace(normFree({...p,boards:[]}));notify('Перегородки убраны. Для возврата нажмите отмену.')};
  $('snap').onchange=e=>view.snap=e.target.checked;
  $('template').onclick=()=>{
+  if(DW29.side(p))return notify('Сначала верните динамик на фасад. Боковая установка работает в свободном плане ЧВ.');
   let q={...p,free:false};
   try{Maze.structure(q)}catch{try{q=Maze.preset(q,3)}catch(e){notify(e.message);return}}
   view.draw=false;view.selected=0;replace(q);notify('Возвращён шаблон. Свободный чертёж доступен по кнопке «Мой план».')
@@ -544,7 +576,7 @@ function checkWave(){
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
  const worker=waveWorker=new Worker(url);URL.revokeObjectURL(url);
  const done=a=>{
- worker.terminate();if(waveWorker!==worker||!$('dialog').open||!$('modalTitle').textContent.includes('формы канала'))return;
+ worker.terminate();if(waveWorker!==worker||!$('dialog').open||!(window.irisLanguage?.source($('modalTitle'))??$('modalTitle').textContent).includes('формы канала'))return;
  if(a.error){$('modalContent').textContent=a.error;return}
  $('modalContent').innerHTML='<p><b>'+fmt(a.hz,2)+' Гц</b> · первая мода воздуха · сетка '+a.cols+' × '+a.rows+'</p><canvas id="waveMap" width="'+a.cols+'" height="'+a.rows+'"></canvas><p class="row"><span>Низкое давление</span><span class="push gradient"></span><span>Высокое</span></p><p>План сверху, фасад внизу. Показана относительная амплитуда давления. Учтены наклон, повороты и разветвления. Стенки и диффузор жёсткие. На внутренней границе выхода давление равно нулю.</p><p>Это проверка геометрии, отдельная от АЧХ с динамиком. Без нагрузки устья, потерь и вертикальных мод.</p><p class="warn">'+esc([...(a.warnings||[]),...(a.converged?[]:['Решение не сошлось, ориентировочная оценка.'])].join(' '))+'</p>';
  const c=$('waveMap').getContext('2d');
@@ -557,7 +589,7 @@ function checkWave(){
 
 // Slot geometry is kept in one place for the 3D view, chart, report and cut list.
 function fitPort(q,resize=false,edited=''){
- if(Dock26.active(q)){if(!Dock26.fit(q,resize))return null;return tidyPortFeatures(q)}
+ if(Dock26.active(q)&&!isElbow(q)){if(!Dock26.fit(q,resize))return null;return tidyPortFeatures(q)}
  if(!q.vent)return q;
  const W=q.w-2*q.t,H=q.h-2*q.t;
  if(!q.slot||q.floor)q.side22=null;
@@ -565,14 +597,16 @@ function fitPort(q,resize=false,edited=''){
   if(H<5||W<q.t+5)return null;
   q.sw=clamp(q.sw,5,W-q.t);q.sh=H;q.px=q.side22==='left'?q.t+q.sw/2:q.w-q.t-q.sw/2;q.py=q.h/2;
  }else if(q.floor&&q.slot){
-  if(W<5||H-q.t<5)return null;
-  if(q.bend&&!fitElbow(q,resize))return null;
-  q.sw=round(W);q.sh=clamp(q.sh,5,Math.min(2000,H-q.t));q.px=q.w/2;q.py=q.h-q.t-q.sh/2
+  if(q.bend){if(!fitElbow(q,resize))return null}
+  else{
+   if(W<5||H-q.t<5)return null;
+   q.sw=round(W);q.sh=clamp(q.sh,5,Math.min(2000,H-q.t));q.px=q.w/2;q.py=q.h-q.t-q.sh/2
+  }
  }else if(resize){
   if(q.slot){
    if(W<2*q.t+5||H<2*q.t+5)return null;
    q.sw=clamp(q.sw,5,Math.min(2000,W-2*q.t));q.sh=clamp(q.sh,5,Math.min(2000,H-2*q.t));
-  }else q.pd=clamp(q.pd,10,Math.min(600,W-6,H-6));
+  }else if(!Tube29.fit(q,W-6,H-6))return null;
   const {u,v}=port(q);
   if(u>W+.01||v>H+.01)return null;
   q.px=clamp(q.px,q.t+u/2,q.w-q.t-u/2);q.py=clamp(q.py,q.t+v/2,q.h-q.t-v/2)
@@ -580,6 +614,7 @@ function fitPort(q,resize=false,edited=''){
  if(q.slot&&q.rib){
   const {span,reach,mid,n}=portRibLayout(q);
   if(span<n+(n+1)*.1||reach<1)return null;
+  if(isElbow(q)&&span<n*q.ribT+(n+1)*.1-1e-8)return null;
   q.ribT=clamp(q.ribT,1,Math.min(200,(span-(n+1)*.1)/n));
   q.ribH=clamp(q.ribH,1,reach);
   const a=mid-(span-q.ribT)/2+.1,b=mid+(span-q.ribT)/2-.1,step=q.ribT+.1;
@@ -596,7 +631,7 @@ function fitPort(q,resize=false,edited=''){
    }
   }
  }
- if(resize&&!q.bend)q.pl=clamp(q.pl,q.t,Math.max(q.t,q.d-q.t));
+ if(resize&&!q.bend&&!shape29.active(q))q.pl=clamp(q.pl,q.t,Math.max(q.t,q.d-q.t));
  if(q.slot&&q.fins18?.length&&!q.rib)try{q.fins18=q.fins18.map(a=>attachFin29(q,a));finGeom18(q)}catch(e){notify(e.message);return null}
  return tidyPortFeatures(q)
 }
@@ -615,6 +650,7 @@ function alignPortRibs(q){
  return q
 }
 function resizePort(patch){
+ if(isElbow(p)&&patch&&'ribH' in patch)return;
  if(!p.vent||!patch||!Object.values(patch).every(Number.isFinite))return;
  let q={...p,...patch};
  const key='ribX2' in patch?'ribX2':'ribX' in patch?'ribX':'';
@@ -626,18 +662,47 @@ function resizePort(patch){
    // relative to its centre, including an anchored bottom slot.
    const aperture=fitPort({...q,rib:false},true);if(!aperture)return;
    const next=portRibLayout(aperture);
-   q.ribX+=next.mid-a.mid;if(a.n===2)q.ribX2+=next.mid-a.mid;
-   if(p.ribH===a.reach)q.ribH=next.reach;
+   if(isElbow(p))Elbow29.follow(q,p,aperture);
+   else{
+    q.ribX+=next.mid-a.mid;if(a.n===2)q.ribX2+=next.mid-a.mid;
+    if(p.ribH===a.reach)q.ribH=next.reach
+   }
    if(view.magnet&&Math.abs(p.ribX-a.ribX)<.01&&(a.n===1||Math.abs(p.ribX2-a.ribX2)<.01)){
     q.ribX=next.ribX;if(a.n===2)q.ribX2=next.ribX2
    }
   }
  }
- q=fitPort(q,true,key);if(!q)return;
+ if(!q.slot&&'ph29' in patch){
+   if(q.ph29===q.pd)q.ph29=null;
+   // A change of section must not shorten the duct or move a different
+   // element, including on an inclined, top or side panel.
+   if(!fitPort(q)||ovalIssue29(q,p))return
+ }else{
+   q=fitPort(q,true,key);if(!q||shape29.invalidChange(q,p))return
+ }
+ if(isElbow(q)){const why=elbowIssue29(q);if(why&&!elbowIssue29(p)){notify(why);return}}
  if(multi20(q)&&q.stiffeners?.some((_,i)=>braceConflict(q,i)&&!braceConflict(p,i)))return;
+ if(BellUI29.issue(q))return;
  if(multi20(q)&&portProblem20(q)&&!portProblem20(p))return;
  if(clearance(q)<0&&clearance(p)>=0)notify('Пересечение с динамиком. Измените размер или положение.');
  if(!dragging)remember();dragging=true;p=q;schedule()
+}
+function sectionFields29(){
+ return '<div class="grid">'+field('pd').replace('Ø внутри','Ø / ширина')+
+   field('ph29',+Tube29.height(p).toFixed(2))+field('pl')+
+   '<button type="button" class="outline" id="round29" title="Сделать высоту равной ширине">Круг по ширине</button>'+
+   field('px')+field('py')+'</div><p id="ovaSection29"></p>'+BellUI29.pane()
+}
+function ovalIssue29(q,old){
+ if(!q.vent||q.slot)return '';
+ if(shape29.active(q)){
+   if(shape29.invalidChange(q,old))return shape29.fit({...q})||'Проверьте размеры площадки.'
+ }else{
+   const why=portProblem20(q);
+   if(why&&!portProblem20(old))return why
+ }
+ if(q.stiffeners?.some((_,i)=>braceConflict(q,i)&&!braceConflict(old,i)))return 'Труба пересекает ребро жёсткости.';
+ return ''
 }
 function slotControls(){
  const a=portRibLayout(p),two=a.n===2,hor=a.horizontal;
@@ -646,26 +711,59 @@ function slotControls(){
  '<nav class="seg portKinds" aria-label="Поворот рёбер на 90°">'+btn('ribVertical','Вертикально',!hor)+btn('ribHorizontal','Горизонтально',hor)+'</nav>';
  const axis=hor?'Y':'X';
  const fieldsRib=()=>{
-  const keys=['ribT','ribH','ribX',...(two?['ribX2']:[]),'elastic'];
+  const keys=['ribT',...(p.bend?[]:['ribH']),'ribX',...(two?['ribX2']:[]),'elastic'];
   const labels={ribX:'Центр '+axis+(two?'₁':''),ribX2:'Центр '+axis+'₂',ribH:'Вылет'};
   return '<div class="grid">'+keys.map(k=>labels[k]?field(k).replace('>'+fields[k][0]+'<','>'+labels[k]+'<'):field(k)).join('')+'</div>'
  };
- return group('Порт фазоинвертора','<nav class="seg portKinds portTypes" aria-label="Расположение порта" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px"><button id="tube" class="'+(!p.slot?'active':'')+'">Труба</button><button id="slot" class="'+(p.slot&&!p.floor&&!p.side22?'active':'')+'">Щель</button><button id="floor" class="'+(p.floor&&!p.bend?'active':'')+'">По дну</button><button id="elbow" class="'+(p.bend?'active':'')+'" title="По дну и вверх вдоль задней стенки">Г-порт</button>'+btn('sideLeft22','Слева',p.side22==='left')+btn('sideRight22','Справа',p.side22==='right')+'</nav>'+(p.side22?'<p>Вертикальная щель вдоль '+(p.side22==='left'?'левой':'правой')+' стенки. Канал прямой. Поворот доступен для порта по дну.</p>':'')+elbowControls(p)+volumeButton()+(p.slot?bevelControls():'')+
+ return group('Порт фазоинвертора',(shape29.active(p)?facetSelection(p,true):'')+'<nav class="seg portKinds portTypes" aria-label="Расположение порта" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px"><button id="tube" class="'+(!p.slot?'active':'')+'">Труба</button><button id="slot" class="'+(p.slot&&!p.floor&&!p.side22?'active':'')+'">Щель</button><button id="floor" class="'+(p.floor&&!p.bend?'active':'')+'">По дну</button><button id="elbow" class="'+(p.bend?'active':'')+'" title="Канал с поворотом на 90°">Г-порт</button>'+btn('sideLeft22',p.bend?'Прямая слева':'Слева',p.side22==='left')+btn('sideRight22',p.bend?'Прямая справа':'Справа',p.side22==='right')+'</nav>'+(p.side22?'<p>Вертикальная щель вдоль '+(p.side22==='left'?'левой':'правой')+' стенки. Канал прямой. Для канала с поворотом выберите Г-порт.</p>':'')+elbowControls(p)+volumeButton()+(p.slot?bevelControls():'')+
  (p.slot?'<div id="ribCard"></div>'+plateEditor29.card()+'<div class="row"><button id="ribBtn" class="full '+(p.rib?'on':'outline')+'">'+(p.rib?(two?'− Убрать рёбра':'− Убрать ребро'):'+ Ребро жёсткости')+'</button><button class="full outline" id="stiffBtn">Прогиб</button></div>'+
- (p.rib?'<div class="ribBox">'+mode+upChoice()+fieldsRib()+'<button class="full outline" id="centerRib">'+(two?'Равные просветы':'По центру')+'</button><button class="full" id="joinRib"></button>'+
- '<p>'+axis+' от '+(hor?'верхнего':'левого')+' края фасада. Бирюзовая ручка на ребре меняет положение, на конце — '+(two?'общий ':'')+'вылет '+(hor?'от левой стенки вправо.':'от полки вниз.')+' Для привязки включите магнит.</p></div>': ''):'')+
- '<div class="portGrid">'+grid(p.slot?(p.floor?'sh pl':p.side22?'sw pl airlimit':'sw sh pl airlimit px py'):'pd pl px py')+'</div><p>'+(multi20(p)?'Ø меняется маркером на окружности. Стенка трубы 3 мм.':Dock26.active(p)?'L отсчитывается от наружной плоскости отверстия.':p.bend?'Щель идёт по дну и вверх. Тяните верх доски в разрезе. L — длина по оси от фасада.':p.floor?'Дно и боковины общие. Сверху одна полка. Высота меняется за верхнюю кромку.':p.side22?'Высоту задают крышка и дно. Для изменения ширины потяните за оранжевую точку на перегородке.':p.slot?'Тяните за угол для изменения сечения. Канал имеет четыре собственные стенки.':'Тяните маркер на окружности для изменения диаметра. Стенка 3 мм.')+' Длина L включает стенку.</p><button class="outline full" id="portOpts">Расчёт порта · BassPort</button>')
+ (p.rib?'<div class="ribBox">'+mode+upChoice()+fieldsRib()+'<button class="full outline" id="centerRib">'+(two?'Равные просветы':'По центру')+'</button>'+
+ (p.bend?'<p id="ribFit29" aria-live="polite"></p>':'')+
+ (!p.bend||p.ribH!==a.reach?'<button class="full" id="joinRib"></button>':'')+
+ (p.bend?'<p>Бирюзовая точка двигает ребро поперёк прохода. Размер меняется вместе со щелью.</p></div>':
+ '<p>'+axis+' от '+(hor?'верхнего':'левого')+' края фасада. Бирюзовая ручка на ребре меняет положение, на конце — '+(two?'общий ':'')+'вылет '+(hor?'от левой стенки вправо.':'от полки вниз.')+' Для привязки включите магнит.</p></div>'): ''):'')+
+ '<div class="portGrid">'+(p.slot?grid(p.floor?'sh pl':p.side22?'sw pl airlimit':'sw sh pl airlimit px py'):sectionFields29())+'</div><p>'+(!p.slot?'В 3D боковая точка меняет ширину, верхняя — высоту, диагональная — обе оси пропорционально. Для переноса тяните за центр.':p.bend?'Тяните устье к кромке видимой стенки. Ширину задаёт стенка. В разрезе потяните за конец второй доски.':Dock26.active(p)?'L отсчитывается от наружной плоскости отверстия.':p.floor?'Дно и боковины общие. Сверху одна полка. Высота меняется за верхнюю кромку.':p.side22?'Высоту задают крышка и дно. Для изменения ширины потяните за оранжевую точку на перегородке.':'Тяните за угол для изменения сечения. Канал имеет четыре собственные стенки.')+' Длина L включает стенку.</p><button class="outline full" id="portOpts">Расчёт порта · BassPort</button>')
 }
 
 function bindExit26(){
- const root=$('pane10_port');if(!root||!Dock26.eligible(p))return;
+ const root=$('pane10_port');if(!root||!Dock26.eligible(p)||isElbow(p))return;
  const pos=root.querySelector('.portGrid');
  if(pos)pos.insertAdjacentHTML('beforebegin','<div id="route26"></div>');
  else root.insertAdjacentHTML('beforeend','<div id="route26"></div>');
  syncRoute26()
 }
+// The side buttons change the duct topology, not the wall of the L-port.
+// Show a candidate without touching the stored project or its history.
+function compareStraightSlot(q,apply){
+ const trial=evaluateCandidate(structuredClone(q)),after=trial?.result;
+ const why=trial?.issues.find(i=>i.level==='bad'&&(i.rib!=null||i.twin21||!issues.some(j=>j.s===i.s)));
+ if(!trial||!after||why||clearance(q)<0||trial.cooling.minGap<=0||port(q).topGap<=0)
+  return notify(why?.s||'Щель не помещается. Проверьте сечение, длину и зазоры.');
+ const cells=(a,b,n)=>[a,b].map(v=>Number.isFinite(v)?fmt(v,n):'—');
+ const xy=v=>fmt(v.x,1)+' / '+fmt(v.y,1);
+ const rows=[
+  ['Длина по оси, мм',...cells(p.pl,q.pl,1)],
+  ['Проход, см²',...cells(port().a/100,port(q).a/100,2)],
+  ['Чистый объём, л',...cells(result?.net,after.net,3)],
+  ['Настройка Fb, Гц',...cells(result?.fb||null,after.fb||null,2)],
+  ['Центр динамика X / Y, мм',xy(p),xy(q)]
+ ];
+ const side=q.side22==='left'?'Выход будет на фасаде. Вертикальная щель пройдёт вдоль левой стенки без поворота.':'Выход будет на фасаде. Вертикальная щель пройдёт вдоль правой стенки без поворота.';
+ modal('Заменить Г-порт прямой щелью?','<p>'+side+'</p><div id="slotCompare29">'+table(['Параметр','Г-порт','Прямая щель'],rows)+'</div>'+
+  '<p>Расчётная оценка. После сборки проверьте настройку по импедансу.</p>'+
+  '<div class="row" style="flex-wrap:wrap"><button type="button" id="keepElbow29" class="outline">Оставить Г-порт</button><button type="button" id="replaceElbow29">Применить прямую щель</button></div>');
+ $('keepElbow29').onclick=()=>$('dialog').close();
+ $('replaceElbow29').onclick=()=>{$('dialog').close();apply()};
+ $('keepElbow29').focus()
+}
 function bindPorts(){
- bindExit26();
+ bindExit26();BellUI29.bind();
+ if($('round29'))$('round29').onclick=()=>{
+   if(!Tube29.oval(p))return;
+   const q={...p,ph29:null},why=ovalIssue29(q,p);
+   if(why)return notify(why);
+   replace(q)
+ };
  // Cap an active length edit at contact. Leave overlong imported ducts
  // unchanged until explicitly edited so their geometry warning survives.
  const length=$('v_pl');
@@ -674,42 +772,76 @@ function bindPorts(){
  },true);
  function mode(k){
   const lower=k==='elbow'||k==='floor',side22=['left','right'].includes(k)?k:null;
-  if(DW29.on(p)&&k!=='tube')return notify('Сначала верните динамик на фасад.');
-  if(Dock26.flat(p)&&k!=='tube')return notify('Сначала переместите трубу с крышки или дна на фасад.');
-  if(Dock26.active(p)&&(lower||side22))return notify(Dock26.warning);
+  if(k==='elbow'&&p.shape29)return notify(Dock26.elbowWarning);
+  if(Dock26.flat(p)&&k!=='tube'&&k!=='elbow'&&!(side22&&isElbow(p)))return notify('Сначала переместите трубу с крышки или дна на фасад.');
+  if(Dock26.active(p)&&k!=='elbow'&&(lower||side22)&&!(side22&&isElbow(p)))return notify(Dock26.warning);
   if(side22&&side22===p.side22)return;
   if(lower&&p.floor&&p.bend===(k==='elbow')){if(p.bend)showElbow();return}
-  let q={...p,side22,bend:k==='elbow',floor:lower,slot:k!=='tube',rib:k!=='tube'&&p.rib};
+  let q={...p,side22,bend:k==='elbow',floor:lower,slot:k!=='tube',rib:k!=='tube'&&p.rib,portEdge29:null};
+  if(q.slot)q.ph29=null;
+  if(side22&&isElbow(p))q.portWall26='front';
+  if(q.bend&&(DW29.any(q)||Dock26.active(q))){
+   const {D,H}=Elbow29.frame(q);
+   q.sh=clamp(q.sh,5,Math.min(34,D-3*q.t-1,H-3*q.t-2));
+   q.pl=D+Math.min(140,Math.max(1,H-3*q.t-2*q.sh));Elbow29.sync(q);
+   const target=elbowTarget29(q,Elbow29.face(q),Elbow29.edges(Elbow29.face(q)),true);
+   if(!target.q)return notify(target.reason);
+   sheet='model';replace(target.q);showElbow();return
+  }
   if(side22){
    const H=q.h-2*q.t,r=q.diam/2,free=q.w-3*q.t-q.diam-4;
    if(H<5||q.w<3*q.t+5)return notify('Увеличьте высоту или ширину корпуса.');
-   const oldArea=p.slot?p.sh*p.sw:Math.PI*p.pd*p.pd/4;
+   const oldArea=p.slot?p.sh*p.sw:Math.PI*p.pd*Tube29.height(p)/4;
    if(!p.side22)q.sw=clamp(Math.round(oldArea*10/H)/10,5,Math.max(5,Math.min(free,H-1)));
    q.sh=H;q.px=side22==='left'?q.t+q.sw/2:q.w-q.t-q.sw/2;q.py=q.h/2;
    const min=q.t+r+1+(side22==='left'?q.sw+q.t:0),max=q.w-r-q.t-1-(side22==='right'?q.sw+q.t:0);
-   if(min<=max){q.x=clamp(q.x,min,max);if(hasTwin21(q))q.twin21={...q.twin21,x:clamp(q.twin21.x,min,max)}}
+   if(min<=max){if(!DW29.on(q))q.x=clamp(q.x,min,max);if(hasTwin21(q))q.twin21=Drivers29.assign(q,Drivers29.coords(q).map(d=>DW29.key(d)==='front'?{...d,x:clamp(d.x,min,max)}:d)).twin21}
    if(!q.rib)q.ribDir='h';else if(p.floor)q.ribDir=p.ribDir==='h'?'v':'h';
   }else if(p.side22&&(!q.rib||lower))q.ribDir=q.rib&&p.ribDir==='v'?'h':'v';
   if(lower&&!p.floor){
    const available=p.h-3*p.t-p.diam-6;
    q.sh=clamp(available,8,Math.min(p.sh,65));
-   q.y=Math.min(p.y,Math.max(p.t+p.diam/2+2,p.h-2*p.t-q.sh-p.diam/2-2));
+   if(!DW29.on(q))q.y=Math.min(p.y,Math.max(p.t+p.diam/2+2,p.h-2*p.t-q.sh-p.diam/2-2));
   }else if(!lower&&!side22&&(p.floor||p.side22)){
-   q.sw=Math.min(90,p.w/4);q.sh=Math.min(105,p.h/3);q.px=p.w-p.t-(q.slot?q.sw/2+p.t:q.pd/2+3)-8;q.py=p.h*.65
+   q.sw=Math.min(90,p.w/4);q.sh=Math.min(105,p.h/3);q.px=p.w-p.t-(q.slot?q.sw/2+p.t:Bell29.width(q)/2)-8;q.py=p.h*.65
   }
   if(q.bend){q.pl=p.pl>q.d+1?p.pl:q.d+Math.min(140,Math.max(1,(q.h-3*q.t-q.sh)*.55))}
-  else if(p.bend)q.pl=Math.min(p.d-p.t-p.sh,p.d*.7);
+  else if(p.bend)q.pl=Math.min(Dock26.length(q)-p.t-p.sh,Dock26.length(q)*.7);
   if(q.rib&&(q.floor!==p.floor||q.side22!==p.side22)){
    if(q.floor){q.sw=q.w-2*q.t;q.px=q.w/2;q.py=q.h-q.t-q.sh/2}
    const a=portRibLayout(q);
    if(a.gap<1){q.ribT=Math.max(1,Math.floor(a.span/(a.n+2)));notify('Просвет слишком мал. Толщина рёбер изменена до '+fmt(q.ribT,1)+' мм.')}
   }
   q=fitPort(q,true);if(!q)return notify('Увеличьте размеры короба.');
+  if(q.rib&&isElbow(q)&&!isElbow(p))q.ribH=portRibLayout(q).reach;
   if(q.rib&&(q.floor!==p.floor||q.side22!==p.side22)){
    if(p.ribH===portRibLayout(p).reach)q.ribH=portRibLayout(q).reach;
    alignPortRibs(q)
   }
-  sheet='model';replace(q);if(q.bend)showElbow();else if(k==='floor'||side22){xray=true;scene.reset();scene.xray(true);display()}
+  if(k==='tube'&&(isElbow(p)||DW29.any(p)||Bell29.any(q))&&!shape29.active(q)){
+   // The old tube centre is only a starting point. On a new wall or
+   // beside an offset driver it can fall directly on the basket.
+   const problem=portProblem20(q);
+   if(problem||q.stiffeners?.some((_,i)=>braceConflict(q,i))){
+    const [first,...rest]=tubes20(q);
+    const spot=tubeSpot28(q,rest,first,items=>({...q,...items[0]}));
+    if(!spot)return notify(problem||'Переместите ребро жёсткости или выберите другое положение трубы.');
+    Object.assign(q,spot)
+   }
+  }
+  if(isElbow(q)&&elbowIssue29(q)){
+   const target=elbowTarget29(q,Elbow29.face(q),Elbow29.edges(Elbow29.face(q)),true);
+   if(!target.q)return notify(target.reason);
+   q=target.q
+  }
+  if(DW29.any(q)&&DW29.problem(q))return notify(DW29.problem(q));
+  if(BellUI29.issue(q))return notify(BellUI29.issue(q));
+  const apply=()=>{
+   sheet='model';replace(q);
+   if(q.bend)showElbow();else if(k==='floor'||side22){xray=true;scene.xray(true);display()}
+  };
+  if(side22&&isElbow(p))return compareStraightSlot(q,apply);
+  apply()
  }
  $('sideLeft22').onclick=()=>mode('left');$('sideRight22').onclick=()=>mode('right');
  $('elbow').onclick=()=>mode('elbow');bindElbow();bindPortTools();
@@ -717,10 +849,10 @@ function bindPorts(){
  if(!p.slot){syncPort();return}
  plateEditor29.bind();
  $('ribBtn').onclick=()=>{
- if(Dock26.active(p))return notify(Dock26.warning);
+ if(Dock26.active(p)&&!isElbow(p))return notify(Dock26.warning);
  const a=portRibLayout(p);
  if(p.fins18?.length){openFins18();return}
- const q=fitPort({...p,rib:!p.rib,ribH:Math.max(1,Math.round(a.reach*.6)),ribT:Math.min(p.t,a.span/(a.n+2))});
+ const q=fitPort({...p,rib:!p.rib,ribH:isElbow(p)?a.reach:Math.max(1,Math.round(a.reach*.6)),ribT:Math.min(p.t,a.span/(a.n+2))});
  if(!q)return notify('Слишком узкая щель');
  replace(q.rib?alignPortRibs(q):q);if(q.rib){sheet='model';xray=true;scene.xray(true);display()}
  };
@@ -729,7 +861,7 @@ function bindPorts(){
    let q={...p,...change};
    if(q.ribCount===p.ribCount&&q.ribDir===p.ribDir)return;
    const a=portRibLayout(q);
-   if(p.ribH===portRibLayout(p).reach)q.ribH=a.reach;
+   if(isElbow(q)||p.ribH===portRibLayout(p).reach)q.ribH=a.reach;
    if(a.gap<1)q.ribT=Math.max(1,Math.floor(a.span/(a.n+2)));
    q=fitPort(q);if(!q)return notify('Увеличьте сечение щели.');
    const oldT=p.ribT;replace(alignPortRibs(q));
@@ -738,9 +870,9 @@ function bindPorts(){
   $('ribOne').onclick=()=>configure({ribCount:1});$('ribTwo').onclick=()=>configure({ribCount:2});
   $('ribHorizontal').onclick=()=>configure({ribDir:'h'});$('ribVertical').onclick=()=>configure({ribDir:'v'});
   $('centerRib').onclick=()=>replace(alignPortRibs({...p}));
-  $('joinRib').onclick=()=>{
+  if($('joinRib'))$('joinRib').onclick=()=>{
    const reach=portRibLayout(p).reach;
-   replace({...p,ribH:p.ribH===reach?Math.max(1,Math.round(reach*.6)):reach})
+   replace({...p,ribH:!isElbow(p)&&p.ribH===reach?Math.max(1,Math.round(reach*.6)):reach})
   }
  }
  $('stiffBtn').onclick=()=>showPage('stiff',true);
