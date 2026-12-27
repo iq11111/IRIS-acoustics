@@ -1,0 +1,88 @@
+# Single approved release. No checkout, external action, repository code, caches or PR trigger.
+# A fast-forward from the exact source commit to this separate publication branch can run it once.
+name: IRIS Wavecraft 29.2 Preview 8 prerelease
+on:
+  push:
+    branches: ['release/29.2-preview-8']
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      github.repository_id == '1510771197' &&
+      github.repository == 'iq11111/IRIS-acoustics' &&
+      github.event_name == 'push' &&
+      github.actor == 'iq11111' && github.triggering_actor == 'iq11111' &&
+      github.ref == 'refs/heads/release/29.2-preview-8' &&
+      github.event.before == '29b61b24bb92c832bcf82966d55afd0999ecc4f8' &&
+      github.event.after == github.sha &&
+      github.event.forced == false && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - name: Verify exact public Git objects and publish the pinned pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          repo=iq11111/IRIS-acoustics
+          tag=v29.2-preview.8
+          source_commit=29b61b24bb92c832bcf82966d55afd0999ecc4f8
+          pages_commit=4e1f43e20eae1a1f6ac564baee3200ca9e7193ed
+          test "$(gh api "repos/$repo/git/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = "$source_commit"
+          test "$(gh api "repos/$repo/git/ref/heads/preview/29.2-8" --jq '.object.sha')" = "$source_commit"
+          test "$(gh api "repos/$repo/git/ref/heads/gh-pages" --jq '.object.sha')" = "$pages_commit"
+          test "$(gh api "repos/$repo/git/commits/$source_commit" --jq '.tree.sha')" = "64f6f35d99ddf95afd93d093a9536592962f3fe3"
+          test "$(gh api "repos/$repo/git/commits/$pages_commit" --jq '.tree.sha')" = "636008e8a0462621dd6ceb97ef2b577a90a95fb0"
+          test "$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          gh api "repos/$repo/git/blobs/16cff550217be10b0a73c6344f5b9ed94d762955" --jq '.content' | base64 --decode > IRIS-Wavecraft-29.2-Preview-8.html
+          gh api "repos/$repo/git/blobs/733811b874b5022f4b032fa5f5fbf689e79d115e" --jq '.content' | base64 --decode > IRIS-source.zip
+          gh api "repos/$repo/git/blobs/be3f7b28e564e7dd05eaf59d64adba1a4065ac0e" --jq '.content' | base64 --decode > LICENSE.txt
+          cat > SHA256SUMS.txt <<'IRISDIGESTS'
+          cc9067c808e3793971a45670d71442d06cd498b9503f0fa1b79d01967f06e0c4  IRIS-Wavecraft-29.2-Preview-8.html
+          bee66346ea6213578015ba254d88b197d68cbefe9c787f6cced97632a6c919d5  IRIS-source.zip
+          0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE.txt
+          IRISDIGESTS
+          sha256sum --check --strict SHA256SUMS.txt
+          cat > release-notes.md <<'IRISNOTES'
+          **Тестовая сборка.** [Запустить IRIS в браузере](https://iq11111.github.io/IRIS-acoustics/) · [Код этой версии](https://github.com/iq11111/IRIS-acoustics/tree/29b61b24bb92c832bcf82966d55afd0999ecc4f8) · [Как собрать](https://github.com/iq11111/IRIS-acoustics/blob/29b61b24bb92c832bcf82966d55afd0999ecc4f8/docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
+
+          **Проверьте Vas старых проектов по паспорту динамика.** При прежнем импорте текста запись с кириллической «м» могла дать 0,0582 л вместо 58,2 л. Проект хранит уже полученное число, поэтому IRIS не исправляет его автоматически. Если оно неверно, укажите правильное значение в литрах и сохраните новую копию проекта.
+
+          ### Что изменилось
+
+          - IR-169. В мастере и редакторе исправлен импорт параметров T/S из буфера и TXT. Записи 58,2 л, 58.2 L, 0,0582 м³ и 0.0582 m³ дают **58,2 л**. В отдельном поле Vas без единицы по-прежнему подразумеваются литры.
+          - Неизвестные и противоречивые единицы блокируют применение. В окне параметров T/S применение заблокировано, пока читается новый TXT или вставка ждёт разбора. Единицы остальных полей проверьте самостоятельно.
+          - В мастере и редакторе виден номер 29.2 Preview №8. На первом экране сайта есть ссылки на автономный HTML, исходный код и лицензию.
+          - По сравнению с опубликованной №4 в Preview также доступны раструбы, отдельные оценки скоростей в горле порта и у стенки, доработки размещения динамиков и проверки частоты в окнах потока и нагрева.
+
+          ### Проверка и границы применения
+
+          Проверены 49 прежних групп регрессии и отдельный набор IR-169 из 108 проверок в Chromium, Firefox и WebKit. Для 52 контрольных проектов сравнены сохранения и кривые. Расчётное ядро, геометрия и модель помещения сохранены с №7. Это вычислительные проверки. Натурную точность без измерений конкретного динамика и короба они не подтверждают.
+
+          При открытии проекта из JSON дождитесь завершения загрузки и проверьте название перед правками. Если старое уведомление «Проект открыт» ещё видно, оно может относиться к предыдущему файлу.
+
+          Для обычной группы одинаковых головок тепловой расчёт одной катушки пока недоступен. График показывает суммарную мощность группы. Использовать её как нагрев одной обмотки нельзя. Для бандпасса нужна точка на расчётной сетке. Карта потока приближённая, локальная скорость в зазоре и средняя по сечению трубы могут различаться. [Границы моделей](https://github.com/iq11111/IRIS-acoustics/blob/29b61b24bb92c832bcf82966d55afd0999ecc4f8/docs/MODELS.md) · [Раструбы, зазор и лаборатория](https://github.com/iq11111/IRIS-acoustics/blob/29b61b24bb92c832bcf82966d55afd0999ecc4f8/docs/PORT-ENDS.md).
+
+          ### Файлы и обратная связь
+
+          Для работы без сети скачайте **IRIS-Wavecraft-29.2-Preview-8.html** и откройте в браузере. OCR в обычную сборку не входит. В **IRIS-source.zip** лежат соответствующие исходники и инструкции. Автоматические архивы GitHub упакованы иначе. Код IRIS доступен по AGPL-3.0-only. [Условия для данных и компонентов](https://github.com/iq11111/IRIS-acoustics/blob/29b61b24bb92c832bcf82966d55afd0999ecc4f8/docs/RIGHTS.md).
+
+          В [Issues](https://github.com/iq11111/IRIS-acoustics/issues) укажите номер версии, браузер, шаги воспроизведения. Опишите, что ожидали и что получили. Приложите минимальный обезличенный проект или небольшой фрагмент тестового TXT с единицами. Не публикуйте личные данные.
+
+          [Исходный коммит](https://github.com/iq11111/IRIS-acoustics/commit/29b61b24bb92c832bcf82966d55afd0999ecc4f8) · [Снимок сайта](https://github.com/iq11111/IRIS-acoustics/commit/4e1f43e20eae1a1f6ac564baee3200ca9e7193ed) · [Ранее опубликованная v28](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28).
+          Стабильная 1.9 остаётся отдельной версией.
+
+          SHA-256
+
+              cc9067c808e3793971a45670d71442d06cd498b9503f0fa1b79d01967f06e0c4  IRIS-Wavecraft-29.2-Preview-8.html
+              bee66346ea6213578015ba254d88b197d68cbefe9c787f6cced97632a6c919d5  IRIS-source.zip
+              0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE.txt
+          IRISNOTES
+          gh release create "$tag" IRIS-Wavecraft-29.2-Preview-8.html IRIS-source.zip LICENSE.txt SHA256SUMS.txt \
+            --repo "$repo" --target "$source_commit" --prerelease --latest=false \
+            --title "IRIS Wavecraft 29.2 Preview №8" --notes-file release-notes.md
