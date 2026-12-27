@@ -115,7 +115,17 @@ def opening(page,doc):
     page.click('[data-menu="0"]')
     with page.expect_file_chooser() as job:
         page.click('#menu20 [data-do="open"]')
-    job.value.set_files(dict(name='synthetic.json',mimeType='application/json',buffer=json.dumps(doc).encode()))
+    # A second import may start while a previous success notice is still
+    # visible. Wait for this import to replace the notice before editing.
+    previous=page.evaluate_handle("document.getElementById('toast').firstChild")
+    try:
+        job.value.set_files(dict(name='synthetic.json',mimeType='application/json',buffer=json.dumps(doc).encode()))
+        page.wait_for_function("""old => {
+            const t=document.getElementById('toast');
+            return !t.hidden && t.firstChild && t.firstChild!==old;
+        }""",arg=previous)
+    finally:
+        previous.dispose()
     expect(page.locator("#toast")).to_contain_text("Проект открыт")
 
 
@@ -202,13 +212,17 @@ def control(page):
     # terminals. The 1 V and 1 m conventions are kept fixed throughout.
     base={**project,"params":{**before,"portFriction":False,"ql":7,"end":.732}}
     opening(page,base)
+    expect(loc('#isoLayout29')).to_have_value('face')
+    expect(loc('#isoWire29')).to_have_value('parallel')
+    expect(loc('#isoBox29')).to_have_value('sealed')
     page.select_option('#isoBox29','vented')
+    expect(loc('#isoBox29')).to_have_value('vented')
     for item in ('face','back','tandem'):
         page.select_option('#isoLayout29',item)
         for wire in ('series','parallel'):
             page.select_option('#isoWire29',wire)
             q=params(download(page))
-            assert q.get('isoLayout22','face')==item and q['isobaric']==wire and q['vent']
+            assert q.get('isoLayout22','face')==item and q['isobaric']==wire and q['vent'], (item, wire, q.get('isoLayout22','face'), q['isobaric'], q['vent'])
             v,fb=coupled(download(page,'csv'),q)
             for val in [v,fb]:
                 expect(loc('#keyNow')).to_contain_text(f'{val:.1f}'.replace('.',','))
