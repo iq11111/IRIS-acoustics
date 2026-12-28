@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iris:vented:si:1",
+  "title": "IRIS Wavecraft | One driver with a straight round vent, rectangular enclosure | SI, RMS",
+  "description": "Physical constraints across fields, finite numbers and strictly increasing frequencies are also checked by VentedSI.validate.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "iris.vented.si/1"
+    },
+    "geometry": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "rectangular-vented"
+        },
+        "outer_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "wall_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "driver_m3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "brace_m3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ribs_m3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lining": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "area_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "thickness_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "porosity": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "resistivity_Pa_s_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "area_m2",
+              "thickness_m",
+              "porosity",
+              "resistivity_Pa_s_m2"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "x_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "y_m": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "kind",
+        "outer_m",
+        "wall_m",
+        "driver_m3",
+        "brace_m3",
+        "ribs_m3",
+        "lining",
+        "face",
+        "x_m",
+        "y_m"
+      ],
+      "additionalProperties": false
+    },
+    "driver": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "const": 1
+        },
+        "fs_Hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "vas_m3": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "re_ohm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sd_m2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "qes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "qms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "le_H": {
+          "type": "number",
+          "minimum": 0
+        },
+        "blocked_RL": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "r_ohm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "l_H": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "r_ohm",
+                  "l_H"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "count",
+        "fs_Hz",
+        "vas_m3",
+        "re_ohm",
+        "sd_m2",
+        "qes",
+        "qms",
+        "le_H",
+        "blocked_RL"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "blocked_RL": {
+            "type": "array"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "le_H": {
+            "const": 0
+          }
+        }
+      }
+    },
+    "air": {
+      "type": "object",
+      "properties": {
+        "rho_kg_m3": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "c_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "rho_kg_m3",
+        "c_m_s"
+      ],
+      "additionalProperties": false
+    },
+    "losses": {
+      "type": "object",
+      "properties": {
+        "gamma": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.4
+        },
+        "ql": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "qa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "gamma",
+        "ql",
+        "qa"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "qa": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gamma": {
+            "const": 1
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "voltage_Vrms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rs_ohm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hp_Hz": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lp_Hz": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "voltage_Vrms",
+        "rs_ohm",
+        "hp_Hz",
+        "lp_Hz"
+      ],
+      "additionalProperties": false
+    },
+    "listener": {
+      "type": "object",
+      "properties": {
+        "distance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "angle_rad": {
+          "type": "number",
+          "minimum": -3.141592653589793,
+          "maximum": 3.141592653589793
+        }
+      },
+      "required": [
+        "distance_m",
+        "angle_rad"
+      ],
+      "additionalProperties": false
+    },
+    "frequencies_Hz": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100000,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "coupling": {
+      "enum": [
+        "none",
+        "mechanical",
+        "trace"
+      ]
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "straight-round"
+        },
+        "face": {
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "x_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "y_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bore_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wall_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "length_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "end_over_d": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dynamicViscosity_Pa_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wallFriction": {
+          "type": "boolean"
+        },
+        "closure": {
+          "enum": [
+            "open",
+            "plugged"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "face",
+        "x_m",
+        "y_m",
+        "bore_m",
+        "wall_m",
+        "length_m",
+        "end_over_d",
+        "dynamicViscosity_Pa_s",
+        "wallFriction",
+        "closure"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "geometry",
+    "driver",
+    "air",
+    "losses",
+    "source",
+    "listener",
+    "frequencies_Hz",
+    "coupling",
+    "port"
+  ],
+  "additionalProperties": false
+}

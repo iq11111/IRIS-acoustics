@@ -1479,10 +1479,30 @@ $('wizard').onclick=openWizard;
 ;// Edit physical dimensions from one immutable snapshot for the whole drag.
 // Returning to the original point must restore the exact speaker and bracing.
 let resizing=null;
+// Keep each panel's layout rigid. A local y is Z on the lid but Y on
+// the sides. The wall normal is not a coordinate on that panel.
+function stretchDriverBank29(src,q,axis,negative,magnet){
+ const points=Drivers29.coords(src),world=['w','h','d'].indexOf(axis);
+ const delta=q[axis]-src[axis];
+ for(const face of new Set(points.map(DW29.key))){
+  const local=DW29.axes(face).indexOf(world);
+  if(local!==0&&local!==1)continue;
+  const k=local===0?'x':'y',group=points.filter(d=>DW29.key(d)===face);
+  const values=group.map(d=>d[k]),mid=(Math.min(...values)+Math.max(...values))/2;
+  const centered=x=>Math.abs(x-src[axis]/2)<.01;
+  // A centred first driver or a symmetric row follows the centre.
+  // Otherwise the stationary edge is the datum for the whole group.
+  const follow=magnet&&(centered(values[0])||centered(mid));
+  const shift=follow?delta/2:negative?delta:0;
+  if(shift)for(const d of group)d[k]+=shift
+ }
+ return Drivers29.assign(q,points)
+}
 function stretchCabinet(src,axis,length,negative,magnet){
  if(!valid(axis,length))return null;
  if(length===src[axis])return src;
- const q={...src,[axis]:length},t=q.t;
+ let q={...src,[axis]:length};
+ const t=q.t;
  const W=q.w-2*t,H=q.h-2*t,D=q.d-2*t;
  if(Math.min(W,H,D)<=0)return null;
  if(!q.contour29&&!DW29.on(q)&&(W<Math.min(src.w-2*t,q.diam)||H<Math.min(src.h-2*t,q.diam)))return null;
@@ -1538,19 +1558,25 @@ function stretchCabinet(src,axis,length,negative,magnet){
   }
   if(!fitPort(q))return null
  }
- const [u29,v29]=DW29.on(q)?DW29.axes(q.driverWall29):[0,1];
- const [lm,tm,rm,bm]=q.contour29?Frame29.margins(q):Array(4).fill(t+q.diam/2);
- const width29=['w','h','d'][u29],height29=['w','h','d'][v29];
- if(q.contour29&&(q[width29]<Math.min(src[width29],lm+rm)||q[height29]<Math.min(src[height29],tm+bm)))return null;
- slide('x',width29,lm,q[width29]-rm);
- const bottom=q[height29]-bm-(q.vent&&q.floor&&!Elbow29.rotated(q)&&!DW29.on(q)?q.sh+t:0);
- if(q.vent&&q.floor&&bottom<tm-.001)return null;
- slide('y',height29,tm,bottom);
- if(q.contour29){
-  const fixed=Frame29.place(q,q[width29],q[height29],q.x,q.y);
-  if(fixed)Object.assign(q,fixed)
+ if(Drivers29.active(q)){
+  q=stretchDriverBank29(src,q,axis,negative,magnet);
+  // Reject the whole trial before committing. Never clamp just one centre.
+  if(shape29.active(q)?twinProblem21(q):DW29.problem(q))return null
+ }else{
+  const [u29,v29]=DW29.on(q)?DW29.axes(q.driverWall29):[0,1];
+  const [lm,tm,rm,bm]=q.contour29?Frame29.margins(q):Array(4).fill(t+q.diam/2);
+  const width29=['w','h','d'][u29],height29=['w','h','d'][v29];
+  if(q.contour29&&(q[width29]<Math.min(src[width29],lm+rm)||q[height29]<Math.min(src[height29],tm+bm)))return null;
+  slide('x',width29,lm,q[width29]-rm);
+  const bottom=q[height29]-bm-(q.vent&&q.floor&&!Elbow29.rotated(q)&&!DW29.on(q)?q.sh+t:0);
+  if(q.vent&&q.floor&&bottom<tm-.001)return null;
+  slide('y',height29,tm,bottom);
+  if(q.contour29){
+   const fixed=Frame29.place(q,q[width29],q[height29],q.x,q.y);
+   if(fixed)Object.assign(q,fixed)
+  }
+  if(DW29.on(q)&&DW29.problem(q))return null;
  }
- if(DW29.on(q)&&DW29.problem(q))return null;
  if(isElbow(q)&&elbowIssue29(q)&&!elbowIssue29(src))return null;
  if(q.vent&&clearance(q)<Math.min(0,clearance(src))-.01)return null;
  if(q.vent&&!q.slot&&(multi20(q)||Dock26.flat(q))&&portProblem20(q)&&!portProblem20(src))return null;
@@ -1575,7 +1601,8 @@ function stretchCabinet(src,axis,length,negative,magnet){
   });
   if(q.stiffeners.some(r=>!r))return null
  }
- if(multi20(q)&&(portProblem20(q)&&!portProblem20(src)||q.stiffeners.some((_,i)=>braceConflict(q,i)&&!braceConflict(src,i))))return null;
+ if(multi20(q)&&portProblem20(q)&&!portProblem20(src))return null;
+ if((multi20(q)||Drivers29.active(q))&&q.stiffeners.some((_,i)=>braceConflict(q,i)&&!braceConflict(src,i)))return null;
  if(src.activePR25){q.pr25=stretchPR25(src,q,negative,magnet);if(PR25.fault(q)&&!PR25.fault(src))return null}
  if(shape29.invalidChange(q,src))return null;
  return q

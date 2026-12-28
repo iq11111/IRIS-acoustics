@@ -20,7 +20,8 @@ const Modes11=(()=>{
   function frequency(p,m){
     const {w,d,h,c}=dimensions(p);
     indices(m);
-    return c/2*Math.hypot(m.nx/w,m.ny/d,m.nz/h);
+    const room=typeof module!=='undefined'&&module.exports?require('./frequency.cjs'):RoomFrequencySI;
+    return room.frequency(w,d,h,c,m.nx,m.ny,m.nz);
   }
   const axes=['','x','y','xy','z','xz','yz','xyz'];
   const types=['','axial','axial','tangential','axial','tangential','tangential','oblique'];

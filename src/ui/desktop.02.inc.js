@@ -21,7 +21,7 @@
  };
  const ico=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[k]||paths.settings)+'"/></svg>';
  const newEl=(tag,id,html='')=>{let e=document.createElement(tag);e.id=id;e.innerHTML=html;return e};
- const sections={speaker:['Динамик','Введите параметры динамика, чтобы рассчитать его поведение в коробе.'],box:['Короб','Выберите оформление и укажите размеры корпуса.'],signal:['Сигнал','Задайте напряжение или мощность, сопротивление и фильтры.'],analysis:['Анализ','Сравните расчёты и проверьте работу корпуса.'],risk:['Риски','Проверьте геометрию, нагрузку и движение воздуха.'],space:['Среда','Сравните звучание в комнате, машине и на улице.'],finish:['Финиш','Проверьте объём, параметры и детали перед раскроем.']};
+ const sections={speaker:['Динамик','Введите параметры динамика, чтобы рассчитать его поведение в коробе.'],box:['Короб','Выберите оформление и укажите размеры корпуса.'],signal:['Сигнал','Задайте напряжение или мощность, сопротивление и фильтры.'],analysis:['Анализ','Сравните расчёты и проверьте работу корпуса.'],risk:['Риски','Проверьте геометрию, нагрузку и движение воздуха.'],space:['Среда','Сравните звучание в разных условиях.'],finish:['Финиш','Проверьте объём, параметры и детали перед раскроем.']};
  const names={speaker:'Динамик',box:'Короб',signal:'Сигнал',analysis:'Анализ',risk:'Риски',space:'Среда',finish:'Финиш'};
  const help=(what)=>'<button type="button" class="i20q" aria-label="'+esc(what)+'" data-why="'+esc(what)+'">?</button>';
  const dock=newEl('nav','dock20',Object.keys(names).map(k=>'<button data-go="'+k+'" id="go20_'+k+'" aria-label="'+names[k]+'" title="'+sections[k][1]+'">'+ico(k)+'<span>'+names[k]+'</span></button>').join(''));
@@ -56,8 +56,8 @@
  $('band').setAttribute('aria-label','Частотный диапазон');
  $('measure').textContent='Замер';$('band').title='Показать полосу частот';
  
- if(bridge19.enabled){head.append($('mcp19'));body.classList.add('peer20')}
- const hidePlayer=newEl('button','hidePlay20','×');hidePlayer.title='Скрыть панель воспроизведения';hidePlayer.setAttribute('aria-label',hidePlayer.title);
+/*@iris:car*/ if(bridge19.enabled){head.append($('mcp19'));body.classList.add('peer20')}
+/*@iris:end*/ const hidePlayer=newEl('button','hidePlay20','×');hidePlayer.title='Скрыть панель воспроизведения';hidePlayer.setAttribute('aria-label',hidePlayer.title);
  player.querySelector('.i19line').append(hidePlayer);
  hidePlayer.onclick=()=>{if(!$('a19panel').hidden)$('listen19').click();if($('a19play').textContent==='Ⅱ')$('a19play').click();body.classList.remove('listening20')};
  const menu=newEl('nav','bar20',['Файл','Редактирование','Слои','Вид','Поиск'].map((k,i)=>'<button data-menu="'+[0,1,2,4,3][i]+'" type="button" aria-expanded="false">'+k+'</button>').join(''));

@@ -33,7 +33,7 @@
    return notify(d.x?.issues?.[0]||(!p.cut?'Введите диаметр выреза динамика.':'Проверьте параметры для расчёта.'))
   }
   if(id==='shape')FrameEditor29.open();else if(id==='meter')openMeter(p);else if(id==='catalog')$('choose').click();else if(id==='music')openMusic19();else if(id==='leave')$('leave27').click();
-  else if(id==='finish')$('finish27').click();else if(id==='room')openRoom9();
+  else if(id==='finish')$('finish27').click();/*@iris:room*/else if(id==='room')openRoom9();/*@iris:end*/
   else if(id==='compare')$('o27_pin').click();else if(id==='csv')$('o27_csv').click();
   else if(id==='home'){d.area='box';refreshOrtho29(d)}
  };
@@ -51,7 +51,7 @@ function refreshOrtho29(d){
  const btn=(k,t)=>'<button class="outline full" data-o="'+k+'">'+t+'</button>';
  const panels={
  box:enclosureNav29(true), signal:'',speaker:'<h3>Динамик</h3><p>'+esc(p.name)+' · '+(p.contour29?Frame29.sizes(p.contour29.frame,fmt):'Ø '+fmt(p.diam))+' мм</p>'+btn('shape','Форма динамика')+btn('catalog','Каталог')+btn('meter','Ввести все параметры'),
- space:'<h3>Среда</h3>'+btn('music','Прослушивание')+btn('room','Карта комнаты')+'<p>В комнате каждая АС заменена точечным источником с откликом ORTHO на оси в свободном поле. Расчёт ограничен рабочей полосой модели. Направленность не учитывается.</p>',
+ space:'<h3>Среда</h3>'+btn('music','Прослушивание')/*@iris:room*/+btn('room','Карта комнаты')+'<p>В комнате каждая АС заменена точечным источником с откликом ORTHO на оси в свободном поле. Расчёт ограничен рабочей полосой модели. Направленность не учитывается.</p>'/*@iris:end*/,
  risk:'<h3>Риски и зазоры</h3>'+btn('home','К геометрии'),
  analysis:'<h3>Анализ</h3>'+btn('compare','Запомнить или снять АЧХ')+btn('csv','Скачать кривую CSV'),
  finish:'<h3>Финиш</h3>'+btn('finish','Чертёж и распил')+btn('csv','Скачать кривую CSV')

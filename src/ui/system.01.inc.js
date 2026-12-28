@@ -231,6 +231,7 @@ if(window.irisLanguage){
  window.irisLanguage.names=()=>[p?.project,p?.name,p?.duo29?.peer?.name].filter(x=>x&&x!=='Мой динамик'&&x!=='Новый проект');
  window.irisLanguage.redraw=()=>{d21LastKey=null;render()}
 }
-initTheme12();initDriver9();initNavigation14();initMarkers();initLab15();setupMusic19();setupAgent19();editor();setupDesk20();initHistory22();render();if(!p.ortho27){if(isElbow(p))showElbow();else focusWall26()}
+initTheme12();initDriver9();initNavigation14();initMarkers();initLab15();setupMusic19();/*@iris:car*/setupAgent19();/*@iris:end*/editor();setupDesk20();initHistory22();render();if(!p.ortho27){if(isElbow(p))showElbow();else focusWall26()}
+Edition10.start();
 })();
 </script></body></html>

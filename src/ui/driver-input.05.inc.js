@@ -40,11 +40,11 @@ let driverTab9='ts';
 function initDriver9(){
  $('openDriver9').onclick=()=>openDriver9('ts');
  for(const id of ['model3d','fold3d'])$(id).risDriverClick=()=>openDriver9('ts');
- $('roomBtn9').onclick=()=>{
+/*@iris:room*/ $('roomBtn9').onclick=()=>{
   if(!result&&!p.ortho27)return notify('Проверьте геометрию короба перед расчётом комнаты.');
   try{openRoom9()}catch(e){notify(e.message)}
  };
- const fitBtn=document.createElement('button');fitBtn.id='zGraph9';fitBtn.className='outline';fitBtn.textContent='Кривая REW';fitBtn.title='Загрузить полную кривую импеданса или проверить параметры';
+/*@iris:end*/ const fitBtn=document.createElement('button');fitBtn.id='zGraph9';fitBtn.className='outline';fitBtn.textContent='Кривая REW';fitBtn.title='Загрузить полную кривую импеданса или проверить параметры';
  $('measure').after(fitBtn);fitBtn.onclick=()=>openCurve9(p);
 }
 function roomReference9(){

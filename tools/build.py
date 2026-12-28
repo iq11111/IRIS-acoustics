@@ -34,7 +34,7 @@ def checked(path, index):
     return data
 
 
-def load_sources():
+def load_sources(product=None):
     spec = json.loads((ROOT / "layout.json").read_text(encoding="utf-8"))
     if spec["version"] != 1:
         raise ValueError("Unknown source layout")
@@ -49,6 +49,9 @@ def load_sources():
     paths = set(orders["ocr"] + orders["standard"]) - {"@ocr-engine"}
     if not (set(spec["compatibility"]) | set(spec["originalOnly"])) <= paths:
         raise ValueError("Unknown compatibility slot")
+    if product is not None:
+        from products import sources
+        paths = set(sources(orders["standard"], product))
     files = {}
     for name in sorted(paths):
         p = ROOT / name
@@ -59,8 +62,15 @@ def load_sources():
     return spec, orders, files
 
 
-def assemble(baseline=None, ocr_from=None, local_dir=None):
-    spec, orders, files = load_sources()
+def assemble(baseline=None, ocr_from=None, local_dir=None, *, product="Full"):
+    from products import sources, render, FILES
+    if product == "Compact" and not any((baseline, ocr_from, local_dir)):
+        from editions import profiles, small
+        html, _ = small(product, profiles()[product], public=True)
+        return {FILES[product]: html}
+    if product not in ("Full", "Car", "Home") or (product != "Full" and any((baseline, ocr_from, local_dir))):
+        raise ValueError("Unsupported desktop product or resource mode")
+    spec, orders, files = load_sources(None if product == "Full" else product)
     if sum(p is not None for p in (baseline, ocr_from, local_dir)) > 1:
         raise ValueError("Choose only one resource mode")
     resource_dir = baseline or local_dir
@@ -100,16 +110,22 @@ def assemble(baseline=None, ocr_from=None, local_dir=None):
         files[path] = (files[path].replace(b"@IRIS_VERSION@", version)
                        .replace(b"@IRIS_BUILD@", str(BUILD).encode("ascii"))
                        .replace(b"@IRIS_NEW_CREATOR@", b"" if baseline else b",'IRIS " + version + b"'"))
+        if not baseline:
+            files[path] = render(path, files[path], product, version)
     built = {}
     for i, edition in enumerate(orders):
         if i == 1 and not lines:
             continue
-        data = b"".join(files[k] for k in orders[edition])
+        plan = orders[edition] if baseline else sources(orders[edition], product)
+        data = b"".join(files[k] for k in plan)
         if (b"const localOcr29=" in data) != bool(i):
             raise ValueError("Unexpected OCR payload")
         if baseline and digest(data) != EXPECTED[i]:
             raise ValueError("Not byte-identical to baseline: " + BASELINE[i])
-        built[(BASELINE if baseline else NAMES)[i]] = data
+        name = (BASELINE if baseline else NAMES)[i]
+        if product != "Full":
+            name = FILES[product]
+        built[name] = data
     return built
 
 
@@ -120,9 +136,11 @@ def main():
     mode.add_argument("--baseline-dir", type=Path, help="Reproduce both original files and check SHA-256")
     mode.add_argument("--local-dir", type=Path, help="Local 29.1 resources with the current wizard, private output")
     parser.add_argument("--check", action="store_true", help="Compare against existing outputs, write nothing")
+    parser.add_argument("--product", choices=["Full", "Car", "Home", "Compact"], default="Full",
+                        help="Build only this product from its declared sources")
     args = parser.parse_args()
     target = ROOT / ("private/verified" if args.baseline_dir else "private/current" if args.local_dir else "dist")
-    built = assemble(args.baseline_dir, args.ocr_from, args.local_dir)
+    built = assemble(args.baseline_dir, args.ocr_from, args.local_dir, product=args.product)
     if target.resolve() != target:
         parser.error("Output directory must not be a symlink")
     if any(d and target == d.resolve() for d in (args.baseline_dir, args.local_dir)):

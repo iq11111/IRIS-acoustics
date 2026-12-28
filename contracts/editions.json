@@ -1,0 +1,25 @@
+{
+  "format": "iris.builtin-editions/1",
+  "api": "iris.ema/1",
+  "profiles": {
+    "Full": [
+      "geometry.rect",
+      "box.sealed",
+      "box.vented",
+      "environment.axial"
+    ],
+    "Compact": [
+      "geometry.rect",
+      "box.sealed",
+      "box.vented"
+    ],
+    "Sealed": [
+      "geometry.rect",
+      "box.sealed"
+    ],
+    "Vented": [
+      "geometry.rect",
+      "box.vented"
+    ]
+  }
+}

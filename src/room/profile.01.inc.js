@@ -1,3 +1,4 @@
+/* IRIS · room transfer in the bass band, exp(+i omega t).
    A cell-centred finite volume Neumann Laplacian, followed by a Chebyshev
    expansion of its complex resolvent. No dense matrix, eigenvector storage,
    FFT interpolation or separate solve per frequency. Units: m, Hz, s.

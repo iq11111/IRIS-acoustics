@@ -100,6 +100,86 @@ def occlusion(page,c):
     print('Side port behind the baffle, changed cone channels',changes,flush=True)
 
 
+def roof_resize(page):
+    """Keep sub-mm Z offsets across a live resize, removal and re-addition."""
+    page.set_viewport_size(dict(width=1920,height=994))
+    page.click('#iwProject')
+    page.click('#iwClose')
+    c=page.locator('#model3d')
+    watch(c)
+    data=shape.demonstration(json.loads(download(page)))
+    data['params'].update(w=819,h=464,d=382,t=18,vent=True,slot=False,
+        x=145,y=191,driverWall29='top',diam=254,cut=234,depth=151,driverDepth=151,
+        twin21=dict(x=402.1,y=187.5,driverWall29='top',wire='parallel',
+                    more=[dict(x=664.9,y=194.8,driverWall29='top')]),
+        px=191,py=302,portWall26='right',pd=188,pl=624)
+    opening(page,data)
+    page.click('#go20_box')
+    if page.locator('#xray').get_attribute('aria-pressed')!='true':
+        page.click('#xray')
+    expect(page.locator('#magnet')).to_have_attribute('aria-pressed','true')
+    page.locator('#front').evaluate('e=>e.click()')
+    tick(page)
+    # Turn to the right side from the front using the actual orbit gesture.
+    r=c.bounding_box()
+    x,y=r['x']+r['width']-97,r['y']+r['height']*.51
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x-math.pi/.018,y+.32/.0075,steps=6)
+    page.mouse.up()
+    tick(page)
+    original=params(download(page))
+    # The far edge is clear of the port label and the driver hit zones.
+    a,b=c.evaluate("""c=>{
+        const d=c.testProjection,r=c.getBoundingClientRect();
+        return [382,354].map(z=>{
+            const [x,y]=d.project(409.5,122.96,z);
+            return [r.left+x*r.width/d.width,r.top+y*r.height/d.height]
+        })
+    }""")
+    page.mouse.move(*a)
+    tick(page)
+    assert 'resize' in c.evaluate('c=>c.style.cursor')
+    page.mouse.down()
+    page.mouse.move(*b,steps=6)
+    tick(page)
+    page.mouse.up()
+    tick(page)
+    out=download(page)
+    q=params(out)
+    assert abs(q['d']-354)<=2,q['d']  # integer CSS pixels at low zoom
+    z=q['d']/2
+    assert head_data(q)==[('top',145,z),('top',402.1,z-3.5),('top',664.9,z+3.8)],head_data(q)
+    assert q['px']==z and q['py']==302
+    page.click('#back22')
+    assert params(download(page))==original
+    page.click('#next22')
+    assert params(download(page))==q
+    opening(page,json.loads(out))
+    assert params(download(page))==q
+    page.click('#go20_box')
+    page.click('[data-remove-head="2"]')
+    expect(page.locator('#driverCount29')).to_have_value('2')
+    assert head_data(params(download(page)))==head_data(q)[:2]
+    page.click('[data-do="twin"]:visible')
+    expect(page.locator('#driverCount29')).to_have_value('3')
+    added=params(download(page))
+    assert head_data(added)==head_data(q)[:2]+[('top',684,z)]
+    depth=page.locator('#editor input[data-k="d"]')
+    for size in (400,353,370):
+        depth.fill(str(size))
+        tick(page)
+    depth.press('Tab')
+    result=params(download(page))
+    assert head_data(result)==[('top',145,185),('top',402.1,181.5),('top',684,185)]
+    assert result['px']==185 and result['d']==370
+    depth.fill('248')
+    depth.press('Tab')
+    assert params(download(page))==result
+    stock(page,result)
+    print('Roof bank, depth drag, undo/redo, load, remove/add, typed sizes, blocked edge and SVG OK',flush=True)
+
+
 def test(page):
     page.set_default_timeout(12000)
     page.on('pageerror',lambda e: print(e.stack[:440],flush=True))
@@ -217,4 +297,6 @@ if __name__=='__main__':
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
         with local_app(browser,Path(sys.argv[1] if len(sys.argv)>1 else 'dist')) as pg:
             test(pg)
+        with local_app(browser,Path(sys.argv[1] if len(sys.argv)>1 else 'dist')) as pg:
+            roof_resize(pg)
         browser.close()

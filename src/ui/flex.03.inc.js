@@ -21,18 +21,19 @@
   ['Кривые и параметры REW',()=>jump14('measure'),'сравнение импеданс сверка замеры spl'],
   ['Проверки проекта',()=>showPage('report',true),'предупреждения исправить ошибки']]],
  ['Эксперименты',[
-  ['Улица, комната и машина',()=>openEnvironment15(),'среда помещение авто салон земля рэв rew расстояние передаточная функция'],
-  ['Прослушивание',()=>openMusic19(),'музыка бас ABX'],['ЧВ для автомобиля и MCP',()=>openAgent19(),'агент багажник раскрой'],
-  ['Лаборатория IRIS @IRIS_VERSION@',overview18,'формы корректор мебель экспо'],['Выбор формы · STEP / STL',openSolid18,'импорт'],['ЗЯ + LT и ФИ',openLT18,'линквиц'],['Подбор ребра',openBrace18,'стенка'],['Рупоры и экспо',openHorn18,'камера'],['Поток 3D',openFlow18,'вихри'],['Перегородки щели',openFins18,'пластины'],['Мебель в комнате',openRoom18,'стол'],
+   [Edition10.environmentTitle(),()=>openEnvironment15(),'среда земля рэв rew расстояние передаточная функция'/*@iris:car*/+' авто салон'/*@iris:end*//*@iris:room*/+' помещение'/*@iris:end*/],
+  ['Прослушивание',()=>openMusic19(),'музыка бас ABX'],/*@iris:car*/['ЧВ для автомобиля и MCP',()=>openAgent19(),'агент багажник раскрой'],/*@iris:end*/
+   /*@iris:car*/['Дверь автомобиля · установка',()=>DoorFit10.open(),'проставка стекло зазор'],/*@iris:end*/
+  ['Лаборатория IRIS @IRIS_VERSION@',overview18,'формы корректор экспо'/*@iris:room*/+' мебель'/*@iris:end*/],['Выбор формы · STEP / STL',openSolid18,'импорт'],['ЗЯ + LT и ФИ',openLT18,'линквиц'],['Подбор ребра',openBrace18,'стенка'],['Рупоры и экспо',openHorn18,'камера'],['Поток 3D',openFlow18,'вихри'],['Перегородки щели',openFins18,'пластины'],/*@iris:room*/['Мебель в комнате',openRoom18,'стол'],/*@iris:end*/
   ['Вихри и шум порта',()=>openVortex17(),'срыв свист кромка раструб турбулентность wav'],
   ['Воздух · порт и динамик',()=>openAir16(),'скорость поток движение анимация порт мультитон все частоты'],
   ['Фаза · сложение давлений',()=>openPhasor15(),'волны планар полярность интерференция сумма давление задержка'],
   ['Метки замечаний на модели',()=>showPage('report',true),'скрыть вернуть показать предупреждения проверки']]], 
- ['Комната',[
+/*@iris:room*/ ['Комната',[
   ['Расстановка и моды 3D',()=>$('roomBtn9').click(),'прямоугольник измерение rt60'],
   ['Контур и потолок',()=>openSpace14(),'г-образная помещение крыша скат комната'],
   ['Дом, пол и опоры',()=>openSpace14(null,'floor'),'вибрации шипы ножки резина кирпич панель 60 гц']]]
- ];
+/*@iris:end*/ ];
  if(p.ortho27)groups.splice(0,groups.length,['Ортогональная АС Носова',[
    ['Восстановить проект',()=>openBackup21(),'автосохранение резервная копия'],
    ['Угол наклона перегородки',()=>$('o27_angle')?.focus(),'разрез градусы наклон луч'],
@@ -318,7 +319,7 @@ function openCoil14(section='size'){
  mode();resetEstimate();tab14(section==='heat'?'heat':'size')
 }
 
-;// Separate optional scenario. Opening or editing it never overwrites the
+/*@iris:room*/;// Separate optional scenario. Opening or editing it never overwrites the
 // classic rectangular room, the measurement, or an unfinished draft.
 function validateSpace14(v){
  const check=(ok,label)=>{if(!ok)throw Error('Проверьте комнату. '+label)};
@@ -667,7 +668,7 @@ function openSpace14(rect=null,start='shape'){
  D.addEventListener('close',()=>{closed=true;serial++;clearTimeout(timer);worker?.terminate();viewer.dispose();chart.dispose();URL.revokeObjectURL(url);D.remove()},{once:true});
  form();schedule(1)
 }
-
+/*@iris:end*/
 ;// Explanations operate only on rendered results. No different beginner solver.
 /* IRIS · The existing exact-frequency model supplies the drive, losses,
  * filters, thermal correction (via working()) and complex branch currents.

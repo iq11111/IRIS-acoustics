@@ -214,12 +214,12 @@ function startPi25(d,grams){
  }
  function first(){
   // No request is made until the visitor chooses a link. A downloaded HTML
-  // may have no sibling files. Point those users to this version's source.
+  // may have no sibling files. Identify the public baseline explicitly.
   const web=/^https?:$/.test(location.protocol),repo='https://github.com/iq11111/IRIS-acoustics',
         branch='preview/@IRIS_VERSION@-@IRIS_BUILD@',outside=' target="_blank" rel="noopener noreferrer"';
-  const files='<div id="iwFiles8">'+
-   (web?'<a id="iwDownload8" href="./index.html" download="IRIS-Wavecraft-@IRIS_VERSION@-Preview-@IRIS_BUILD@.html">Скачать HTML</a>':'')+
-   (web?'<a id="iwSource8" href="./IRIS-source.zip" download>Исходный код ZIP</a>':'<a id="iwSource8" href="'+repo+'/tree/'+branch+'"'+outside+'>Исходный код</a>')+
+  const files='<div id="iwFiles8"><a id="iwEditions10" href="'+Edition10.back()+'">Все редакции</a><button type="button" id="iwModules3">Модули 3A</button>'+
+   (web?'<a id="iwDownload8" href="./@IRIS_FILENAME@" download>Скачать HTML</a>':'')+
+   (web?'<a id="iwSource8" href="./IRIS-source.zip" download>Исходный код ZIP</a>':'<a id="iwSource8" href="'+repo+'/tree/'+branch+'"'+outside+'>Исходный код на GitHub</a>')+
    '<a id="iwLicense8" href="'+(web?'./LICENSE.txt':repo+'/blob/'+branch+'/LICENSE')+'"'+outside+'>AGPL v3</a>'+
    '<a id="iwReport8" href="'+repo+'/issues"'+outside+'>Сообщить об ошибке</a></div>';
-  return '<p id="iwVas8">В старых проектах сверьте импортированный Vas с паспортом. IRIS показывает Vas в литрах.</p>'+files+
+  return '<p id="iwVas8"><strong id="iwEngineering2">@IRIS_PRODUCT@ · Ядро 3A</strong> <span>В старых проектах сверьте импортированный Vas с паспортом. IRIS показывает Vas в литрах.</span></p>'+files+

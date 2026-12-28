@@ -92,4 +92,3 @@ const Profile15=(()=>{
 if(typeof module!=='undefined'&&module.exports)module.exports=Profile15;
 
 ;
-/* IRIS · room transfer in the bass band, exp(+i omega t).

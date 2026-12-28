@@ -62,18 +62,17 @@ def direct(p):
  node="""const x=require('./tests/sealed-oracle.cjs').fixture(.0009);
   console.log(JSON.stringify([x,require('./src/core/sealed.cjs').solve(x)]));"""
  q,want=json.loads(subprocess.check_output(['node','-e',node],cwd=ROOT))
- ui=json.loads((ROOT/'layout.json').read_text())['preview']
- tag=ui['release']+' Preview №'+str(ui['build'])
- prefix='IRIS Wavecraft · '+tag+' · '
- expect(p).to_have_title(prefix+'Проектирование акустики')
- expect(p.locator('#iw20 .iwHead small')).to_contain_text(tag)
- expect(p.locator('#iwSource8')).to_have_attribute('href','https://github.com/iq11111/IRIS-acoustics/tree/preview/'+ui['release']+'-'+str(ui['build']))
+ expect(p.locator('#iwEngineering2')).to_be_visible()
+ preview=json.loads((ROOT/'layout.json').read_bytes())['preview']
+ title='IRIS Wavecraft · '+preview['release']+' Preview №'+str(preview['build'])+' · IRIS Full'
+ expect(p).to_have_title(title)
  p.click('#iwLang29')
- expect(p).to_have_title(prefix+'Loudspeaker design')
- expect(p.locator('#iw20 .iwHead small')).to_contain_text(tag)
+ expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Core 3A')
+ expect(p.locator('#iwSource8')).to_have_attribute('href','https://github.com/iq11111/IRIS-acoustics/tree/preview/'+preview['release']+'-'+str(preview['build']))
  expect(p.locator('#iwSource8')).to_contain_text('Source code')
+ expect(p).to_have_title(title)
  p.click('#iwLang29')
- expect(p).to_have_title(prefix+'Проектирование акустики')
+ expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Ядро 3A')
  actual=json.loads(p.evaluate(HOST,q))
  print('PASS 513 points, actual SI worker, invalid topology, A/B/A, Node:',compare(want,actual),'quantities',flush=True)
 # Buffer only live material overlay replies. Their bodies come from the original application worker.

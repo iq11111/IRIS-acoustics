@@ -130,7 +130,8 @@ function editor(){
  if(tab==='speaker'){bindPane9();bindMount();$('tsOpen').onclick=()=>openMeter(p);tsBadge(p);$('driverDims').onclick=()=>openDimensions();derived()}
  all('#editor input[data-k]').forEach(el=>{
   const k=el.dataset.k;
-  el.onfocus=()=>{el.dataset.initial=JSON.stringify(p);el.select()};
+  let bankEdit=null;
+  el.onfocus=()=>{bankEdit=null;el.dataset.initial=JSON.stringify(p);el.select()};
   el.oninput=()=>{
     const v=el.valueAsNumber,q={...p,[k]:v}; if(!valid(k,v)||Math.min(q.w,q.h,q.d)<=2*q.t)return;
     if(k==='ph29'||k==='pd'){
@@ -149,13 +150,14 @@ function editor(){
     }
     if(k==='coilTemp'&&['cold','rise'].includes(p.thermal))q.thermal=q.coilTemp===q.measureTemp?'cold':'rise';
     if(k==='measureTemp'&&p.thermal==='rise'&&q.coilTemp===v)q.thermal='cold';
-    if(isElbow(p)&&['w','h','d'].includes(k))q.pl=round(p.pl+Elbow29.frame(q).D-Elbow29.frame(p).D);
+    const bankSize=Drivers29.active(p)&&['w','h','d'].includes(k);
+    if(!bankSize&&isElbow(p)&&['w','h','d'].includes(k))q.pl=round(p.pl+Elbow29.frame(q).D-Elbow29.frame(p).D);
     if(k==='disp'&&!setInstalledVolume(q,v))return;
     if(['diam','cut','driverDepth','disp'].includes(k))resolveEstimate9(q,k);
     if(['diam','cut','driverDepth','flange','t','disp'].includes(k)){
       try{editDriverGeometry(q,k)}catch{return}
     }
-    if(q.slot&&q.rib){
+    if(!bankSize&&q.slot&&q.rib){
      const axis=q.ribDir==='h'?'py':'px',reach=q.ribDir==='h'?'sw':'sh';
      if(isElbow(q)&&['w','h','d','t','sh','ribT'].includes(k)){
       Elbow29.sync(q);Elbow29.follow(q,p);
@@ -169,7 +171,16 @@ function editor(){
       if(Math.abs(old.ribX-p.ribX)<.01&&(p.ribCount===1||Math.abs(old.ribX2-p.ribX2)<.01)){fitPort(q);alignPortRibs(q)}
      }
     }
-    const adjusted=adjust(q);
+    // Typing a dimension moves the positive face. Reuse the drag rules
+    // and one original layout across successive digits and spinner steps.
+    const origin=bankEdit?.last===p?bankEdit.start:p;
+    const adjusted=bankSize?stretchCabinet(origin,k,v,false,view.magnet):adjust(q);
+    if(bankSize&&!adjusted){
+     el.setCustomValidity(document.documentElement.lang==='en'?
+      'Insufficient space. Check driver positions, ports and braces.':
+      'Недостаточно места. Проверьте положение динамиков, порт и рёбра.');
+     return
+    }
     if(!adjusted||shape29.active(adjusted)&&!shape29.calc(adjusted))return;
     if(shape29.active(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','sw','sh','diam','depth','cut'].includes(k)
        &&shape29.invalidChange(adjusted,p)){el.setCustomValidity(shape29.fit({...adjusted}));return}
@@ -187,6 +198,7 @@ function editor(){
     }
     if(p.activePR25&&['w','h','d','t'].includes(k))adjusted.pr25=stretchPR25(p,adjusted,false,view.magnet);
     if(el.dataset.initial){remember();delete el.dataset.initial}
+    if(bankSize)bankEdit={start:origin,last:adjusted};
     p=adjusted;schedule()
   };
   el.onchange=()=>{

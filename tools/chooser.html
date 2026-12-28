@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17232e">
+<meta name="description" content="IRIS Wavecraft · @VERSION@. Расчёт акустических систем. Четыре автономные редакции для браузера.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>IRIS Wavecraft · @VERSION@</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#162e40;--muted:#52687a;--line:#d3e0e5;--page:#f2f6f7;--teal:#006e6c;--paper:white;--head:#17232e}
+html[lang=ru] [lang=en],html[lang=en] [lang=ru]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f18c3d;outline-offset:4px}
+button,summary,a{touch-action:manipulation}
+header{background:var(--head);color:white}
+.wrap{width:min(1264px,calc(100% - 80px));margin:auto}
+.brand-row,.brand,.lang,.actions,.brand-copy,.file,.footer-row,.facts,.links{display:flex;align-items:center}
+.brand-row{min-height:78px;gap:24px}
+.brand{gap:11px}
+.brand img{width:54px;height:auto;display:block}
+.brand-copy{flex-direction:column;align-items:start;gap:6px}
+.brand-copy svg{width:173px;display:block}
+.brand-copy small{color:#d0dae1;font:600 10px/1 Arial,sans-serif;letter-spacing:1.2px}
+.build{color:#d3dfe5;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:550;margin-left:auto;white-space:nowrap}
+.build:before{content:"";width:7px;height:7px;background:#f6ba65;border-radius:10px}
+.lang{border:1px solid #4e616a;border-radius:10px;padding:3px;gap:2px}
+.lang button{border:0;border-radius:6px;background:none;color:#cee0e6;cursor:pointer;padding:8px 13px;font-size:13px;font-family:inherit;font-weight:650;line-height:1.25}
+.lang button[aria-pressed=true]{background:#d7f4f0;color:#095d5b}
+.lang button:hover{box-shadow:inset 0 0 0 1px #99c5c3}
+main.wrap{flex:1;margin:0 auto}
+.intro{text-align:center;margin:clamp(32px,6vh,70px) auto clamp(24px,4vh,44px)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,3.25vw,46px);letter-spacing:-.038em;line-height:1.15;font-weight:700}
+.intro p{font-size:clamp(15px,1.35vw,18px);margin-top:12px;color:var(--muted);text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+article{display:flex;flex-direction:column;min-width:0;isolation:isolate;background:var(--paper);border:1px solid var(--line);border-radius:19px;overflow:hidden;box-shadow:0 2px 3px #17232e06,0 8px 24px #18304604;transition:box-shadow .16s,border-color .16s}
+article:hover,article:focus-within{box-shadow:0 6px 28px #162e4010;border-color:var(--edge)}
+.art{display:flex;justify-content:center;align-items:center;background-color:var(--tint);position:relative;overflow:hidden;min-height:132px;height:clamp(142px,12vw,166px)}
+.art:before{content:"";position:absolute;inset:0;background:radial-gradient(var(--edge) .8px,transparent 1px) center / 16px 16px;opacity:.52;mask-image:linear-gradient(100deg,#0004,#000,#0005)}
+.art svg{position:relative;width:88%;height:91%;overflow:visible;color:var(--tone);stroke-linejoin:round;stroke-linecap:round;fill:none;stroke:currentColor;stroke-width:2.15}
+.art .face{fill:var(--wash)}
+.art .side{fill:var(--edge)}
+.art .white{fill:var(--paper)}
+.art .solid{fill:currentColor}
+.art .accent{stroke:#ed813a}
+.art .dot{fill:#f69346;stroke:none}
+.art .guide{stroke-width:1.25;stroke-dasharray:3 5;opacity:.62}
+[data-product=Car]{--tint:#e0f3f0;--wash:#b4e3da;--tone:#086e69;--edge:#7ec6bc}
+[data-product=Home]{--tint:#e7f0fb;--wash:#bfd8f5;--tone:#305f96;--edge:#95bce6}
+[data-product=Compact]{--tint:#fcf1df;--wash:#f9d99f;--tone:#8b5420;--edge:#e7b768}
+[data-product=Full]{--tint:#eceafa;--wash:#d0caf6;--tone:#554b98;--edge:#aaa0de}
+.copy{padding:22px 21px 21px;display:flex;align-items:stretch;flex-direction:column;flex:1;gap:11px}
+h2{font-size:clamp(19px,1.55vw,23px);font-weight:690;letter-spacing:-.025em;line-height:1.23;text-wrap:balance}
+.description{font-size:15px;line-height:1.48;color:var(--muted);margin:0 0 8px;flex:1;text-wrap:pretty}
+.file{gap:7px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.file svg,.download svg,.open svg,.facts>svg,.links svg{flex:none;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:17px;height:17px}
+.file svg{color:var(--muted)}
+.bytes{font-size:12.5px;font-weight:400;color:var(--muted)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.actions a{border-radius:9px;text-decoration:none;font-weight:620;font-size:14px;min-height:44px;padding:8px 4px;display:flex;justify-content:center;align-items:center;gap:7px}
+.open{color:white;background:var(--teal)}
+.open:hover{background:#005b5a}
+.download{color:var(--ink);border:1px solid #bdcfd6}
+.download:hover{color:var(--teal);border-color:var(--teal);background:var(--page)}
+.facts{gap:17px;margin:24px 0 28px;padding:19px 22px;border-radius:14px;border:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
+.facts>svg{width:30px;height:30px;stroke:var(--teal);stroke-width:1.5}
+.facts>div{flex:1 1 480px;min-width:0}
+.facts strong{display:block;font-size:16px;line-height:1.4}
+.facts p{font-size:14px;margin-top:4px;color:var(--muted)}
+.facts button{cursor:pointer;background:none;font:inherit;font-size:14px;font-weight:620;display:flex;gap:10px;align-items:center;padding:9px 0;border:0;color:var(--teal)}
+.facts button:after{content:"";width:7px;height:7px;transform:rotate(45deg);border-bottom:2px solid;border-right:2px solid;position:relative;top:-2px}
+.facts button[aria-expanded=true]:after{transform:rotate(225deg);top:2px}
+#method{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:20px 36px;border-top:1px solid var(--line);padding:20px 0 6px}
+#method[hidden]{display:none}
+#method h3{font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.footer-row{justify-content:space-between;gap:17px;flex-wrap:wrap;padding:22px 0}
+.links{gap:8px 22px;flex-wrap:wrap}
+.links a{display:inline-flex;align-items:center;gap:6px;font-weight:550;text-decoration:none}
+.links a:hover,.facts button:hover{text-decoration:underline}
+@media(max-width:1240px){
+ .file{gap:5px}.bytes{font-size:11.5px} .wrap{width:calc(100% - 44px)}.grid{gap:13px}.copy{padding:19px 16px}.actions{gap:6px}.actions a{font-size:13px;gap:4px}.description{font-size:14px}
+}
+@media(min-width:1061px) and (max-width:1130px){.open svg,.file svg{display:none}.copy{padding:18px 14px}.file{gap:5px}.bytes{font-size:11px}}
+@media(max-width:1060px){
+ .grid{max-width:810px;margin:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.facts{max-width:810px;margin:22px auto 30px}.art{height:136px}
+ .copy{gap:8px;padding:18px 20px}.description{margin-bottom:5px}.actions a{font-size:14px}h2{font-size:21px}
+ .intro{margin:32px 0 27px}.brand-row{min-height:72px}
+}
+@media(min-width:601px) and (max-width:690px){.file svg{display:none}.file{font-size:13px}.bytes{font-size:11px}}
+@media(max-width:740px){
+ .wrap{width:calc(100% - 32px)}.grid{gap:12px}.brand-row{gap:14px}.brand-copy svg{width:143px}.brand img{width:43px}
+ .facts{align-items:flex-start;gap:12px;padding:18px}.facts>div{flex-basis:calc(100% - 46px)}.facts button{margin-left:42px}
+ .copy{padding:16px}.build{font-size:13px}.lang button{padding-inline:10px}
+ #method{grid-template-columns:1fr}.intro p{max-width:32em;margin-inline:auto}
+}
+@media(max-width:600px){
+ .grid,.facts{max-width:440px}.grid{grid-template-columns:minmax(0,1fr);gap:18px}
+ .brand-row{min-height:68px;gap:8px}.brand{gap:7px}.brand img{width:38px}.brand-copy svg{width:125px}
+ .brand-copy small{font-size:9px}.build{display:none}.lang{margin-left:auto}
+ .intro{margin:23px auto 21px}.intro h1{font-size:29px}.intro p{font-size:15px;max-width:27em;line-height:1.45;margin-top:8px}
+ .intro .mobile-build{display:block;font-weight:650;font-size:12px;letter-spacing:.05em;color:var(--teal);margin-bottom:6px}
+ .copy{padding:17px 20px 20px;gap:9px}.description{font-size:15px;line-height:1.4}.art{height:126px}.actions{gap:10px}
+ .facts button{margin-left:0;padding:4px 0}.facts>svg{display:none}.facts>div{flex-basis:100%}.footer-row{justify-content:center;text-align:center;padding:18px 0}.links{justify-content:center;gap:12px 19px}
+}
+@media(min-width:601px){.mobile-build{display:none}}
+@media(max-width:360px){.copy{padding:16px}.actions{gap:7px}.actions a{font-size:13px}.intro h1{font-size:26px}.brand-copy svg{width:113px}.wrap{width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap brand-row">
+  <div class="brand">@LOGO@<div class="brand-copy">@WORDMARK@<small>By МИХАЛЫЧ</small></div></div>
+  <span class="build">@VERSION@</span>
+  <div class="lang" role="group" aria-label="Язык / Language">
+   <button type="button" lang="zxx" data-lang="ru" aria-pressed="true" aria-label="Русский">RU</button>
+   <button type="button" lang="zxx" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+ <section class="intro">
+  <span class="mobile-build">@VERSION@</span>
+  <h1><span lang="ru">Выберите редакцию IRIS</span><span lang="en">Choose your IRIS edition</span></h1>
+  <p lang="ru">Откройте программу в браузере или скачайте один HTML-файл для работы без интернета.</p>
+  <p lang="en">Open in your browser or download a single HTML file to work offline.</p>
+ </section>
+ <section class="grid" aria-label="Редакции / Editions">
+  <article data-product="Car">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <ellipse cx="118" cy="119" rx="102" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M17 108h207M34 44h176"/>
+    <path class="face" d="M22 96v-22l15-6 14-26h79q15 0 28 12l23 17 25 6 10 10v16l-17 3H39l-16-3Z"/>
+    <path class="white" d="M59 49h71q12 0 22 9l16 13H49Z"/>
+    <path d="m104 49 1 22m33-21 10 21M24 83h12m77-4h12m8 17h21m60-8h-10l-6-5m-48-12v25M41 41h21"/>
+    <circle class="solid" cx="61" cy="103" r="16"/><circle class="white" cx="61" cy="103" r="8"/>
+    <circle class="solid" cx="180" cy="103" r="16"/><circle class="white" cx="180" cy="103" r="8"/>
+    <path class="white" d="M70 55h27v39H70z"/><circle class="face" cx="83.5" cy="78" r="9.5"/><circle class="solid" cx="83.5" cy="78" r="3"/>
+    <path d="M78 61h11"/><path class="accent" stroke-width="3" d="M105 65q9 11 0 22m7-27q15 16 0 32m8-36q20 20 0 40"/>
+   </svg></div>
+   <div class="copy">
+    <h2><span lang="ru">Автозвук</span><span lang="en">Car Audio</span></h2>
+    <p class="description" lang="ru">Короба и порты, монтаж в двери, ЧВ для багажника и отклик салона по замеру.</p>
+    <p class="description" lang="en">Boxes and ports, door fit, trunk quarter-wave design and measured cabin response.</p>
+    @CAR@
+   </div>
+  </article>
+  <article data-product="Home">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <ellipse cx="120" cy="120" rx="83" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M32 118h178M120 18v90"/>
+    <path class="side" d="m43 61 77-42 77 42-5 7-72-40-72 40z"/>
+    <path d="M55 66v50h130V66M96 116h48"/>
+    <path class="white" d="M64 55h30v61H64zM146 55h30v61h-30z"/>
+    <g class="face"><circle cx="79" cy="91" r="10"/><circle cx="161" cy="91" r="10"/></g>
+    <g class="solid"><circle cx="79" cy="68" r="4"/><circle cx="161" cy="68" r="4"/><circle cx="79" cy="91" r="2.8"/><circle cx="161" cy="91" r="2.8"/></g>
+    <path d="M73 108h12m70 0h12"/>
+    <path class="accent" d="M101 71q9 11 0 22m7-27q14 16 0 32m31-27q-9 11 0 22m-7-27q-14 16 0 32" stroke-width="2.7"/>
+   </svg></div>
+   <div class="copy">
+    <h2><span lang="ru">Домашняя акустика</span><span lang="en">Home Acoustics</span></h2>
+    <p class="description" lang="ru">Колонки и акустика комнаты. Расстановка, моды, влияние мебели и карта баса.</p>
+    <p class="description" lang="en">Loudspeaker and room design. Placement, modes, furniture and bass maps.</p>
+    @HOME@
+   </div>
+  </article>
+  <article data-product="Compact">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <ellipse cx="119" cy="123" rx="70" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M64 46h-9v70h10m18 13h71M162 36h17v64h-16"/>
+    <path class="side" d="m135 46 27-13v71l-27 14Z"/>
+    <path class="face" d="m74 37 28-12 60 8-27 13Z"/>
+    <path class="white" d="m74 37 61 9v72l-61-9Z"/>
+    <ellipse class="face" cx="104.5" cy="74" rx="21" ry="22"/>
+    <ellipse class="white" cx="104.5" cy="74" rx="15" ry="16"/>
+    <circle class="solid" cx="104.5" cy="74" r="6"/>
+    <path d="m94 102 20 3"/>
+    <path d="m48 52 7-7 7 7m-14 57 7 7 7-7m112-67 5-6 5 6m-10 52 5 6 5-6" stroke-width="1.6"/>
+   </svg></div>
+   <div class="copy">
+    <h2>IRIS Compact</h2>
+    <p class="description" lang="ru">Один динамик в прямоугольном ЗЯ или ФИ с одной прямой трубой. Без 3D и расчёта среды.</p>
+    <p class="description" lang="en">One driver in a rectangular sealed or vented box with a single straight tube. No 3D or room tools.</p>
+    @COMPACT@
+   </div>
+  </article>
+  <article data-product="Full">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <ellipse cx="119" cy="122" rx="90" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M44 41v77h150M118 19h76v44"/>
+    <path class="face" d="m44 51 32-17 90 15-34 19z"/>
+    <path class="side" d="m132 68 34-19v55l-34 18z"/>
+    <path class="white" d="m44 51 88 17v54l-88-16z"/>
+    <ellipse class="face" cx="72" cy="84" rx="19" ry="20"/>
+    <ellipse class="white" cx="72" cy="84" rx="13" ry="14"/>
+    <circle class="solid" cx="72" cy="84" r="5"/>
+    <ellipse class="solid" cx="111" cy="91" rx="9" ry="10"/>
+    <path class="white" d="m110 31 27-14 78 13-28 15-1 41-76-14Z"/>
+    <path class="side" d="m187 45 28-15v41l-29 15z"/>
+    <path class="face" d="m110 31 77 14-1 41-76-14Z"/>
+    <path class="white" d="m116 38 64 12v28l-64-11Z"/>
+    <path d="m121 62 10-12 7 8 10-12 8 18 8-8 11 2" stroke-width="2.5"/>
+    <circle class="dot" cx="148" cy="46" r="3.8"/>
+   </svg></div>
+   <div class="copy">
+    <h2>IRIS Full</h2>
+    <p class="description" lang="ru">Все оформления, 3D, раскрой, измерения, комната, салон и лаборатория IRIS.</p>
+    <p class="description" lang="en">All enclosures and environments, 3D, cut lists, measurements and experimental lab tools.</p>
+    @FULL@
+   </div>
+  </article>
+ </section>
+ <section class="facts">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6v13h20M5 13h3l3-10 3 14 2-9 2 5h4"/></svg>
+  <div>
+   <strong lang="ru">Один и тот же расчётный движок для поддерживаемых моделей</strong>
+   <strong lang="en">The same calculation engine for shared models</strong>
+   <p lang="ru">Размер файла зависит от набора инструментов. Натурная проверка не завершена.</p>
+   <p lang="en">File size depends on the tools included. Physical validation is incomplete.</p>
+  </div>
+  <button id="about" type="button" aria-controls="method" aria-expanded="false"><span lang="ru">Модели и проверки</span><span lang="en">Models and tests</span></button>
+  <div id="method" hidden>
+   <div>
+    <h3 lang="ru">Какие расчёты совпадают</h3><h3 lang="en">What we compared</h3>
+    <p lang="ru">В четырёх редакциях сверены ЗЯ и ФИ с одинаковыми входными данными по 513 частотам. Проверены 120 сценариев ЗЯ, 216 сценариев ФИ и 52 контрольных проекта Full. Это численные тесты. Для оценки реальной системы нужны замеры.</p>
+    <p lang="en">All four editions were compared at 513 frequencies on identical sealed and vented inputs. Tests cover 120 sealed cases, 216 vented cases and 52 Full reference projects. These are numerical tests. Real systems need measurements.</p>
+   </div>
+   <div>
+    <h3 lang="ru">Границы модели</h3><h3 lang="en">Model limits</h3>
+    <p lang="ru">Ядро 3A работает в малосигнальном режиме. Для ЗЯ и ФИ в Compact нужен прямоугольный корпус и один динамик. Для ФИ нужна одна прямая круглая труба постоянного сечения. Другие оформления, сложные порты и группы головок используют прежние модели. Оценки салона, комнаты и лабораторные режимы экспериментальны.</p>
+    <p lang="en">Core 3A is a small-signal model. Compact supports one driver in a rectangular box. Vented boxes require a single straight round tube of constant cross-section. Other alignments, complex vents and multiple drivers use legacy models. Cabin, room and lab tools are experimental.</p>
+   </div>
+   <div>
+    <h3 lang="ru">Перенос проекта</h3><h3 lang="en">Moving a project</h3>
+    <p lang="ru">Сохраните JSON перед переходом. У каждой редакции своя автокопия в браузере. Для переноса из конструктора Full выберите «Модули 3A» → «Снимок редактора» → «Копия для Compact». Если нужного модуля нет, сохраните исходный файл и откройте его в совместимой редакции.</p>
+    <p lang="en">Save a JSON file before switching. Each edition has a separate browser autosave. To transfer from the Full editor, choose Modules 3A → Editor snapshot → Copy for Compact. If a required module is missing, keep the original file and reopen it in a compatible edition.</p>
+   </div>
+   <div>
+    <h3 lang="ru">Что входит в Preview</h3><h3 lang="en">About this preview</h3>
+    <p lang="ru">Sealed и Vented служат для технических тестов. В Автозвуке можно проверить зазоры в двери. Акустическая модель двери и расчёт пассивных кроссоверов пока в разработке. Размеры указаны для автономных HTML. 1 KB = 1 000 байт, 1 MB = 1 000 000 байт.</p>
+    <p lang="en">Sealed and Vented are technical test builds. Car Audio checks door mounting clearances. The acoustic door model and passive crossover design are in development. Sizes describe standalone HTML files. 1 KB = 1,000 bytes and 1 MB = 1,000,000 bytes.</p>
+   </div>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap footer-row">
+ <div>IRIS Wavecraft · By МИХАЛЫЧ</div>
+ <nav class="links" aria-label="Ссылки / Links">
+  <a href="./IRIS-source.zip" download><span lang="ru">Исходный код ZIP</span><span lang="en">Source ZIP</span></a>
+  <a href="https://github.com/iq11111/IRIS-acoustics/tree/preview/@BRANCH@" target="_blank" rel="noopener noreferrer">GitHub</a>
+  <a href="https://github.com/iq11111/IRIS-acoustics/releases/tag/v@TAG@" target="_blank" rel="noopener noreferrer"><span lang="ru">Выпуск</span><span lang="en">Release</span></a>
+  <a href="https://github.com/iq11111/IRIS-acoustics/issues" target="_blank" rel="noopener noreferrer"><span lang="ru">Сообщить об ошибке</span><span lang="en">Report a bug</span></a>
+  <a href="./LICENSE.txt" target="_blank" rel="noopener noreferrer">AGPL v3</a>
+ </nav>
+</div></footer>
+<script>
+(()=>{
+ 'use strict';
+ const web=location.protocol==='https:'||location.protocol==='http:';
+ // Preserve the old explicit full-editor entry, including its journal key.
+ // The canonical directory URL always opens the chooser.
+ if(web&&location.pathname.endsWith('/index.html')){
+  location.replace('./@FULLFILE@?from=index'+location.hash);return
+ }
+ const root=document.documentElement,key='iris.ui.language';
+ function set(lang){
+  root.lang=lang;
+  for(const el of document.querySelectorAll('[data-lang]'))el.setAttribute('aria-pressed',String(el.dataset.lang===lang));
+  try{localStorage.setItem(key,lang)}catch{}
+  for(const a of document.querySelectorAll('a.open'))a.hash=lang==='en'?'en':''
+ }
+ let current='ru';
+ try{if(localStorage.getItem(key)==='en')current='en'}catch{}
+ if(['#ru','#en'].includes(location.hash))current=location.hash.slice(1);
+ set(current);
+ for(const el of document.querySelectorAll('[data-lang]'))el.onclick=()=>{
+  set(el.dataset.lang);
+  if(['#ru','#en'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
+ };
+ window.addEventListener('pageshow',e=>{if(e.persisted){try{set(localStorage.getItem(key)==='en'?'en':'ru')}catch{}}});
+ const toggle=document.getElementById('about'),method=document.getElementById('method');
+ toggle.onclick=()=>{method.hidden=!method.hidden;toggle.setAttribute('aria-expanded',String(!method.hidden))};
+})();
+</script>
+</body>
+</html>

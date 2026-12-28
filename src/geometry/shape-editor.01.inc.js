@@ -1822,7 +1822,7 @@ function openSolid18(insert=false){
  '<div id="soab" class="i18note"></div><details><summary>Условия сравнения и метод</summary><p class="i18note" id="soparams"></p>'+
  '<p class="i18note">IRIS использует модель Тиля и Смолла. Из внутреннего объёма вычитаем вытеснение динамика, распорок и порта проекта. Эквивалентный объём учитывает наполнитель. Загружайте для АЧХ пустую полость до этих вычетов. Если они уже заложены в STL, потребуется скорректировать входные данные. График использует объём выбранной полости и параметры предлагаемого порта. Пространственные моды, дифракция и резонансы стенок в эту оценку не входят. График ограничен 200 Гц и ориентиром c/(2L), где L — наибольший габарит среди двух вариантов. Этот ориентир не гарантирует отсутствия низких мод сложной полости.</p>'+
  '<p class="i18note">Объём многогранника по ориентированным граням равен |Σ a·(b×c)|/6. Для тел вращения интегрируется площадь сечения. У капли радиус пропорционален √(1−x²)·(1−a·x), x от −1 до 1 по высоте. У яйца a = 0,32. Изогнутые поверхности на рисунке разбиты на треугольники. Список форм опирается на справку BassBox 6 Pro, Index. Размеры задают внутренние габариты.</p></details>'+
- '<details id="soCompare"><summary>Подбор НЧ и мидбаса · ниша двери</summary></details>'+
+/*@iris:car*/ '<details id="soCompare"><summary>Подбор НЧ и мидбаса · ниша двери</summary></details>'+/*@iris:end*/
  '</div></div></div>');
  const $=id=>dialog.querySelector('#so'+id);
  const note=(id,msg)=>$(id).textContent=msg;
@@ -1959,9 +1959,9 @@ function openSolid18(insert=false){
    if(next){s=next.s;source=next.source}
   }catch{}
  }
- const refreshDrivers=driverSelection29($('Compare'),()=>({s,mesh}));
+/*@iris:car*/ const refreshDrivers=driverSelection29($('Compare'),()=>({s,mesh}));/*@iris:end*/
  function refresh(){
-  $('Compare').hidden=true;mesh=candidate=padProject=null;
+  /*@iris:car*/$('Compare').hidden=true;/*@iris:end*/mesh=candidate=padProject=null;
   $('padSVG').disabled=true;$('BareOption').hidden=true;
   $('apply29').disabled=true;$('fitSize').hidden=true;canApply=false;
   for(const id of ['padVolume','padSize','size','result','ab','previewNote','fit29','params'])note(id,'');
@@ -1970,7 +1970,7 @@ function openSolid18(insert=false){
   if(reading||failed)return;
   try{
    T.clean(s);mesh=T.shape(s);
-   $('Compare').hidden=false;refreshDrivers();
+/*@iris:car*/   $('Compare').hidden=false;refreshDrivers();/*@iris:end*/
    note('size',vec(mesh.span)+' мм · '+mm(mesh.L)+' л');
    note('previewNote',(s.kind==='cad'?(s.cad.step?'STEP · ':'STL · ')+mesh.f.length+' граней · '+(s.cad.walls?'внутренняя оболочка':'тело воздуха')+' · 1 ед. = '+fmt(s.cad.unit,1)+' мм. ':'')+
      (s.stretch?'Масштаб по осям × '+s.stretch.map(x=>fmt(x,3)).join(' / '):''));
@@ -1987,9 +1987,9 @@ function openSolid18(insert=false){
      mesh=m.airMesh;
      note('size',vec(mesh.span)+' мм · '+mm(m.L)+' л');
      note('padVolume','По сегментам · '+fmt(m.L,3)+' л до вычетов');
-     note('previewNote',shape29.planar29(candidate)?'Наружные размеры учитывают толщину панелей по нормали и запилы.':'Расчёт и раскрой по сегментам. Размеры заготовки до дополнительных срезов.');
+     note('previewNote',shape29.planar29(candidate)?'Наружные размеры учитывают толщину панелей по нормали и запилы.':'Расчёт и раскрой по сегментам. Размеры заготовки до дополнительных срезов.');/*@iris:car*/
      refreshDrivers()
-    }
+/*@iris:end*/    }
     const sketch=!!reason&&(s.kind==='cad'||T.padKinds.has(s.kind)&&!s.pad);
     $('BareOption').hidden=!sketch;
     if(mesh.pad||m?.cells&&s.pad){
@@ -2119,7 +2119,7 @@ function openSolid18(insert=false){
 
 
 ;
-// IRIS 18. An independent snapshot of the existing rectangular or contour room.
+/*@iris:room*/// IRIS 18. An independent snapshot of the existing rectangular or contour room.
 function cleanFurniture18(v){
  if(v==null)return null;
  const check=b=>{if(!b)throw Error('Проверьте расстановку мебели, размеры и параметры комнаты.')};
@@ -2629,7 +2629,7 @@ function openRoom18(initial={}){
 
 
 ;
-
+/*@iris:end*/
 // IRIS · MAC projection in a duct. Coordinates in mm for geometry, SI in the solver.
 // No dependencies outside this closure: copied verbatim to a local Worker.
 function solveFlow18(o,report=()=>{}){
@@ -4177,7 +4177,7 @@ function assembly18(d,anchor){
 }
 
 ;
-try{const saved=bridge19.enabled?null:(localStorage.getItem(storage)||localStorage.getItem('iris.boxlab.v28')||localStorage.getItem('iris.boxlab.v27')||localStorage.getItem('iris.boxlab.v26')||localStorage.getItem('iris.boxlab.v25')||localStorage.getItem('iris.boxlab.v24')||localStorage.getItem('iris.boxlab.v23')||localStorage.getItem('iris.boxlab.v22')||localStorage.getItem('iris.boxlab.v21')||localStorage.getItem('iris.boxlab.v20')||localStorage.getItem('iris.boxlab.v19')||localStorage.getItem('iris.boxlab.v18')||localStorage.getItem('ris.boxlab.v1'));if(saved){const record31=JSON.parse(saved);p=validate(record31);if(mouthChanged31(record31,p))setTimeout(()=>notify(mouthNotice31()),100)}}catch{restoreFailed15=true}
+try{const saved=bridge19.enabled?null:(localStorage.getItem(storage)||(Edition10.id==='Full'&&(localStorage.getItem('iris.boxlab.v28')||localStorage.getItem('iris.boxlab.v27')||localStorage.getItem('iris.boxlab.v26')||localStorage.getItem('iris.boxlab.v25')||localStorage.getItem('iris.boxlab.v24')||localStorage.getItem('iris.boxlab.v23')||localStorage.getItem('iris.boxlab.v22')||localStorage.getItem('iris.boxlab.v21')||localStorage.getItem('iris.boxlab.v20')||localStorage.getItem('iris.boxlab.v19')||localStorage.getItem('iris.boxlab.v18')||localStorage.getItem('ris.boxlab.v1'))));if(saved){const record31=JSON.parse(saved);p=validate(record31);if(mouthChanged31(record31,p))setTimeout(()=>notify(mouthNotice31()),100)}}catch{restoreFailed15=true}
 let future22=[],lastProject22=null,historyBusy22=false,mark22=false,group22=null;
 function push22(a,str){
  if(a.at(-1)!==str)a.push(str);

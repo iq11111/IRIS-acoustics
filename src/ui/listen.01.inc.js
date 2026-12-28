@@ -90,7 +90,7 @@ function physical29(){
 
 function setupMusic19(){
  const el=k=>$('a19'+k),root=$('iris19'),toggle=$('listen19'),btn=el('play'),modes=all('[data-a19]');
- let engine=new AudioDSP19(),mode='live',clip=null,held={},blind=null,ready=false,loading=false,exporting=false,title='',sent=0,last=0,analysis=null,job=null,room=null,tag='',raf=0,peaks=[],tagged=null,warning='',rounds=0,wins=0;
+ let engine=new AudioDSP19(),mode='live',clip=null,held={},blind=null,ready=false,loading=false,exporting=false,title='',sent=0,last=0,analysis=null,job=null,/*@iris:room*/room=null,tag='',/*@iris:end*/raf=0,peaks=[],tagged=null,warning='',rounds=0,wins=0;
 
  let trace29=null,workerLive29=null,url29=null,lastBuffer29=null,solved29=null,slowFrame29=0,timer29=0,userTrack29=false,active29=false,animated29=0;
  const deck29=$('motion29'),run29=$('run29'),slow29=$('slow29'),status29=$('summary29'),events29=$('events29'),cal29=$('cal29');

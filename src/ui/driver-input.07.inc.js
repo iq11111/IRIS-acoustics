@@ -24,7 +24,7 @@
  resetBounds(trace?.min,trace?.max);refresh();$('dialog').scrollTop=0
 }
 
-;// Room model coordinates are metres. The driver centre is on the +Y face.
+/*@iris:room*/;// Room model coordinates are metres. The driver centre is on the +Y face.
 // All helpers called when restoring projects are function declarations so
 // opening an older project before the editor is initialized is safe.
 function validRoom9(v){
@@ -922,7 +922,7 @@ function openRoom9(){
     }});
   alphaChoice();updateFields();calculate();
 }
-
+/*@iris:end*/
 ;// Cabinet inspector. Keep input elements mounted for the geometry tools.
 let boxTab10='', boxKind10='', fillExpanded10=false;
 function materials10(){

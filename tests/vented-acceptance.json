@@ -1,0 +1,223 @@
+{
+  "protocol": "iris.network.stage3a.v1",
+  "base": "7b6bf3bb540c7d01b250f3a95a7920e13099cc7d",
+  "before": {
+    "html": "8876607c15c84bae026d6deb4a1c223da89cac9884758faf0fdd2df77a2ff280",
+    "gitBundle": "fde79bdb753a1ba15ebb6ced032576a941498ccd8c56c2e230581e6fe2686bf5",
+    "stage2Package": "08220336a07c259d91ff833aca61354dd225f40631613cac1b3e0314d8ff3075",
+    "preview8": "29b61b24bb92c832bcf82966d55afd0999ecc4f8",
+    "preview9": "7da8f3d19ed1ee595af7c4bacf2ce19af562fa38",
+    "manifest": "327a3cd169b24a891575eb99ec96a2ef8d0c86dd9b67a0ff0e659c94b1564675"
+  },
+  "legacy": {
+    "freq": [
+      1e-10,
+      1e-12
+    ],
+    "phase": [
+      1e-8,
+      0
+    ],
+    "gd_ms": [
+      1e-8,
+      1e-10
+    ],
+    "default": [
+      1e-9,
+      1e-10
+    ],
+    "id_count_flag": [
+      0,
+      0
+    ],
+    "csv": "byte-identical within engine",
+    "json": "structural equality"
+  },
+  "theory": {
+    "fc_Hz": [
+      1e-10,
+      1e-12
+    ],
+    "qtc": [
+      1e-11,
+      1e-12
+    ],
+    "m": [
+      1e-13,
+      1e-10
+    ],
+    "ohm": [
+      1e-10,
+      1e-10
+    ],
+    "Pa": [
+      1e-11,
+      1e-10
+    ],
+    "rad": [
+      1e-10,
+      1e-10
+    ],
+    "dB": [
+      1e-9,
+      1e-10
+    ],
+    "W": [
+      1e-11,
+      1e-10
+    ],
+    "default": [
+      1e-11,
+      1e-10
+    ],
+    "fb_Hz": [
+      1e-10,
+      1e-12
+    ],
+    "s": [
+      1e-11,
+      1e-10
+    ],
+    "m3/s": [
+      1e-12,
+      1e-10
+    ],
+    "m3": [
+      1e-13,
+      1e-10
+    ]
+  },
+  "external": {
+    "ohm": [
+      2e-7,
+      1e-8
+    ],
+    "Pa": [
+      1e-8,
+      1e-8
+    ],
+    "m": [
+      1e-11,
+      1e-8
+    ],
+    "rad": [
+      1e-7,
+      1e-8
+    ],
+    "dB": [
+      0.000001,
+      1e-8
+    ],
+    "m3/s": [
+      1e-11,
+      1e-8
+    ],
+    "default": [
+      1e-9,
+      1e-8
+    ]
+  },
+  "perf": {
+    "pairs": 3,
+    "medianIncreaseMax_ms": 0.5,
+    "medianIncreaseFrac": 0.1,
+    "p95FrameIncreaseMax_ms": 16,
+    "p95FrameIncreaseFrac": 0.15,
+    "heapExtraMiB": 2,
+    "heapIncreaseFrac": 0.15
+  },
+  "targets": {
+    "project": 52,
+    "regression": 50,
+    "IR169": 108,
+    "worker": 47,
+    "sealed": 120,
+    "ventedMin": 144,
+    "invalidMin": 24,
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "locales": [
+      "ru",
+      "en"
+    ]
+  },
+  "references": {
+    "OpenISD": {
+      "rev": "12956b87a0ebf7c22208d1ba37b993cd59ae3cd5",
+      "license": "MIT",
+      "complex": "2.4.3",
+      "model": "gyrator",
+      "Ql": 1000000,
+      "Qa": 1000000
+    },
+    "ElectroacPy": {
+      "rev": "631374f1a335308130374b46e4b3a19f6936e333",
+      "license": "GPL-3.0",
+      "release": "2025.7.1",
+      "wheel": "131f54a003116bbe9049ffb5dc37264ee46de78d9c7eb62cf9f164e1a25ae857",
+      "nativeQab": 1000000000000,
+      "nativeQal": 1000000000000
+    },
+    "OpenISD_FI": {
+      "model": "gyrator",
+      "Ql": 7,
+      "Qa": 100,
+      "Qp": 1000000000000000,
+      "tlPortModel": false,
+      "match": "fixed mass, no added port resistance"
+    },
+    "ElectroacPy_FI": {
+      "match": "EAD plus explicit Cab, Ral, Rab, Map; no added piston loads",
+      "native": "speakerBox.vented_box, account separately for radiation and port law"
+    }
+  },
+  "caseSI": {
+    "outer_m": [
+      0.49,
+      0.36,
+      0.374
+    ],
+    "panel_m": 0.018,
+    "driver_m3": 0.0025,
+    "other_m3": 0,
+    "fs_Hz": 36,
+    "qes": 0.46,
+    "qms": 5,
+    "vas_m3": 0.0582,
+    "re_ohm": 3.4,
+    "sd_m2": 0.033,
+    "le_H": 0.0009,
+    "ideal_le_H": 0,
+    "rs_ohm": 0,
+    "voltage_Vrms": 1,
+    "c_m_s": 343,
+    "rho_kg_m3": 1.204,
+    "distance_m": 1,
+    "angle_rad": 0,
+    "p_ref_Pa": 0.00002,
+    "grid": "10 * 100 ** (i / 512), i=0..512",
+    "fill": "empty, gamma=1, Qa=100",
+    "leak": "Ql=7",
+    "filters": "none",
+    "driver_xy_m": [
+      0.158,
+      0.18
+    ],
+    "port_xy_m": [
+      0.385,
+      0.18
+    ],
+    "id_m": 0.08,
+    "tube_wall_m": 0.003,
+    "centreline_m": 0.22,
+    "end_over_d": 0.732,
+    "ql": 7,
+    "qa": 100,
+    "friction": false,
+    "driverWall": "front",
+    "portWall": "front"
+  }
+}

@@ -1,4 +1,4 @@
-const bridge19=(()=>{
+const vehicleBridge19=(()=>{
  const match=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.hash.match(/^#iris19=([a-zA-Z0-9_-]{43})$/);
  const enabled=!!match;
  if(enabled)history.replaceState(null,'',location.pathname);

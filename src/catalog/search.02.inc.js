@@ -126,13 +126,21 @@ $('save').onclick=()=>{
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
+ return openProjectFile10(f)
+};
+async function openProjectFile10(f){
  try{
  const cap=/\.(txt|csv|zma|json)$/i.test(f.name)?32000000:5000000;
  if(f.size>cap)throw Error('Максимальный размер файла '+cap/1e6+' МБ');
  const bytes=await f.arrayBuffer();let s=new TextDecoder().decode(bytes);if(s.includes('�'))s=new TextDecoder('windows-1251').decode(bytes);
  if(/\.json$/i.test(f.name)){
  const data=JSON.parse(s);
- const restored=Format20.migrate(data);hiddenMarkers15.clear();lastMaze={};plainShape={...base};replace(restored,true);if(p!==restored)throw Error('Проверьте размеры и монтаж.');if(!restored.ortho27&&isElbow(restored))showElbow();window.loadedProject20?.();notify(mouthChanged31(data.params,restored)?mouthNotice31():'Проект открыт')
+ if(data?.format===ModuleAPI3.format){
+   const original=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+   modulePanel3a(original);return
+ }
+ let restored;try{restored=Format20.migrate(data)}catch(error){Edition10.recover(error,bytes,f.name);return}
+ hiddenMarkers15.clear();lastMaze={};plainShape={...base};replace(restored,true);if(p!==restored)throw Error('Проверьте размеры и монтаж.');if(!restored.ortho27&&isElbow(restored))showElbow();window.loadedProject20?.();notify(mouthChanged31(data.params,restored)?mouthNotice31():'Проект открыт')
  }else if(/\.(txt|csv|zma)$/i.test(f.name)){
   const raw=/\.txt$/i.test(f.name)&&s.length<1000000?meterText169(s):null;
   if(raw)openMeter(p,null,raw);

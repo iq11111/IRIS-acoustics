@@ -14,11 +14,12 @@ const Format20=(()=>{
   if(!params.bend||!params.portEdge29||params.portEdge29===Elbow29.edges(Elbow29.face(params))[0])delete params.portEdge29;
   for(const k of ['pr24','shape29','solid18','furniture18','flow18','fins18','lt18','horn18','qw19','side22','foam20','ports20','twin21','rated21'])if(params[k]==null)delete params[k];
   const extended=!!params.twin21?.more?.length||DW29.side(params)||params.coneMaterial==='heavy'||params.basket29==='cast';
-  return {app:'IRIS',format:key,schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision,version:29,params}
+  return {app:'IRIS',format:key,schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision,version:29,params,...Edition10.versions(params)}
  }
  function migrate(data){
   if(!data||typeof data!=='object'||!['IRIS','RIS BoxLab'].includes(data.app)||!data.params||Array.isArray(data.params)||typeof data.params!=='object')throw Error('Нужен проект IRIS или RIS BoxLab.');
   if(data.format!=null&&data.format!==key)throw Error('Другой формат проекта. Исходный файл сохранён без изменений.');
+  Edition10.check(data);
   const from=data.schemaVersion??0;
   if(!Number.isInteger(from)||from<0||from>3)throw Error('Эта схема проекта пока не поддерживается. Откройте файл в более новой версии IRIS.');
   if(from===0&&Number(data.version)>29)throw Error('Для открытия этого файла нужна более новая версия IRIS.');
@@ -27,7 +28,7 @@ const Format20=(()=>{
   if(![.732,.85,.98,1].includes(q.end))throw Error('Проверьте параметр концевой поправки порта в исходном проекте.');
   if(from===0){q.ports20??=null;q.foam20??=null}
   if(from>=revision){
-   const unrecognized=Object.keys(q).filter(k=>!Object.hasOwn(base,k));
+   const unrecognized=Object.keys(q).filter(k=>k!=='doorFit'&&!Object.hasOwn(base,k));
    if(unrecognized.length)throw Error('Проект содержит неподдерживаемые параметры. Чтобы сохранить их, откройте файл в соответствующей версии IRIS.');
   }
   return validate(q)
@@ -35,13 +36,13 @@ const Format20=(()=>{
  return {project,migrate};
 })();
 
-const storage='iris.boxlab.v29';
+const storage=Edition10.storage;
 let restoreFailed15=false;
 // IRIS 29.1. Logical snapshots of committed project parameters only, not UI, track or bridge state.
 function flushProject11(){backup21.flush()}
 function openBackup21(){backup21.open()}
 const backup21=(()=>{
- const key='iris.boxlab.v29',stampKey=key+'.point',dbName=key+'.history.'+location.pathname;
+ const key=storage,stampKey=key+'.point',dbName=key+'.history.'+Edition10.historyPath();
  const depthKey=key+'.historyDepth',choices=['50','100','all'];
  let depth='100',reveal=null,choosing=false;
  try{const saved=localStorage.getItem(depthKey);if(choices.includes(saved))depth=saved}catch{}
@@ -619,8 +620,8 @@ function overview18(){
  ['fins','Перегородки порта','Двигайте концы перегородок. Сравните сечение и настройку.',openFins18,'M14 11h102v44H14Z M38 12l12 29M90 55 77 25M27 50q11-24 0-34M61 49V16M99 50V16'],
  ['horn','Рупор и экспо','Передняя камера со шторками или выход из задней камеры. Сравните профили.',openHorn18,'M12 12h27v42H12ZM39 25q46 0 73-20v56Q85 41 39 41ZM31 17l-13 15L31 49M60 25v17M84 21v23'],
  ['lt','ЗЯ с корректором и ФИ','Сопоставьте АЧХ, ход диффузора, напряжение и мощность.',openLT18,'M12 9v46h106M15 49C41 49 34 19 71 19h45M15 53C44 53 53 19 75 19M17 40 56 10M47 10h9v10'],
- ['chairs','Мебель и звук','Соберите свою комнату. Сравните расстановки с ровной АЧХ источника.',openRoom18,'M21 57V28h88v29M21 33h88M60 28v-6M42 6h37v16H42ZM27 17h8v10h-8ZM95 17h8v10h-8M48 59V39h24v20M48 51h24'],
- ['steps','Как проверить расчёт','Отделите влияние короба от комнаты и сравните результат с замером.',practice18,'M28 10H100V56H28ZM38 24l4 4 9-10M38 43l4 4 9-10M60 24h29M60 43h29']];
+/*@iris:room*/ ['chairs','Мебель и звук','Соберите свою комнату. Сравните расстановки с ровной АЧХ источника.',openRoom18,'M21 57V28h88v29M21 33h88M60 28v-6M42 6h37v16H42ZM27 17h8v10h-8ZM95 17h8v10h-8M48 59V39h24v20M48 51h24'],
+/*@iris:end*/ ['steps','Как проверить расчёт','Отделите влияние короба от комнаты и сравните результат с замером.',practice18,'M28 10H100V56H28ZM38 24l4 4 9-10M38 43l4 4 9-10M60 24h29M60 43h29']];
  const d=lab18('Лаборатория IRIS @IRIS_VERSION@',p.name,'<div class="i18home">'+a.map(([id,n,t,fn,svg])=>'<button id="to18'+id+'"><svg viewBox="0 0 130 66" aria-hidden="true"><path d="'+svg+'" fill="none" stroke="#76e0d3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><b>'+n+'</b><span>'+t+'</span></button>').join('')+'</div><p class="i18note">Модели предназначены для сравнения вариантов. Перед изготовлением проверьте расчёт на макете. Сохраните проект в JSON для повторного открытия.</p>');
  a.forEach(([id,n,t,fn])=>d.querySelector('#to18'+id).onclick=()=>{d.close();fn()})
 }
@@ -631,7 +632,7 @@ function practice18(){
  'Перегородки и шум|В «Перегородках» двигайте один конец, наблюдая за Fb. Сохраните вариант, сравните поток с исходным и повторите на другой сетке. Запишите спектр у порта при двух напряжениях. Наличие вихря не позволяет узнать точный уровень свиста.',
  'Рёбра и стенки|Сравните ускорение в одной точке при одинаковом напряжении до и после пробной распорки. Уменьшение прогиба одной панели не гарантирует такого же изменения звукового давления.',
  'Формы и рупоры|Проверьте единицы, внутренний объём и замкнутость STL. Полость с жёсткими стенками служит для анализа отражений. Для рупора измерьте сечения и длину вдоль оси, укажите, откуда и куда выходит звук. Проверьте сумму по амплитуде и фазе.',
- 'Комната и мебель|Сначала включите ровный источник. Если провал остаётся, измените положение колонки или приёмника. Измерьте АЧХ и фазу в REW с общей временной опорой. Меняйте по одному предмету и фиксируйте размеры. Сильные отличия возможны у проёмов, гибких дверей и резонансов пола.',
+/*@iris:room*/ 'Комната и мебель|Сначала включите ровный источник. Если провал остаётся, измените положение колонки или приёмника. Измерьте АЧХ и фазу в REW с общей временной опорой. Меняйте по одному предмету и фиксируйте размеры. Сильные отличия возможны у проёмов, гибких дверей и резонансов пола.',/*@iris:end*/
  'Корректор и усилитель|Выберите ЗЯ + LT, задайте измеренный предел напряжения и сверьте Xmax и Pe. Начните с малой громкости. Не проверяйте максимальную мощность непрерывным синусом. Перенос в DSP требует проверки формата коэффициентов и усиления.'
  ].map((v,i)=>{const [a,b]=v.split('|');return '<section class="i18card"><h3>'+(i+1)+' · '+a+'</h3>'+b+'</section>'}).join('')+
  '</div><div class="i18footer"><button id="pad18">Вернуться в лабораторию</button></div>');

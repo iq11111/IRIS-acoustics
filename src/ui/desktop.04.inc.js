@@ -1,3 +1,5 @@
+  modules3:()=>modulePanel3a(),
+  editions:()=>Edition10.leave(),
   cross23:()=>Compare23.open(),
   backup:()=>openBackup21(),bpTheory:()=>showPage('technical',true),twin:()=>Bank29.add(),risk:()=>go('risk'),riskShow:()=>{$('riskToggle17').click();uiScroll20()},
   new:()=>openWelcome20(),legacy:click('wizard'),open:click('open'),save:click('save'),rename:click('title'),csv:click('csv'),svg:click('saveSvg'),
@@ -6,7 +8,9 @@
   model:click('modelTab'),rigidity:click('wallsTab'),draw:click('drawingTab'),pieces:click('partsTab'),
   report:()=>showPage('report',true),layout:()=>showPage('layout',true),modes:()=>showPage('modes',true),power:()=>showPage('limits',true),
   air:()=>openAir16(),vortex:()=>openVortex17(),flow:()=>openFlow18(),walls:()=>openFlex13(),phase:()=>openPhasor15(),lt:()=>openLT18(),lab:()=>overview18(),
-  space:()=>openEnvironment15(),room:click('roomBtn9'),furniture:()=>openRoom18(),contour:()=>openSpace14(),floor:()=>openSpace14(null,'floor'),music:listening,car:()=>openAgent19(),
+  space:()=>openEnvironment15(),music:listening,
+  /*@iris:room*/room:click('roomBtn9'),furniture:()=>openRoom18(),contour:()=>openSpace14(),floor:()=>openSpace14(null,'floor'),/*@iris:end*/
+  /*@iris:car*/car:()=>openAgent19(),door:()=>DoorFit10.open(),/*@iris:end*/
   ports:()=>openPorts20(),liner:()=>openFoam20(),solid:()=>openSolid18(),fins:()=>openFins18(),brace:()=>openBrace18(),curve:()=>{setCurve('spl');$('graph').scrollIntoView({block:'center'})},
   aircurve:()=>{setCurve('air');$('graph').scrollIntoView({block:'center'})},
   size:()=>go('box','size'),line:()=>go('box','line'),port:()=>go('box','port'),fill:()=>go('box','fill'),signal:()=>go('box','signal'),measure:()=>go('speaker','measure'),analysis:()=>go('box','analysis'),tuning:()=>go('box','size'),driver:()=>go('speaker'),speaker:()=>go('speaker'),pick:click('choose'),source:()=>openProfile15(),coil:()=>openCoil14('size'),rew:()=>openMeter(p),about:()=>helpProgram(),env:()=>go('space'),
@@ -15,12 +19,12 @@
  function helpProgram(){$('help').click()}
  function menus(){
   if(p.ortho27)return [
-   [['new','Новый проект с Ирис'],['open','Открыть проект'],['save','Сохранить проект'],['rename','Переименовать'],['oExport27','НЧ · экспорт CSV'],['oStock27','Чертёж и распил'],['backup','Автосохранение и история']],
+   [['editions','Все редакции'],['new','Новый проект с Ирис'],['modules3','Модули 3A'],['open','Открыть проект'],['save','Сохранить проект'],['rename','Переименовать'],['oExport27','НЧ · экспорт CSV'],['oStock27','Чертёж и распил'],['backup','Автосохранение и история']],
    [['undo','Отменить действие · Ctrl+Z'],['redo','Вернуть действие · Ctrl+Shift+Z'],['oCompare27',oDesk27.ref?'Убрать сравнение':'Запомнить АЧХ'],['oHome27','Сменить оформление']],
    [['oCut27','Разрез',oDesk27.scene.section],['oView27','Сбросить вид']]
   ];
   const m=[
-   [['new','Новый проект с Ирис'],['open','Открыть проект или импортировать'],['save','Сохранить проект'],['rename','Переименовать'],['csv','Экспорт графика · CSV'],['svg','Скачать чертёж'],['backup','Автосохранение и история'],['car','ЧВ для авто и MCP']],
+   [['editions','Все редакции'],['new','Новый проект с Ирис'],['modules3','Модули 3A'],['open','Открыть проект или импортировать'],['save','Сохранить проект'],['rename','Переименовать'],['csv','Экспорт графика · CSV'],['svg','Скачать чертёж'],['backup','Автосохранение и история']/*@iris:car*/,['car','ЧВ для авто и MCP']/*@iris:end*/],
    [['undo','Отменить действие · Ctrl+Z'],['redo','Вернуть действие · Ctrl+Shift+Z'],['compare',ref?'Снять сравнение':'Запомнить для сравнения'],['measure','Импорт замеров'],['legacy','Расширенный подбор'],['about','Справка']],
    [['model','3D-модель'],['rigidity','Жёсткость'],['dims','Размеры',view.dims],['cut','Разрез или крышка',p.fold?view.lid:xray],['explode','Разнести детали',view.exploded],['magnet','Центрирование',$('magnet').getAttribute('aria-pressed')==='true'],['layers','Материал корпуса'],['home','Сбросить камеру']]
   ];

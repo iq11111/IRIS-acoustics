@@ -38,6 +38,7 @@
   if(!step){
    signal();
    q('Clear').onclick=()=>{state=blank();go(0)};
+   if(q('Modules3'))q('Modules3').onclick=()=>modulePanel3a(null,true);
    q('Project').onclick=()=>loadDriver(p);
    showPower();q('Unit').onclick=switchPower;
    q('Sample').onclick=()=>openCatalog22(d=>{if(d)loadDriver(d)});

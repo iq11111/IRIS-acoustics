@@ -2,7 +2,7 @@
   "version": 1,
   "preview": {
     "release": "29.2",
-    "build": 9
+    "build": 10
   },
   "order": [
     "src/ui/head.01.inc.html",
@@ -93,10 +93,18 @@
     "src/core/port.01.inc.js",
     "src/core/box.01.inc.js",
     "src/core/transducer.cjs",
+    "src/geometry/airbox.cjs",
+    "src/core/network.cjs",
+    "src/core/piston.cjs",
     "src/core/sealed.cjs",
+    "src/core/project-basis.cjs",
     "src/core/sealed-project.cjs",
     "src/core/project-inputs.cjs",
     "src/core/worker-revision.cjs",
+    "src/geometry/tube.cjs",
+    "src/core/boundary.cjs",
+    "src/core/vented.cjs",
+    "src/core/vented-project.cjs",
     "src/core/response.01.inc.js",
     "src/core/flex-worker.04.inc.js",
     "src/core/line.02.inc.js",
@@ -126,10 +134,18 @@
     "src/core/port.01.inc.js",
     "src/core/box.01.inc.js",
     "src/core/transducer.cjs",
+    "src/geometry/airbox.cjs",
+    "src/core/network.cjs",
+    "src/core/piston.cjs",
     "src/core/sealed.cjs",
+    "src/core/project-basis.cjs",
     "src/core/sealed-project.cjs",
     "src/core/project-inputs.cjs",
     "src/core/worker-revision.cjs",
+    "src/geometry/tube.cjs",
+    "src/core/boundary.cjs",
+    "src/core/vented.cjs",
+    "src/core/vented-project.cjs",
     "src/core/response.01.inc.js",
     "src/core/horn.02.inc.js",
     "src/core/horn.01.inc.js",
@@ -154,6 +170,7 @@
     "src/core/curve-record.01.inc.js",
     "src/room/images.01.inc.js",
     "src/room/field.01.inc.js",
+    "src/room/frequency.cjs",
     "src/room/modes.01.inc.js",
     "src/room/mode-view.01.inc.js",
     "src/room/mode-ui.01.inc.js",
@@ -226,6 +243,16 @@
     "src/ui/session.03.inc.js",
     "src/ui/session.04.inc.js",
     "src/ui/session.05.inc.js",
+    "src/modules/registry.cjs",
+    "src/modules/kit.cjs",
+    "src/modules/box-sealed.cjs",
+    "src/modules/box-vented.cjs",
+    "src/modules/axial.cjs",
+    "src/ui/curve3a.cjs",
+    "src/ui/workbench3a.inc.js",
+    "src/ui/module-host.inc.js",
+    "src/ui/editions.inc.js",
+    "src/ui/door-fit.inc.js",
     "src/ui/project.01.inc.js",
     "src/geometry/shapes.01.inc.js",
     "src/geometry/step.inc.js",
@@ -1134,15 +1161,63 @@
       1,
       37678,
       37678
+    ],
+    "src/room/modes.01.inc.js": [
+      0,
+      17301,
+      17512
+    ],
+    "src/room/solver-worker.01.inc.js": [
+      0,
+      4261,
+      4261
+    ],
+    "src/room/profile.01.inc.js": [
+      0,
+      4262,
+      4273
+    ],
+    "src/room/profile.02.inc.js": [
+      0,
+      24078,
+      24172
+    ],
+    "src/room/environment.01.inc.js": [
+      0,
+      24745,
+      25044
+    ],
+    "src/ui/application.05.inc.js": [
+      0,
+      25937,
+      26395
+    ],
+    "src/ui/listen.05.inc.js": [
+      0,
+      26813,
+      26942
+    ],
+    "src/ui/session.01.inc.js": [
+      0,
+      26962,
+      26986
     ]
   },
   "previewOnly": [
     "src/geometry/hardware-order.cjs",
     "src/core/transducer.cjs",
+    "src/geometry/airbox.cjs",
+    "src/core/network.cjs",
+    "src/core/piston.cjs",
     "src/core/sealed.cjs",
+    "src/core/project-basis.cjs",
     "src/core/sealed-project.cjs",
     "src/core/project-inputs.cjs",
     "src/core/worker-revision.cjs",
+    "src/geometry/tube.cjs",
+    "src/core/boundary.cjs",
+    "src/core/vented.cjs",
+    "src/core/vented-project.cjs",
     "src/ui/frequency.inc.js",
     "src/ui/isobaric.inc.js",
     "src/ui/snapshot.inc.js",
@@ -1161,6 +1236,17 @@
     "src/core/oval.inc.js",
     "src/core/bell-mouth.inc.js",
     "src/geometry/elbow.inc.js",
-    "src/geometry/nosov-fit.inc.js"
+    "src/geometry/nosov-fit.inc.js",
+    "src/room/frequency.cjs",
+    "src/modules/registry.cjs",
+    "src/modules/kit.cjs",
+    "src/modules/box-sealed.cjs",
+    "src/modules/box-vented.cjs",
+    "src/modules/axial.cjs",
+    "src/ui/curve3a.cjs",
+    "src/ui/workbench3a.inc.js",
+    "src/ui/module-host.inc.js",
+    "src/ui/editions.inc.js",
+    "src/ui/door-fit.inc.js"
   ]
 }

@@ -436,7 +436,7 @@ function listenSource19(mode,where){
  if(!rows.every(t=>Number.isFinite(t.spl+t.phase))||!Number.isFinite(refDb)||!(maxHz>=35))throw Error('Недостаточно достоверных точек для прослушивания.');
  return {title:caption,fix:fix.join(' '),spec:{rows,refDb,maxHz,hp:q.hp,lp:q.lp}}
 }
-function listenRoom19(mode){
+/*@iris:room*/function listenRoom19(mode){
  const f=mode==='furn'?cleanFurniture18(p.furniture18):null;
  if(mode==='furn'&&!f?.items.length)throw Error('Добавьте и сохраните мебель через «Настройки → Комната и мебель».');
  let r,solids=[],caption;
@@ -457,3 +457,4 @@ function listenRoom19(mode){
  const align=Math.min(...r.sources.filter(s=>s.enabled!==false).map(s=>Math.hypot(s.x-ref.x,s.y-ref.y,s.z-ref.z)/r.speed));
  return {key:JSON.stringify([r,mode,solids]),job:{furniture18:true,room:r,solids,options:{quality:r.quality,f:r.f,z:r.z,field:false}},align,caption:caption+' '+n18(r.w)+' × '+n18(r.d)+' м'}
 }
+/*@iris:end*/

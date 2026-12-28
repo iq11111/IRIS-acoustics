@@ -10,7 +10,7 @@
    if(hearState27&&mode==='live'){stopJob();apply(hearSource27());return}
    const env=el('space').value;
    if(env==='no'){stopJob();apply(listenSource19(mode));return}
-   const x=listenRoom19(env);
+/*@iris:room*/   const x=listenRoom19(env);
    if(x.key===tag&&room){stopJob();apply(listenSource19(mode,room));return}
    if(job?.key===x.key)return;
    stopJob();const rev=sent;
@@ -27,7 +27,7 @@
     }catch(err){fail(err)}
    };
    worker.postMessage(x.job)
-  }catch(e){stopJob();fail(e)}
+/*@iris:end*/  }catch(e){stopJob();fail(e)}
  }
  let recent=0;
  updateMusic19=immediate=>{
@@ -73,7 +73,7 @@
  for(const b of modes)b.onclick=()=>select(b.dataset.a19);
  el('match').onchange=()=>updateMusic19(true);
  el('space').onchange=()=>{if(held[mode]&&el('space').value!==held[mode].where)mode='live';updateMusic19(true)};
- el('room').onclick=()=>openRoom18();el('lt').onclick=openLT18;el('hr').onclick=openHorn18;
+ /*@iris:room*/el('room').onclick=()=>openRoom18();/*@iris:end*/el('lt').onclick=openLT18;el('hr').onclick=openHorn18;
  el('raw').onclick=()=>select(mode==='dry'?'live':'dry');
  function capture(k){
   if(!ready||!clip||blind)return;

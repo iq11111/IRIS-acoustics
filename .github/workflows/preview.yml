@@ -24,6 +24,10 @@ jobs:
         run: |
           python3 tools/build.py
           python3 tools/build.py --check
+          python3 tools/editions.py
+          python3 tools/web.py
+          python3 tools/web.py --check
+          python3 -B tests/bundles.py
           node tests/physics.cjs
           node tests/shapes.cjs
           node tests/platforms.cjs
@@ -34,7 +38,7 @@ jobs:
           node tests/contour.cjs
       - name: Single-driver sealed module and scene order
         run: |
-          node --test tests/sealed.cjs tests/hardware-order.cjs
+          node --test tests/sealed.cjs tests/hardware-order.cjs tests/vented.cjs tests/modules.cjs
           npm ci --no-fund --no-audit --ignore-scripts
           node tests/sealed-architecture.cjs
       - name: Chromium regression on local files
@@ -88,3 +92,5 @@ jobs:
           python3 tests/vas-import.py
           python3 tests/sealed-browser.py
           python3 tests/shaped-depth.py
+          python3 -B tests/modules-browser.py chromium
+          python3 -B tests/editions-ui.py chromium

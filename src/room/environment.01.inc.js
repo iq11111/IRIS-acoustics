@@ -41,7 +41,7 @@ const Environment15=(()=>{
    decay:choice(r.decay??(r.rt60==null?'alpha':'rt60'),['alpha','rt60']),
    reflections:r.reflections!==false};
  }
- function spaceRoom(s){
+/*@iris:room*/ function spaceRoom(s){
   if(s==null)return null;
   // Reuse the polygon, roof and current RT60, but never add extra
   // enclosures or transfer their gain, delay or polarity to this one.
@@ -62,7 +62,7 @@ const Environment15=(()=>{
    listener:xyz(s.listener),speed:range(s.speed??343,300,380,'Скорость звука'),
    rt60:range(s.rt60??.4,.05,20,'RT60'),quality:s.quality===1?1:0,floor};
  }
- function record(x,kind){
+/*@iris:end*//*@iris:car*/ function record(x,kind){
   if(x==null)return null;
   if(x.unit!=null&&x.unit!==(kind==='correction'?'dB':'dB SPL'))
    fail('Единицы измерения не соответствуют назначению файла.');
@@ -78,21 +78,46 @@ const Environment15=(()=>{
   return {kind,name:string(x.name,180),conditions:context(x.conditions),points,
    min:points[0].f,max:points.at(-1).f,unit:kind==='correction'?'dB':'dB SPL'};
  }
+/*@iris:end*/ const defaults={car:'off',carLength:3,carVolume:3,leakHz:0,carDistance:1,mic:'driver',
+  install:'trunk',orientation:'back',refField:'ground',refDistance:1,notes:'',
+  cabin:null,correction:null,reference:null};
+ // Compare supplied keys recursively. A new key is never considered neutral.
+ function match(value,expected){
+  if(value===expected)return true;
+  if(!value||!expected||typeof value!=='object'||typeof expected!=='object')return false;
+  if(Array.isArray(value)!==Array.isArray(expected)||Array.isArray(value)&&value.length!==expected.length)return false;
+  return Object.keys(value).every(k=>Object.hasOwn(expected,k)&&match(value[k],expected[k]))
+ }
+ function needsRoom(e,defaultRoom){
+  return !!e&&(!!e.useSpace||e.space!=null||e.room!=null&&!match(e.room,defaultRoom()))
+ }
+ function needsCar(e){
+  return !!e&&Object.keys(defaults).some(k=>Object.hasOwn(e,k)&&e[k]!==defaults[k])
+ }
+ function dependencies(x){
+  const required={};
+  if(needsRoom(x,()=>rectangle(null,x.speed??343)))required['room.legacy']=1;
+  if(needsCar(x))required['cabin.legacy']=1;
+  return required
+ }
+ const included=new Set([/*@iris:room*/'room.legacy',/*@iris:end*//*@iris:car*/'cabin.legacy',/*@iris:end*/]);
  function settings(input){
   const x=input||{},speed=range(x.speed??343,300,380,'Скорость звука');
+  for(const id of Object.keys(dependencies(x)))if(!included.has(id))fail('Нужен модуль '+id);
   const out={...context(x),speed,outdoor:choice(x.outdoor,['free','ground']),
    distance:range(x.distance??1,.1,1000,'Расстояние от излучателя'),
    sourceHeight:range(x.sourceHeight??0,0,100,'Высота источника'),
    micHeight:range(x.micHeight??0,0,100,'Высота микрофона'),
-   room:rectangle(x.room,speed),space:spaceRoom(x.space),useSpace:!!x.useSpace,
+   room:rectangle(x.room,speed),space:/*@iris:room*/spaceRoom(x.space)??/*@iris:end*/null,useSpace:!!x.useSpace,
    car:choice(x.car,['off','estimate','correction','difference']),
    carLength:range(x.carLength??3,1,12,'Длина салона'),
    carVolume:range(x.carVolume??3,.5,50,'Объём воздуха в салоне'),
    leakHz:range(x.leakHz??0,0,100,'Частота утечки')};
-  for(const k of enums.import)out[k]=record(x[k],k);
+  for(const k of enums.import)out[k]=/*@iris:car*/record(x[k],k)??
+    /*@iris:end*/null;
   return out;
  }
- // REW exports: quoted CSV, whitespace, TSV and decimal comma TXT.
+/*@iris:car*/ // REW exports: quoted CSV, whitespace, TSV and decimal comma TXT.
  // https://www.roomeqwizard.com/REWhelp.pdf#page=122 (trace A/B).
  function columns(s){
   if(s.includes(';'))return s.split(';');
@@ -180,11 +205,11 @@ const Environment15=(()=>{
   if(f===a[r].f)return a[r].db;
   return a[l].db+(a[r].db-a[l].db)*Math.log(f/a[l].f)/Math.log(a[r].f/a[l].f);
  }
- function reference(field,distance){
+/*@iris:end*/ function reference(field,distance){
   // Conversion of the actual measurement reference to the 2π 1 m axis.
   return db((field==='free' ? .5 : 1)/distance);
  }
- function cabin(s,out){
+/*@iris:car*/ function cabin(s,out){
   if(s.car==='off')return ()=>0;
   if(s.car==='estimate'){
    out.warnings.push('Оценка салона применима много ниже первой продольной моды. В этой области давление принято одинаковым во всём объёме. Направление, место микрофона и кузовные резонансы не учтены.');
@@ -215,7 +240,7 @@ const Environment15=(()=>{
    return (pair?sample(s.cabin,f)-sample(s.reference,f):sample(s.correction,f))+ref;
   };
  }
- // The measured box response is added AFTER the propagation calculation.
+/*@iris:end*//*@iris:room*/ // The measured box response is added AFTER the propagation calculation.
  // Cache the pressure transfer, never the driver's actual signal or level.
  const spaceCache=new Map();
  function roomCurve(s,freq,out){
@@ -258,38 +283,38 @@ const Environment15=(()=>{
   out.warnings.push(...a.warnings);
   return new Map(a.rows.map(x=>[x.f,x.db]));
  }
- function solve(base,config=null){
+/*@iris:end*/ function solve(base,config=null){
   const s=settings(config),input=Array.isArray(base)?base:base?.rows;
   if(!Array.isArray(input))fail('Нет опорной АЧХ короба в полупространстве на 1 м.');
   const a=input.filter(x=>x&&x.f>=10&&x.f<=300);
   if(!a.length||a.length>4096||a.some((x,i)=>!Number.isFinite(x.f)||!Number.isFinite(x.spl)||(i&&x.f<=a[i-1].f)))
    fail('Нужны от 1 до 4096 точек АЧХ с возрастающей частотой 10–300 Гц.');
   const out={rows:[],conditions:context(s),warnings:[],modes:[],spacePeaks:[],roomDistance:null,roomOrder:null,
-   modeCount:0,rt60:null,schroeder:null,measured:null,carLimit:s.speed/(2*s.carLength)};
+   modeCount:0,rt60:null,schroeder:null,measured:null/*@iris:car*/,carLimit:s.speed/(2*s.carLength)/*@iris:end*/};
   const R=s.distance,hs=s.sourceHeight,hm=s.micHeight,valid=R>=Math.abs(hs-hm)-1e-12;
   if(!valid)out.warnings.push('Прямой путь короче разности высот. Увеличьте расстояние для расчёта отражения от земли.');
   if(R<.5)out.warnings.push('Ближе 50 см точечный источник может плохо описывать реальный короб.');
-  const D=Math.sqrt(R*R+4*hs*hm),gainFree=reference('free',R),gain=cabin(s,out);
-  let transfer;
+  const D=Math.sqrt(R*R+4*hs*hm),gainFree=reference('free',R)/*@iris:car*/,gain=cabin(s,out)/*@iris:end*/;
+/*@iris:room*/  let transfer;
   try{transfer=roomCurve(s,a.map(x=>x.f),out)}
   catch(err){
    if(!(err instanceof RangeError))throw err;
    out.warnings.push('Комната не рассчитана. '+err.message);
    transfer=new Map();
   }
-  for(const {f,spl} of a){
+/*@iris:end*/  for(const {f,spl} of a){
    const phi=tau*f*(D-R)/s.speed;
    const gainGround=!valid?null:D===R?reference('ground',R):
     db(.5*Math.hypot(1/R+Math.cos(phi)/D,Math.sin(phi)/D));
    const gainOutdoor=s.outdoor==='ground'?gainGround:gainFree;
-   const gainRoom=transfer.get(f)??null,gainCar=gain(f);
+    /*@iris:room*/const gainRoom=transfer.get(f)??null;/*@iris:end*//*@iris:car*/const gainCar=gain(f);/*@iris:end*/
    const add=g=>g===null?null:spl+g;
    out.rows.push({f,base:spl,free:add(gainFree),ground:add(gainGround),outdoor:add(gainOutdoor),
-    room:add(gainRoom),car:add(gainCar),gainFree,gainGround,gainOutdoor,gainRoom,gainCar});
+      /*@iris:room*/room:add(gainRoom),gainRoom,/*@iris:end*//*@iris:car*/car:add(gainCar),gainCar,/*@iris:end*/gainFree,gainGround,gainOutdoor});
   }
   return out;
  }
- return {settings,solve,parse};
+ return {dependencies,settings,solve/*@iris:car*/,parse/*@iris:end*/};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Environment15;
 

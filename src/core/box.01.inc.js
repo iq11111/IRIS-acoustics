@@ -292,7 +292,8 @@ function portGeometry(p) {
   // The full-width vent shares the cabinet bottom and both sidewalls.
   const u=slot?(floor?sw:wall22?sw+t:sw+2*t):pd+6;
   const v=slot?(floor?sh+t:wall22?sh:sh+2*t):sh+6;
-  const out=slot?u*v:pi*u*v/4;
+  const round=!slot&&!oval?TubeSI.section(pd,3,pl,t,end):null;
+  const out=round?round.outside:slot?u*v:pi*u*v/4;
   // The elbow's centreline runs from z=0 to the turn centre and up
   // to the internal mouth. Ltotal=d+up. Shelf starts at z=t, ribs at z=0.
   // The inner outlet points along -V. Radiation is integrated on the selected panel.
@@ -304,7 +305,7 @@ function portGeometry(p) {
   const fitBend=!bend || (up>=1-1e-8 && topGap>=-1e-8 && shelfLen-t>=1-1e-8);
   // Shelf and upstand plus enclosed air, no double count at the turn.
   // W*[sh*(pl-t)+t*(shelfLen+up)]=W*(sh+t)*(pl-2t).
-  const dispMm3=p.vent?out*Math.max(0,pl-(bend?2*t:t)):0;
+  const dispMm3=p.vent?(round?round.displaced:out*Math.max(0,pl-(bend?2*t:t))):0;
   const rib=slot && !!p.rib, ribT=rib?p.ribT:0, ribH=rib?p.ribH:0;
   // Along the edge: x for vertical ribs down from the top, y for
   // horizontal ribs from the left. Across it: distance from that edge.
@@ -328,7 +329,7 @@ function portGeometry(p) {
   const lipLength=slot?(acrossY?sw:sh):0;
   const edgeOuter=p.edgeOuter==='radius'?'radius':'chamfer';
   const edgeInner=p.edgeInner==='radius'?'radius':'chamfer';
-  const a=(slot?sw*sh:pi*pd*sh/4)-blocked;
+  const a=(round?round.area:slot?sw*sh:pi*pd*sh/4)-blocked;
   const turnArea=bend&&!ribUp?sw*sh:a;
   const ribsMm3=p.vent&&rib?blocked*Math.max(0,ribLen-t+(ribUp?ribH+t+up:0)):0;
   const stock=slot?sw*sh:pi*pd*sh/4;
@@ -416,7 +417,7 @@ function portGeometry(p) {
   const total=conductances.reduce((x,y)=>x+y,0);
   const fracs=split?conductances.map((u,i)=>total>0&&Number.isFinite(total)?u/total:areas[i]/a):[1];
   const eq=diameters.reduce((s,d,i)=>s+d*fracs[i],0);
-  const shift=bevelOuter||bevelInner?corrections.reduce((s,v,i)=>s+v*fracs[i],0):end*eq*shapeFactor;
+  const shift=round?round.correction:bevelOuter||bevelInner?corrections.reduce((s,v,i)=>s+v*fracs[i],0):end*eq*shapeFactor;
   const leff=branchLength+shift+(shared?(pl-ribLen+turnShift)*a/turnArea:0);
   const windows=[];
   if(valid && blocked>0){

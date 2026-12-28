@@ -4,14 +4,15 @@
 const TransducerSI=(()=>{
   'use strict';
   const pi=Math.PI,tau=2*pi,sqrt2=Math.SQRT2;
-  const mul=([a,b],[u,v])=>[a*u-b*v,b*u+a*v];
-  const div=([a,b],[u,v])=>{
+  const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[1]*b[0]+a[0]*b[1]];
+  const div=(x,y)=>{
+    const a=x[0],b=x[1],u=y[0],v=y[1];
     const sq=u*u+v*v;
     return [(a*u+b*v)/sq,(b*u-a*v)/sq];
   };
-  const sum=([a,b],[u,v])=>[a+u,b+v];
-  const amp=([a,b])=>Math.hypot(a,b);
-  const arg=([a,b])=>Math.atan2(b,a);
+  const sum=(x,y)=>[x[0]+y[0],x[1]+y[1]];
+  const amp=x=>Math.hypot(x[0],x[1]);
+  const arg=x=>Math.atan2(x[1],x[0]);
   function motor(fs,vas_m3,qms,qes,re,rho,c,S){
     const ws=tau*fs;
     const C=vas_m3/(rho*c*c*S*S),M=1/(ws*ws*C),R=ws*M/qms;
@@ -76,6 +77,15 @@ const TransducerSI=(()=>{
       r:Math.hypot(b,axial),
       response(omega) {
         let a=0, m=0;
+        // On axis all twelve paths in a ring coincide. Keep the
+        // original summation order bit-for-bit, including roundoff.
+        if(b===0){
+          for(let i=0;i<ranges.length;i+=12){
+            const phase=omega*ranges[i],re=amps[i]*Math.cos(phase),im=amps[i]*Math.sin(phase);
+            for(let j=0;j<12;j++){a+=re;m-=im}
+          }
+          return [a,m];
+        }
         for (let i=0;i<ranges.length;i++) {
           const phase = omega*ranges[i];
           a += amps[i]*Math.cos(phase);
@@ -115,8 +125,11 @@ const TransducerSI=(()=>{
 
   // Multiplication by the air admittance keeps the original conditioning.
   // This solves per unit RMS voltage before the series resistance.
-  function electrical(omega,input,coil,Yb,R,Rbox,M,C,S,bl,bl2,rs){
+  function electrical(omega,input,coil,Yb,R,Rbox,M,C,S,bl,bl2,rs,front=null){
     const Zm = [R+Rbox,omega*M-1/(omega*C)];
+    // A front load reflects into the mechanical branch with area squared.
+    // The v29 piston already includes the reference air loading in Mms.
+    if(front){Zm[0]+=S*S*front[0];Zm[1]+=S*S*front[1]}
     const D = sum(mul(Zm,Yb),[S*S,0]);
     const Ze = sum(coil,div(mul([bl2,0],Yb),D));
     const current = div(input,[Ze[0]+rs,Ze[1]]);

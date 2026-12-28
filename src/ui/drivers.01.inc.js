@@ -1,7 +1,7 @@
- try{seen=!!localStorage.getItem('iris.welcome20')||!!localStorage.getItem(storage)||!!localStorage.getItem('iris.boxlab.v19')}catch{}
+ try{seen=!!localStorage.getItem(Edition10.welcome)||!!localStorage.getItem(storage)||Edition10.id==='Full'&&!!localStorage.getItem('iris.boxlab.v19')}catch{}
  go('box','size',false);
  if(!bridge19.enabled&&!seen&&!p.ortho27){
-  setTimeout(()=>{if(!document.querySelector('dialog[open]')){openWelcome20();try{localStorage.setItem('iris.welcome20','1')}catch{}}},80)
+  setTimeout(()=>{if(!document.querySelector('dialog[open]')){openWelcome20();try{localStorage.setItem(Edition10.welcome,'1')}catch{}}},80)
  }
 }
 // An incomplete draft never changes the open project. Only a checked proposal reaches replace().

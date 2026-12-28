@@ -22,10 +22,11 @@ self.onmessage=e=>{
  const {ticket,job,options,hz,compare,type}=e.data||{};
  try{
   if(!WorkerRevision2.valid(ticket))throw new RangeError('Missing project revision');
-  if(type==='sealed-si/1'){
+  if(type==='sealed-si/1'||type==='vented-si/1'){
    state=null;
-   const result=SealedSI.solve(e.data.input);
-   return postMessage({type:'sealed-response/1',ticket,result});
+   const sealed=type==='sealed-si/1';
+   const result=(sealed?SealedSI:VentedSI).solve(e.data.input);
+   return postMessage({type:sealed?'sealed-response/1':'vented-response/1',ticket,result});
   }
   if(job){
    state=null;

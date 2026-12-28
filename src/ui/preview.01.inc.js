@@ -471,7 +471,7 @@ function environmentInput15(){
  });
  return {rows}
 }
-function environmentRoom15(r,idx){
+/*@iris:room*/function environmentRoom15(r,idx){
  const s=r.sources[idx]||r.sources.find(a=>a.enabled)||r.sources[0];
  return {w:r.w,d:r.d,h:r.h,speed:r.speed,alpha:[...r.alpha],order:r.reflections?r.order:0,
    source:{x:s.x,y:s.y,z:s.z},listener:{...r.listener},rt60:r.rt60??Modes11.room(r).rt60,
@@ -481,19 +481,19 @@ function environmentSpace15(s,idx){
  const a=s.sources[idx]||s.sources.find(v=>v.enabled)||s.sources[0];
  return {...s,sources:[{...a,gain:0,delay:0,phase:0,invert:false,enabled:true}],listener:{...s.listener}}
 }
-function openEnvironment15(){
+/*@iris:end*/function openEnvironment15(){
  if(p.bp22)return bp22Blocked();
  const $e=k=>document.getElementById('env15'+k),root=document.createElement('dialog');
  if($('env15')?.open)return;
  const n=(x,d=1)=>Number.isFinite(x)?fmt(x,d):'—';
  const signed=x=>Number.isFinite(x)?(x>=.05?'+':'')+n(Math.abs(x)<.05?0:x):'—';
- const labels={outdoor:'Улица',room:'Комната',car:'Авто'};
+ const labels={outdoor:'Улица'/*@iris:room*/,room:'Комната'/*@iris:end*//*@iris:car*/,car:'Авто'/*@iris:end*/};
  const keys=Object.keys(labels),copy=x=>JSON.parse(JSON.stringify(x));
  const typ=p.fold?(p.fold==='qw'?'ЧВ':'Складной рупор'):p.horn?'Рупор':p.activePR25?'ПИ':p.vent?p.bend?'Г-порт':p.slot?'Щелевой порт':'Труба':'ЗЯ';
  // Keep a deterministic record of the acoustic setup with each measurement.
  // Exclude UI state, response samples and other environments. A nominally
  // identical driver with a changed position/duct or T/S is not the same test.
- const omit=new Set(['project','est','source','zTrace9','environment15','phasor15','roomState','space14','dist','angle','airlimit','flex13']);
+ const omit=new Set(['doorFit','project','est','source','zTrace9','environment15','phasor15','roomState','space14','dist','angle','airlimit','flex13']);
  const input=Object.fromEntries(Object.keys(p).filter(k=>!omit.has(k)).map(k=>[k,p[k]]));
  const signal=JSON.stringify(input,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
    Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
@@ -503,19 +503,19 @@ function openEnvironment15(){
  try{
   base=environmentInput15();
   let init=p.environment15;
-  if(!init&&p.roomState)init={room:environmentRoom15(p.roomState)};
+/*@iris:room*/  if(!init&&p.roomState)init={room:environmentRoom15(p.roomState)};
   if(!init&&p.space14)init={useSpace:true,space:environmentSpace15(p.space14)};
-  state=read(init||{});output=Environment15.solve(base,state)
+/*@iris:end*/  state=read(init||{});output=Environment15.solve(base,state)
  }catch(e){notify('Сравнение недоступно. '+e.message);return}
  const original=copy(state);
  let ref=copy(state),old=output,tab='outdoor',delta=false,engineer=false,index=clamp(Math.round((freq-10)*10),0,2900);
  let changed=false,clean=true,pending=0,coord=null,sequence=0,hold=false;
- const visible={outdoor:true,room:true,car:true,base:true};
+ const visible=Object.fromEntries([...keys,'base'].map(k=>[k,true]));
  const button=(key,text,cls='outline')=>'<button type="button" id="env15'+key+'" class="'+cls+'">'+text+'</button>';
  const pad=(k,text)=>'<button type="button" data-envtab="'+k+'">'+text+'</button>';
  const lineLabel=(k,name)=>'<label><input type="checkbox" checked data-line="'+k+'"><i class="e15dot '+k+'"></i>'+name+'</label>';
- root.id='env15';root.setAttribute('aria-label','Один короб в трёх условиях');
- root.innerHTML='<header><div><h2>Один короб в трёх условиях</h2><small>'+esc(p.name)+' · '+typ+' · '+n(p.volts,2)+' В RMS · ФВЧ '+(p.hp?n(p.hp,1)+' Гц':'выкл.')+' · ФНЧ '+(p.lp?n(p.lp,1)+' Гц':'выкл.')+'</small></div>'+
+ root.id='env15';root.setAttribute('aria-label','Один короб в разных условиях');
+ root.innerHTML='<header><div><h2>Один короб в разных условиях</h2><small>'+esc(p.name)+' · '+typ+' · '+n(p.volts,2)+' В RMS · ФВЧ '+(p.hp?n(p.hp,1)+' Гц':'выкл.')+' · ФНЧ '+(p.lp?n(p.lp,1)+' Гц':'выкл.')+'</small></div>'+
   '<div class="e15actions">'+button('Engineer','Инженерный режим')+button('Close','Закрыть')+button('Save','Сохранить в проект','primary')+'</div></header>'+
   '<main><section class="e15view"><div class="e15toolbar"><div class="e15seg">'+button('SPL','Уровень SPL','')+button('Gain','Δ к опоре','')+'</div>'+
   '<div class="e15legend">'+keys.map(k=>lineLabel(k,labels[k])).join('')+lineLabel('base','Опора')+'</div></div>'+
@@ -550,7 +550,7 @@ function openEnvironment15(){
    '<p>В свободном дальнем поле при удвоении расстояния уровень падает примерно на 6 дБ. Над твёрдой поверхностью отражение может усилить или ослабить звук.</p>'+
    '<div id="env15Paths"></div>'
  }
- function room(){
+/*@iris:room*/ function room(){
   const rect=!state.useSpace,r=rect?state.room:state.space;
   const prefix=rect?'room.':'space.',source=rect?'source.':'sources.0.';
   const pos=(id,name)=>'<h4>'+name+'</h4>'+grid(['x','y','z'].map((axis,i)=>field(prefix+id+axis,['X','Y','Z'][i],'м',0,[r.w,r.d,rect?r.h:r.h+(r.rise??0)][i])).join(''),3);
@@ -572,7 +572,7 @@ function openEnvironment15(){
   }
   return s+'<div id="env15Modes"></div>'
  }
- function car(){
+/*@iris:end*//*@iris:car*/ function car(){
   const mode=state.car;
   const upload=(key,name)=>{
    const data=state[key],info=data?esc(data.name)+' · '+n(data.min)+'–'+n(data.max)+' Гц':'Файл не выбран';
@@ -593,9 +593,9 @@ function openEnvironment15(){
    (mode==='correction'?'<p>Если разность уже приведена к 2π на 1 м, оставьте 2π и 1 м. Иначе укажите условия опорного замера. Заголовок TXT — <code>Freq(Hz) Correction(dB)</code>. Для обычной АЧХ SPL выберите два замера.</p>'+upload('correction','Поправка · дБ'):'')+
    '<div id="env15CarResult"></div>'
  }
- function controls(){
+/*@iris:end*/ function controls(){
   const host=$e('Controls');
-  host.innerHTML=({outdoor,room,car})[tab]();
+  host.innerHTML=({outdoor/*@iris:room*/,room/*@iris:end*//*@iris:car*/,car/*@iris:end*/})[tab]();
   for(const b of root.querySelectorAll('[data-envtab]'))active(b,b.dataset.envtab===tab);
   for(const input of host.querySelectorAll('[data-envkey]')){
    const key=input.dataset.envkey;
@@ -603,10 +603,10 @@ function openEnvironment15(){
     if(input.type==='number'&&!input.validity.valid){
      fail('Проверьте поле «'+input.closest('label').firstChild.textContent+'». Допустимо от '+input.min+' до '+input.max+'.');return
     }
-    if(key==='car'&&input.value==='correction'&&!state.correction){
+/*@iris:car*/    if(key==='car'&&input.value==='correction'&&!state.correction){
      state.refField='ground';state.refDistance=1
     }
-    set(key,input.type==='number'?input.valueAsNumber:input.value);
+/*@iris:end*/    set(key,input.type==='number'?input.valueAsNumber:input.value);
     if(input.tagName==='SELECT'&&(key==='car'||key==='room.decay')){controls();update()}
     else if(input.tagName==='SELECT')update();
     else queue()
@@ -616,7 +616,7 @@ function openEnvironment15(){
   if(tab==='outdoor'){
    $e('OneMetre').onclick=()=>{Object.assign(state,{outdoor:'ground',sourceHeight:0,micHeight:0,distance:1});controls();update()};
    $e('Double').onclick=()=>{if(state.distance>500){$e('Alert').textContent='Максимальное расстояние 1000 м.';return}state.distance*=2;controls();update()}
-  }else if(tab==='room'){
+/*@iris:room*/  }else if(tab==='room'){
    $e('Preset').onchange=e=>{
     const v=e.target.value;if(!v)return;
     state.useSpace=v.startsWith('space');
@@ -625,7 +625,7 @@ function openEnvironment15(){
     controls();update()
    };
    plan()
-  }else{
+/*@iris:end*//*@iris:car*/  }else{
    for(const input of host.querySelectorAll('[data-file]')){
     const k=input.dataset.file;
     input.onchange=async()=>{
@@ -652,10 +652,10 @@ function openEnvironment15(){
      controls();update()
     }
    }
-  }
+/*@iris:end*/  }
   details()
  }
- function plan(){
+/*@iris:room*/ function plan(){
   const node=$e('Plan');if(!node)return;
   const rect=!state.useSpace,r=rect?state.room:state.space;
   const s=rect?r.source:r.sources[0],m=r.listener;
@@ -685,7 +685,7 @@ function openEnvironment15(){
   };
   node.onpointerup=node.onpointercancel=node.onlostpointercapture=()=>{if(hold){hold=false;update()}}
  }
- function fail(message){
+/*@iris:end*/ function fail(message){
   clearTimeout(pending);clean=false;$e('Save').disabled=true;$e('Pin').disabled=true;
   $e('Alert').textContent=message+' Показан последний верный расчёт.';
   canvas.style.opacity='.5'
@@ -706,18 +706,18 @@ function openEnvironment15(){
    $e('Alert').textContent=impossible?'Улица. Задайте расстояние не меньше разницы высот.':'';
    $e('Save').disabled=impossible;$e('Pin').disabled=impossible;
    changed=JSON.stringify(ref)!==JSON.stringify(state);
-   if(tab==='room'&&!hold){controlsForRoomBounds();plan()}
-   details();draw();return !impossible
+/*@iris:room*/   if(tab==='room'&&!hold){controlsForRoomBounds();plan()}
+/*@iris:end*/   details();draw();return !impossible
   }catch(e){fail(e.message);return false}
  }
- function controlsForRoomBounds(){
+/*@iris:room*/ function controlsForRoomBounds(){
   if(state.useSpace)return;
   for(const part of ['source','listener'])for(const [i,k] of ['x','y','z'].entries()){
    const field=$e('_room.'+part+'.'+k);
    if(field)field.max=state.room[['w','d','h'][i]]
   }
  }
- function details(){
+/*@iris:end*/ function details(){
   $e('Restore').disabled=!changed&&clean;
   active($e('Engineer'),engineer);active($e('SPL'),!delta);active($e('Gain'),delta);
   const g=output;
@@ -727,7 +727,7 @@ function openEnvironment15(){
    method='<p>Опора — короб в полупространстве на 1 м. В 4π амплитуда вдвое меньше. Считаем источник точечным. Модель не учитывает направленность, поглощение почвой и ветер.</p>'+
    (engineer?'<p>Δ₄π = −6,02 − 20 log₁₀(r / 1 м). При отражении r′ = √(r² + 4hₛhₘ), k = 2πf/c, H = (e⁻ⁱᵏʳ/r + e⁻ⁱᵏʳ′/r′) · 1 м / 2. Уровень меняется на 20 log₁₀|H|. Скорость звука '+n(state.speed,1)+' м/с.</p>':'')+
    link('https://doi.org/10.1121/1.382599','Метод мнимых источников')
-  }else if(tab==='room'){
+/*@iris:room*/  }else if(tab==='room'){
    const list=state.useSpace?g.spacePeaks:g.modes;
    $e('Modes').innerHTML='<p><b>До микрофона '+n(g.roomDistance,2)+' м</b> · RT60 '+n(g.rt60,2)+' с</p>'+
     (list?.length?'<h4>'+(state.useSpace?'Локальные пики, Гц':'Первые моды, Гц')+'</h4><div class="e15actions">'+list.filter(m=>m.f>=10&&m.f<=300).slice(0,engineer?14:4).map(m=>
@@ -739,7 +739,7 @@ function openEnvironment15(){
     '<p>Комната рассчитывается тем же методом отражений, что в симуляторе IRIS. Поглощение задано для каждой поверхности или получено из RT60. Мебель, проёмы и направленность не моделируются.</p>'+
     (engineer?'<p>Амплитуды прямого и отражённых лучей складываются с фазой. Для каждой границы коэффициент отражения √(1 − α). Порядок '+g.roomOrder+'. Моды f = c/2 · √[(nₓ/W)²+(nᵧ/D)²+(n_z/H)²] служат ориентирами. Переходная частота Шрёдера ≈ '+n(g.schroeder,0)+' Гц.</p>':'')+
     link('https://doi.org/10.1121/1.382599','Allen и Berkley')+' · '+link('https://www.roomeqwizard.com/help/help_en-GB/html/modalsim.html','Симулятор REW')
-  }else{
+/*@iris:end*//*@iris:car*/  }else{
    const range=g.measured;
    $e('CarResult').innerHTML=state.car==='estimate'?'<p><b>Оценка ниже '+n(g.carLimit)+' Гц</b>. Выше этой границы результат не подтверждён.</p>':
     range?'<p><b>Измерение · '+n(range.min)+'–'+n(range.max)+' Гц</b>. За границами замера прогноз для авто скрыт.</p>':'';
@@ -748,11 +748,11 @@ function openEnvironment15(){
     link('https://www.animations.physics.unsw.edu.au/jw/compliance-inertance-impedance.htm','Податливость воздуха')+' · '+
     link('https://saemobilus.sae.org/papers/design-automotive-audio-systems-using-acoustic-transfer-function-measurement-920389','Измерение в салоне')+' · '+
     link('https://www.roomeqwizard.com/REWhelp.pdf#page=122','REW A/B')
-  }
+/*@iris:end*/  }
   const warnings=(g.warnings||[]).map(s=>'<p class="warn">'+esc(s)+'</p>').join('');
   $e('Notes').innerHTML=warnings;
   $e('Method').innerHTML='<h4>Расчётная модель · оценка</h4>'+method+
-   '<p>Прогноз SPL'+(g.measured?' использует измеренную поправку салона.':' не сверялся с измерениями.')+' Для проверки нужен замер при том же сигнале, напряжении и положении микрофона.</p>'+
+   '<p>Прогноз SPL'+(/*@iris:car*/g.measured?' использует измеренную поправку салона.':/*@iris:end*/' не сверялся с измерениями.')+' Для проверки нужен замер при том же сигнале, напряжении и положении микрофона.</p>'+
    (engineer?'<small>Опора 0 дБ SPL = 20 мкПа. Все кривые используют один сигнал и фильтры без выравнивания уровня. Шаг вывода 0,1 Гц с интерполяцией исходной АЧХ. Режим отображения не меняет исходный расчёт.</small>':'')
  }
  function paths(row){
@@ -782,8 +782,8 @@ function openEnvironment15(){
   $e('Range').value=index;if(document.activeElement!==Hz)Hz.value=row.f;
   const unit=delta?'дБ к опоре':'дБ SPL';
   const places={outdoor:(state.outdoor==='free'?'4π':'2π')+' · '+n(state.distance,2)+' м',
-   room:n(output.roomDistance,2)+' м',car:state.car==='off'?'без поправки':state.car==='estimate'?'оценка':output.measured?'по замеру':'нет данных'};
-  const sources={outdoor:state.outdoor==='free'?'Открытое поле':'Отражающая поверхность',room:state.useSpace?'Контур':'Комната',car:state.car==='off'?'Опора':'Микрофон в салоне'};
+    /*@iris:room*/room:n(output.roomDistance,2)+' м',/*@iris:end*//*@iris:car*/car:state.car==='off'?'без поправки':state.car==='estimate'?'оценка':output.measured?'по замеру':'нет данных'/*@iris:end*/};
+  const sources={outdoor:state.outdoor==='free'?'Открытое поле':'Отражающая поверхность'/*@iris:room*/,room:state.useSpace?'Контур':'Комната'/*@iris:end*//*@iris:car*/,car:state.car==='off'?'Опора':'Микрофон в салоне'/*@iris:end*/};
   $e('Status').innerHTML='<b>Оценка · Опора 2π, 1 м · '+n(row.base)+' дБ SPL</b><span>На клеммах '+n(base.rows[index].terminal,2)+' В RMS · '+n(row.f)+' Гц</span>';
   $e('Table').innerHTML='<table><thead><tr><th>'+unit+'</th><th>До</th><th>После</th><th>Δ, дБ</th></tr></thead><tbody>'+
    keys.map(k=>{
@@ -792,8 +792,8 @@ function openEnvironment15(){
    }).join('')+'</tbody></table>';
   const gain=valueDelta(row,tab);
   const explanation=tab==='outdoor'?(state.outdoor==='ground'?'У микрофона прямая и отражённая волны могут усиливать или ослаблять друг друга.':'С расстоянием давление в свободном поле убывает обратно пропорционально расстоянию.'):
-   tab==='room'?'Отражения меняют давление в точке микрофона. Положение пиков зависит от размеров и расположения точек.':
-   state.car==='off'?'Поправка отключена. Линия совпадает с опорой.':state.car==='estimate'?'Меньший объём воздуха даёт больший подъём давления на низких частотах.':'Прогноз использует измеренную разницу уровней один раз.';
+/*@iris:room*/   tab==='room'?'Отражения меняют давление в точке микрофона. Положение пиков зависит от размеров и расположения точек.':
+/*@iris:end*/   /*@iris:car*/tab==='car'?(state.car==='off'?'Поправка отключена. Линия совпадает с опорой.':state.car==='estimate'?'Меньший объём воздуха даёт больший подъём давления на низких частотах.':'Прогноз использует измеренную разницу уровней один раз.'):/*@iris:end*/'';
   $e('Cause').textContent=sources[tab]+' · '+(Number.isFinite(gain)?signed(gain)+' дБ к опоре. '+explanation:'Нет данных на этой частоте. Проверьте диапазон и условия измерения.')+(changed?' Штриховая линия показывает «До».':'');
   paths(row)
  }
@@ -811,7 +811,7 @@ function openEnvironment15(){
   const x=f=>left+w*Math.log(f/10)/Math.log(30);
   coord=px=>10*30**clamp((px-left)/w,0,1);
   let lo=Infinity,hi=-Infinity;
-  const order=['base','outdoor','room','car'].filter(k=>visible[k]);
+  const order=['base',...keys].filter(k=>visible[k]);
   for(const data of changed?[old,output]:[output])for(const row of data.rows)for(const k of order){
    const v=value(row,k);if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
   }

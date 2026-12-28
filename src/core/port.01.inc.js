@@ -47,14 +47,7 @@ const PortGap13=(()=>{
     let perimeter,land,turnJ,landJ,edges;
     if(!slot){
       perimeter=g.perimeters?.[0]??pi*p.pd;
-      land=(g.u-p.pd)/2;
-      // Solve the thin, uniform-inflow gap on the elliptic disk:
-      // pressure is proportional to 1-x²/a²-y²/b², zero at the rim.
-      // Its integrated kinetic energy reduces to 1/(8π) for a circle.
-      turnJ=p.ph29!=null&&p.ph29!==p.pd?p.pd*p.ph29/(4*pi*(p.pd**2+p.ph29**2)):1/(8*pi);
-      // Radial flow across the tube wall, integral dr/(2*pi*r).
-      // Parallel contours on the narrow rim: P(s) ≈ P(0) + 2πs.
-      landJ=Math.log1p(p.ph29!=null&&p.ph29!==p.pd?2*pi*land/perimeter:2*land/p.pd)/(2*pi);
+      ({land,turnJ,landJ}=TubeSI.mouth(p.pd,g.u,perimeter,p.ph29??p.pd));
       edges=1;
     }else{
       // One long edge for a shelf. A separate rectangular duct can release
@@ -75,53 +68,10 @@ const PortGap13=(()=>{
       const growth=nx*ny*pi/2;
       landJ=!perimeter?0:growth?Math.log1p(growth*land/perimeter)/growth:land/perimeter;
     }
-    const rawArea=Math.max(0,clearance)*perimeter;
-    // Decimal editor coordinates may introduce cancellation error when
-    // subtracting two large depths at the equal-area crossover.
-    const area=Math.abs(rawArea-g.turnArea)<1e-12*g.turnArea?g.turnArea:rawArea;
-    const ratio=area/g.turnArea, reference=perimeter?g.turnArea/perimeter:null;
-    const invalid=clearance<0, blocked=!invalid&&area===0;
-    const active=!blocked&&!invalid&&ratio<1;
-    // The existing end correction already includes the free outlet's
-    // entrained air. Add only the *increase* from equal-area clearance g0.
-    // The crossover at P*g0=A is a geometric matching assumption.
-    const extra=invalid||blocked?null:active?
-      g.a*(turnJ+landJ)*(1/clearance-1/reference):0;
-    return {kind,clearance,area,perimeter,edges,reference,ratio,active,blocked,invalid,
-      throat:Math.min(g.a,g.turnArea,area),outlet:g.turnArea,land,turnJ,landJ,
-      extra,leff0:g.leff,loss:null,mass:null,q:null};
+    return TubeSI.gap(kind,clearance,perimeter,g.turnArea,g.a,land,turnJ,landJ,edges,g.leff);
   }
-
-  // Fully developed oscillatory slit flow, exp(+i omega t). With half
-  // gap b, z=(1+i)b/delta, density ratio = 1/(1-tanh(z)/z).
-  // Return [real, -imaginary]. Series avoids cancellation as b tends to 0.
-  function density(x){
-    if(x<.01)return [1.2-8*x**4/7875,1.5/(x*x)+2*x*x/175];
-    let re=1,im=0;
-    if(x<20){
-      const d=Math.cosh(2*x)+Math.cos(2*x);
-      re=Math.sinh(2*x)/d;im=Math.sin(2*x)/d;
-    }
-    const a=1-(re+im)/(2*x), b=(re-im)/(2*x), den=a*a+b*b;
-    return [a/den,b/den];
-  }
-  // SI volume-flow impedance in Pa s/m³. The flat land has two stationary
-  // faces. Over the mouth only one side is solid, so use a symmetry plane
-  // at the inlet (twice the full gap for the slit solution). This remains
-  // an approximation where inflow turns and velocity is nonuniform.
   function impedance(gap,rho,omega){
-    if(!gap?.active)return {R:0,X:0};
-    const d=gap.clearance*.001, d0=gap.reference*.001;
-    const delta=Math.sqrt(2*mu/(rho*omega));
-    let R=0,X=0;
-    function accumulate(J,n){
-      const [a,b]=density(d/(n*delta)),[a0,b0]=density(d0/(n*delta));
-      R+=rho*omega*J*(b/d-b0/d0);
-      X+=rho*omega*J*(a/d-a0/d0);
-    }
-    accumulate(gap.landJ,2);
-    accumulate(gap.turnJ,1);
-    return {R:Math.max(0,R),X:Math.max(0,X)};
+    return BoundarySI.impedance(gap?.active?{...gap,clearance:gap.clearance*.001,reference:gap.reference*.001}:null,rho,omega,mu);
   }
   function circuit(gap,rho,baseMass,wallZ){
     if(!gap?.active)return wallZ;

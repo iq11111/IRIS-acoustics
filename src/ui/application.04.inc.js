@@ -195,7 +195,9 @@ $('close').onclick=()=>$('dialog').close();
 $('dialog').onclick=e=>{const box=$('dialog').getBoundingClientRect();if(e.target===$('dialog')&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))$('dialog').close()};
 function valid(k,v){return Number.isFinite(v)&&v>=fields[k][2]&&v<=fields[k][3]}
 function validate(data){
+  Edition10.checkParams(data);
   const q={};
+  /*@iris:car*/if(data.doorFit!=null)q.doorFit=DoorFit10.validate(data.doorFit);/*@iris:end*/
   for(let k in base){
     let v=data[k];
     if(k==='overlays29'){q[k]=readOverlays29(v);continue}if(k==='duo29'){q[k]=cleanDuo29(v);continue}
@@ -227,10 +229,10 @@ function validate(data){
     if(k==='ports20'){q[k]=v==null?null:cleanPorts20(v,q.portWall26,q.tubeId28);continue}
     if(k==='side22'){if(v!=null&&v!=='left'&&v!=='right')throw Error('Проверьте сторону щели.');q[k]=v??null;continue}
     if(k==='foam20'){q[k]=v==null?null:cleanFoam20(v);continue}
-    if(k==='qw19'){q[k]=v==null?null:{input:QW19.clean(v.input)};continue}
+  if(k==='qw19'){q[k]=null;/*@iris:car*/if(v!=null)q[k]={input:QW19.clean(v.input)};/*@iris:end*/continue}
     if(k==='shape29'){q[k]=v==null?null:cleanSolid18(v);continue}
     if(k==='solid18'){q[k]=v==null?null:cleanSolid18(v);continue}
-    if(k==='furniture18'){q[k]=v==null?null:cleanFurniture18(v);continue}
+  if(k==='furniture18'){q[k]=null;/*@iris:room*/if(v!=null)q[k]=cleanFurniture18(v);/*@iris:end*/continue}
     if(k==='flow18'){q[k]=v==null?null:cleanFlow18(v);continue}
     if(k==='fins18'){q[k]=v==null?null:cleanFins18(v);continue}
     if(k==='lt18'){q[k]=v==null?null:cleanLt18(v);continue}
@@ -239,13 +241,13 @@ function validate(data){
     if(k==='environment15'){q.environment15=v==null?null:Environment15.settings(v);continue}
     if(k==='phasor15'){q.phasor15=v==null?null:Phasor15.validate(v);continue}
     if(k==='coil14'){q.coil14=v==null?null:Coil14.settings(v);continue}
-    if(k==='space14'){q.space14=v==null?null:validateSpace14(v);continue}
+  if(k==='space14'){q[k]=null;/*@iris:room*/if(v!=null)q[k]=validateSpace14(v);/*@iris:end*/continue}
     if(k==='flex13'){q.flex13=v==null?null:Flex13.settings(v);continue}
     if(k==='fillProfiles'){q.fillProfiles=readFillProfiles10(v);continue}
     if(k==='fillMaterial'&&v===undefined)v=Number(data.fill)>1?'generic':'polyester';
     if(k==='fillMaterial'&&v!==undefined&&!materials10().some(m=>m[0]===v))throw Error('Неизвестный материал наполнителя.');
     if(k==='portFriction'&&v===undefined)v=true;
-    if(k==='roomState'){q.roomState=validRoom9(v);continue}
+  if(k==='roomState'){q[k]=null;/*@iris:room*/if(v!=null)q[k]=validRoom9(v);/*@iris:end*/continue}
     if(k==='zTrace9'){q.zTrace9=validTrace9(v);continue}
     if(k==='isoLayout22'){if(v!=null&&!['face','back','tandem'].includes(v))throw Error('Проверьте ориентацию пары.');q.isoLayout22=v??'face';continue}
     if(k==='tsData'){q.tsData=TsBench.restore(v,data);continue}

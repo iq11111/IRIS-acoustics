@@ -4,8 +4,44 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const acorn=require('acorn'),scope=require('eslint-scope');
 const versions={acorn:require('acorn/package.json').version,scope:require('eslint-scope/package.json').version};
 assert.deepEqual(versions,{acorn:'8.15.0',scope:'8.4.0'});
-const names=['transducer','sealed','sealed-project','project-inputs','worker-revision'];
-const deps=[[],[0],[1,0],[2],[]],links=['TransducerSI','SealedSI','SealedProject','ProjectInputs2','WorkerRevision2'];
+const core=require('./independence.cjs');
+const extras=[
+ ['../geometry/hardware-order','HardwareOrder29',[]],
+ ['../room/frequency','RoomFrequencySI',[]],
+ ['../modules/registry','ModuleAPI3',['NetworkSI']],
+ ['../modules/kit','ModuleKit3',['ModuleAPI3','TransducerSI']],
+ ['../modules/box-sealed','SealedModule3',['ModuleKit3','SealedSI']],
+ ['../modules/box-vented','VentedModule3',['ModuleKit3','VentedSI']],
+ ['../modules/axial','AxialModule3',['ModuleAPI3','RoomFrequencySI']],
+ ['../ui/curve3a','CurveView3',[]]
+];
+const names=[...core.names,...extras.map(e=>e[0])],links=[...core.links,...extras.map(e=>e[1])];
+const deps=[...core.deps,...extras.map(e=>e[2].map(n=>links.indexOf(n)))];
+const request=(i,j)=>{
+ if(i<core.names.length)return core.request(i,j);
+ const here=path.posix.dirname(path.posix.join('src/core',names[i]));
+ const relative=path.posix.relative(here,path.posix.join('src/core',names[j]+'.cjs'));
+ return relative.startsWith('.')?relative:'./'+relative;
+};
+const layout=JSON.parse(fs.readFileSync(path.join(__dirname,'../layout.json')));
+const seen=new Set();
+for(const [i,n] of names.entries()){
+ const key=path.posix.join('src/core',n+'.cjs');
+ assert.equal(layout.order.filter(x=>x===key).length,i<core.names.length?2:1,key);
+ assert.ok(layout.previewOnly.includes(key),key);
+ for(const d of deps[i]){
+   assert.ok(d>=0&&d<i,'Not a DAG');
+   const input=path.posix.join('src/core',names[d]+'.cjs');
+   assert.ok(layout.order.lastIndexOf(input)<layout.order.lastIndexOf(key),'Main order '+n);
+   if(i<core.names.length)assert.ok(layout.order.indexOf(input)<layout.order.indexOf(key),'Worker order '+n);
+ }
+ assert(!seen.has(key));seen.add(key);
+}
+for(const f of ['core','geometry','room','modules','ui']){
+ for(const file of fs.readdirSync(path.join(__dirname,'../src',f)).filter(x=>x.endsWith('.cjs'))){
+   assert(seen.has('src/'+f+'/'+file),'Missing boundary test for '+file);
+ }
+}
 const allow=['undefined','Infinity','Number','Array','Object','String','Math','Symbol','RangeError','Map','module','require'];
 const root=path.join(__dirname,'..','src','core');
 function audit(src,i){
@@ -18,7 +54,7 @@ function audit(src,i){
  assert.equal(output.type,'IfStatement');
  const program=scope.analyze(tree,{ecmaVersion:2022,sourceType:'script'});
  const imports=deps[i].map(j=>links[j]),unresolved=new Set(program.globalScope.through.map(r=>r.identifier.name));
- for(const k of unresolved)assert.ok(allow.includes(k)||imports.includes(k),'Unknown host binding '+k);
+ for(const k of unresolved)assert.ok(allow.includes(k)||imports.includes(k)||(names[i]==='../modules/registry'&&['JSON','Set'].includes(k))||(names[i]==='../geometry/hardware-order'&&k==='Set'),'Unknown host binding '+k);
  // No mutable singleton in the factory. Mutability belongs to one solve()
  // call or to a clock instance explicitly created outside the solver.
  for(const st of def.init.callee.body.body){
@@ -57,7 +93,7 @@ function audit(src,i){
    for(const v of Object.values(node))if(typeof v==='object')walk(v,node);
  }
  walk(tree);
- assert.deepEqual(importsFound,deps[i].map(j=>'./'+names[j]+'.cjs'));
+ assert.deepEqual(importsFound,deps[i].map(j=>request(i,j)));
 }
 let injected=0;
 for(const [i,n] of names.entries()){

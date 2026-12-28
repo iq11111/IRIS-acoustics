@@ -11,8 +11,7 @@ function portWallModel(p,g,rho,wb,Map) {
   const info={enabled,length:p.vent?p.pl:0,parts:[],deltaMm:null,minRadiusMm:null};
   if(!enabled)return {info};
   const mu=1.81e-5; // air at 20 C, Pa s
-  const factor=Math.sqrt(rho*mu/2);
-  info.deltaMm=1000*Math.sqrt(2*mu/(rho*wb));
+  info.deltaMm=1000*BoundarySI.thickness(rho,mu,wb);
   // Locally uniform flow through cuts, using the projected axial length.
   // Each cut opens a strip of area span*rise and two extra short edges.
   // Integrate the changed P/S^2 over the physical lip, not the end mass.
@@ -30,7 +29,7 @@ function portWallModel(p,g,rho,wb,Map) {
   }
   function part(area,perimeter,length,mass,correction,shared){
     // Lengths in mm and areas in mm^2. The integral has units m^-2.
-    const coeff=1e6*factor*(perimeter*length/(area*area)+correction+(g.fin18?.loss||0));
+    const coeff=1e6*BoundarySI.wallCoefficient(rho,mu,perimeter,length,area,correction+(g.fin18?.loss||0));
     const segment={area,perimeter,length,shared,mass,r:coeff*Math.sqrt(wb)};
     info.parts.push(segment);
     return {mass,coeff};
@@ -105,6 +104,11 @@ function simulate(p) {
     globalThis.irisShape29?.solverSnapshot?.(p):legacyLayout29(p));
   // This is the effective-input seam. Raw projects enter through working().
   if(SealedProject.accepts(p))return SealedProject.legacy(p,p.foam20?foamGeometry20(p):null);
+  if(VentedProject.accepts(p)){
+    const r=VentedProject.legacy(p,p.foam20?foamGeometry20(p):null);
+    Object.defineProperty(r,'engine3a',{value:VentedSI.model});
+    return r;
+  }
   const pr=p.activePR25&&!p.fold&&!p.vent&&!p.bp22&&!p.horn?PR25.clean(p.pr25):null;
   // Common piston velocity, uniform chamber pressure, matched heads and
   // equal drive polarity. Sd and Vas add. C_total=C/N, M_total=N*M.
