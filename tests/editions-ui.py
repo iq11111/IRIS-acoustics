@@ -98,8 +98,10 @@ def act(p, key):
 
 
 def grab(locator):
+    # Blink drops the 11th download in a one-second burst. Model an ordinary
+    # press so every export is checked on its first click, even on fast runners.
     with locator.page.expect_download() as pending:
-        locator.click()
+        locator.click(delay=125)
     return pending.value.path().read_bytes()
 
 
