@@ -483,6 +483,22 @@ function freeAdjust(q){
  q.exitZ=tz(p.exitZ);q.exitW=round(p.exitW*az);
  return normFree(q)
 }
+// Reject a newly obstructed driver before changing either the undo stack
+// or the last calculable project. An already invalid imported plan must
+// remain editable while its owner repairs it.
+function qwPlanEdit28(boards,clear=false){
+ const q=normFree({...p,boards});
+ if(DW29.maze(q)&&DW29.eligible(q)){
+   const fault=DW29.problem(q);
+   if(fault&&!DW29.problem(p)){
+     const message=clear&&DW29.side(q)&&q.exitSide===q.driverWall29?
+       'Очистка убрала бы стенку под динамиком. Сначала верните его на фасад или на противоположную сторону.':fault;
+     qwShowError28(message);
+     notify(message);return null
+   }
+ }
+ return q
+}
 function customMove(i,b,part){
  if(!p.fold||!p.free)return;
  const newBoard=i===-1;if(newBoard&&p.boards.length>=16){notify('В проекте уже 16 панелей');return}
@@ -509,10 +525,12 @@ function customMove(i,b,part){
  if(!['x1','z1','x2','z2'].every(k=>Number.isFinite(a[k])&&a[k]>=p.t-.001&&a[k]<=(k[0]==='x'?p.w:p.d)-p.t+.001)||lenBoard(a)<10){if(newBoard)notify('Проведите линию длиной от 10 мм');return}
  const boards=p.boards.slice();
  if(newBoard){
-  view.selected=boards.length;boards.push(a);view.draw=false;replace(normFree({...p,boards}));return
+  boards.push(a);const q=qwPlanEdit28(boards);if(!q)return;
+  view.selected=boards.length-1;view.draw=false;replace(q);return
  }
  if(['x1','z1','x2','z2'].every(k=>Math.abs(a[k]-boards[i][k])<1e-5))return;
- if(!wallChanging)remember();wallChanging=true;boards[i]=a;p=normFree({...p,boards});schedule()
+ boards[i]=a;const q=qwPlanEdit28(boards);if(!q)return;
+ if(!wallChanging)remember();wallChanging=true;p=q;schedule()
 }
 function freeFields(){
  const point=(k,title)=>'<label class="field">'+title+'<div class="entry"><input type="number" step="any" id="fp_'+k+'">мм</div></label>';
@@ -544,8 +562,14 @@ function bindFree(){
   if(view.draw){view.resize=false;sheet='model';view.lid=false;view.exploded=false;foldedScene.top()}
   syncFree();display()
  };
- $('delPanel').onclick=()=>{const boards=p.boards.filter((_,i)=>i!==view.selected);view.selected=Math.max(0,view.selected-1);replace(normFree({...p,boards}))};
- $('clearPanels').onclick=()=>{view.selected=0;replace(normFree({...p,boards:[]}));notify('Перегородки убраны. Для возврата нажмите отмену.')};
+ $('delPanel').onclick=()=>{
+  const q=qwPlanEdit28(p.boards.filter((_,i)=>i!==view.selected));
+  if(q){view.selected=Math.max(0,view.selected-1);replace(q)}
+ };
+ $('clearPanels').onclick=()=>{
+  const q=qwPlanEdit28([],true);if(!q)return;
+  view.selected=0;replace(q);notify('Перегородки убраны. Для возврата нажмите отмену.')
+ };
  $('snap').onchange=e=>view.snap=e.target.checked;
  $('template').onclick=()=>{
   if(DW29.side(p))return notify('Сначала верните динамик на фасад. Боковая установка работает в свободном плане ЧВ.');

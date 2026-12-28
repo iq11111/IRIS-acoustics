@@ -26,7 +26,7 @@ const VentedSI=((base,network,math,box,tube,wall)=>{
     const v=box.box(g,t.displacement_m3);
     return {tube:t,volume:{...v,duct_m3:t.displacement_m3}};
   }
-  function calculate(s,full,probe){
+  function calculate(s,full,probe,instruments=null){
     const {tube:t,volume}=validate(s);
     const {air:{rho_kg_m3:rho,c_m_s:c},port:p,losses:l}=s;
     const {dynamicViscosity_Pa_s:mu}=p;
@@ -76,7 +76,7 @@ const VentedSI=((base,network,math,box,tube,wall)=>{
       const aperture=base.piston({...s.geometry,face:p.face,x_m:p.x_m,y_m:p.y_m},s.listener,A,c);
       const quarter=c/(4*p.length_m);
       if(g.active)warn('PARALLEL_SLIT_ESTIMATE');
-      if(p.face===s.geometry.face&&Math.hypot(p.x_m-s.geometry.x_m,p.y_m-s.geometry.y_m)<
+      if(!instruments&&p.face===s.geometry.face&&Math.hypot(p.x_m-s.geometry.x_m,p.y_m-s.geometry.y_m)<
           Math.sqrt(ctx.S/Math.PI)+p.bore_m/2+p.wall_m)warn('CHECK_APERTURE_OVERLAP');
       if(p.wallFriction&&delta>0.1*A/t.perimeter_m)warn('CHECK_THIN_LAYER_AT_FB');
       if(p.face!=='front'&&s.geometry.face==='front')warn('NO_CABINET_SHADOW');
@@ -122,7 +122,7 @@ const VentedSI=((base,network,math,box,tube,wall)=>{
       return {outlet:channel,window2:aperture,alignment:{fc_Hz:null,qtc:null,fb_Hz:wb/tau},
         Rbox:0,G,Ra,capture,extensions,traceFlow:!!probe?.traceFlow};
     }
-    const result=base.calculate(s,full,volume,model,'iris.vented',assemble);
+    const result=base.calculate(s,full,volume,model,'iris.vented',assemble,instruments);
     if(blocked&&full)for(const r of result.rows){
       r.portFlow_m3_s=[0,0];r.leakFlow_m3_s=[0,0];
       r.primaryPressure_Pa=r.pressure_Pa.slice();r.conePressure_Pa=r.pressure_Pa.slice();
@@ -137,7 +137,7 @@ const VentedSI=((base,network,math,box,tube,wall)=>{
   }
   const solve=s=>calculate(s,true,null);
   const curve=(s,probe=null)=>calculate(s,false,probe);
-  return Object.freeze({schema,model,solve,curve,validate,grid513:base.grid513});
+  return Object.freeze({schema,model,solve,curve,run:calculate,validate,grid513:base.grid513});
 })(typeof module!=='undefined'&&module.exports?require('./piston.cjs'):PistonSI,
    typeof module!=='undefined'&&module.exports?require('./network.cjs'):NetworkSI,
    typeof module!=='undefined'&&module.exports?require('./transducer.cjs'):TransducerSI,

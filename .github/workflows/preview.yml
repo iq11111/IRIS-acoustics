@@ -36,16 +36,17 @@ jobs:
           node tests/delay.cjs
           node tests/nosov.cjs
           node tests/contour.cjs
-      - name: Single-driver sealed module and scene order
+      - name: SI solvers, shared chamber, cutoff and scene order
         run: |
-          node --test tests/sealed.cjs tests/hardware-order.cjs tests/vented.cjs tests/modules.cjs
+          node --test tests/sealed.cjs tests/hardware-order.cjs tests/vented.cjs tests/modules.cjs tests/ema.cjs tests/cutoff.cjs
           npm ci --no-fund --no-audit --ignore-scripts
           node tests/sealed-architecture.cjs
       - name: Chromium regression on local files
         run: |
           python3 -m venv "$RUNNER_TEMP/iris-env"
           source "$RUNNER_TEMP/iris-env/bin/activate"
-          python3 -m pip install --disable-pip-version-check --no-cache-dir playwright==1.55.0
+          python3 -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: playwright==1.55.0 numpy==2.3.5
+          python3 -B tests/ema-independent.py
           CHROMIUM_PATH="$(command -v google-chrome)"
           test -x "$CHROMIUM_PATH"
           export CHROMIUM_PATH
@@ -94,3 +95,6 @@ jobs:
           python3 tests/shaped-depth.py
           python3 -B tests/modules-browser.py chromium
           python3 -B tests/editions-ui.py chromium
+          python3 -B tests/ema-browser.py chromium
+          python3 -B tests/cutoff-ui.py chromium
+          python3 -B tests/qw-mouth.py chromium

@@ -101,7 +101,7 @@ const PistonSI=((circuit,network,geo)=>{
 
   // Shared pressure, complex quantities and coupling. The alignment supplies
   // a rear network and optional second radiator via an internal assembly.
-  function calculate(s,full,volume,model,prefix,assembly){
+  function calculate(s,full,volume,model,prefix,assembly,instruments=null){
     const {geometry:g,air:{rho_kg_m3:rho,c_m_s:c},listener,losses,frequencies_Hz:grid}=s;
     const {voltage_Vrms:volts,rs_ohm:rs}=s.source;
     const {fs_Hz:fs,vas_m3:vas,sd_m2:S,qms,qes,re_ohm:re,blocked_RL:branches}=s.driver;
@@ -111,7 +111,7 @@ const PistonSI=((circuit,network,geo)=>{
     const liner=g.lining.length?circuit.liningAir(g.lining,V-volume.pores_m3,rho,c):null;
     const Cab=V/(rho*c*c),dist=listener.distance_m;
     const ref=rho*S*bl/(tau*dist*M*(re+rs));
-    const disk=piston(g,listener,S,c);
+    const disk=instruments?.aperture||piston(g,listener,S,c);
     const max_Hz=c/(2*(Math.max(...g.outer_m)-2*g.wall_m));
     fields({C,M,R,bl2,qts,Cab,ref,max_Hz},'derived',['C','M','R','bl2','qts','Cab','ref','max_Hz']);
     const warn=(code,detail={})=>diagnostics.push({severity:'warning',code,...detail});
@@ -121,7 +121,8 @@ const PistonSI=((circuit,network,geo)=>{
     if(liner)warn('LINER_ALIGNMENT_APPROXIMATION');
     if(g.face!=='front')warn('NO_CABINET_SHADOW');
     if(branches)warn('BLOCKED_RL_LOSS_EXCLUDED_FROM_DC_HEATING');
-    const config=assembly({V,Cab,liner,M,S,warn});
+    instruments?.warnings(warn);
+    const config=assembly({V,Cab,liner,M,S,warn,instruments});
     const {outlet,window2,alignment,Rbox,G,Ra}=config;
     const rear=network.chamber(Cab,liner,G,Ra);
     const net=network.compile({driver:s.driver,source:s.source,mechanics:{C,M,R,bl,bl2},
@@ -130,18 +131,21 @@ const PistonSI=((circuit,network,geo)=>{
     const rows=[],sweep=[],angles=[];
     function sample(f,i=-1){
       const omega=tau*f;
-      const step=net.at(f,omega);
+      const step=net.at(f,omega,instruments);
       const {input,coil,a:{Zm,D,Ze,current,forceOverD,velocity,Ud,pressure},Yb,Yp,Up}=step;
       const kernel=disk.response(omega),k2=outlet?window2.response(omega):null;
       const leak=G?mul([-G,0],pressure):null;
       const flow=leak?sum(Ud,leak):Ud;
-      const primary=mul(kernel,flow),aux=outlet?mul(k2,Up):null;
+      const primary=instruments?instruments.mix(step.a,flow,leak,kernel):mul(kernel,flow),aux=outlet?mul(k2,Up):null;
       const pa=mul([0,rho*f],aux?sum(primary,aux):primary);
       const unit=amp(pa),relative_dB=dB(unit/ref);
-      if(!Number.isFinite(relative_dB))fail('NUMERIC_SINGULARITY','frequency_Hz.'+f);
+      const silent=!!instruments&&unit===0;
+      if(!silent&&!Number.isFinite(relative_dB))fail('NUMERIC_SINGULARITY','frequency_Hz.'+f);
       if(i<0)return relative_dB;
-      const ph=arg(pa);
-      angles.push(i?ph+tau*Math.round((angles[i-1]-ph)/tau):ph);
+      const u=instruments?.rotation;
+      const transfer=u?mul(pa,[u[0],-u[1]]):pa;
+      const ph=silent?null:arg(transfer);
+      angles.push(silent?null:i&&angles[i-1]!==null?ph+tau*Math.round((angles[i-1]-ph)/tau):ph);
       sweep.push({f,db:relative_dB,gd:null});
       const a=amp(current)*volts;
       const rms=amp(velocity)*volts/omega;
@@ -149,19 +153,19 @@ const PistonSI=((circuit,network,geo)=>{
       // No legacy scaling or presentation parameters enter this module.
       const row={
         frequency_Hz:f,impedance_ohm:Ze,impedancePhase_rad:arg(Ze),
-        transferPhase_rad:ph,relative_dB,spl_dB:volts?dB(unit*volts/reference_Pa):null,delay_s:null,
+        transferPhase_rad:ph,relative_dB:silent?null:relative_dB,spl_dB:volts&&!silent?dB(unit*volts/reference_Pa):null,delay_s:null,
         rearPressure_Pa:scale(pressure,-volts),displacementPeak_m:sqrt2*rms,
         displacementTransferPhase_rad:arg(velocity)-pi/2,coilReLoss_W:a*a*re
       };
       if(!Number.isFinite(row.displacementPeak_m)||!Number.isFinite(row.coilReLoss_W)||
          !Number.isFinite(Ze[0])||!Number.isFinite(Ze[1])||
          !Number.isFinite(row.rearPressure_Pa[0])||!Number.isFinite(row.rearPressure_Pa[1])||
-         (volts!==0&&!Number.isFinite(row.spl_dB)))fail('NUMERIC_OVERFLOW','frequency_Hz.'+f);
+         (volts!==0&&!silent&&!Number.isFinite(row.spl_dB)))fail('NUMERIC_OVERFLOW','frequency_Hz.'+f);
       if(full){
         const ia=scale(current,volts),v=scale(velocity,volts),p=scale(pa,volts);
         const uSource=scale(input,volts),uDriver=mul(Ze,ia);
         row.withinAxialLimit=f<=max_Hz;
-        row.pressure_Pa=p;row.pressurePhase_rad=volts?ph:null;row.pressurePerVolt_Pa_V=pa;
+        row.pressure_Pa=p;row.pressurePhase_rad=volts&&!silent?arg(pa):null;row.pressurePerVolt_Pa_V=transfer;
         row.pressureRms_Pa=amp(p);
         row.velocity_m_s=v;row.volumeFlow_m3_s=scale(Ud,volts);
         row.displacement_m=[v[1]/omega,-v[0]/omega];row.displacementRms_m=rms;
@@ -177,6 +181,10 @@ const PistonSI=((circuit,network,geo)=>{
       }
       if(outlet){
         config.capture(row,{step,f,omega,volts,rho,primary,aux,leak,flow,kernel,k2,full});
+      }
+      if(full&&instruments){
+        instruments.detail(row,{step,volts,omega,f,bl,R,Rbox});
+        if(!amp(velocity))row.displacementTransferPhase_rad=null;
       }
       if(src){
         const {source,mechanical,reaction}=src.sample({omega,coil,Zm,D,flow:Yb,pressure:[1,0],forceOverD,current,velocity,pa});
@@ -199,7 +207,15 @@ const PistonSI=((circuit,network,geo)=>{
       rows.push(row);
     }
     const f3_Hz=circuit.sweep(grid,sample,sweep,angles);
+    const hasZero=angles.includes(null);
+    if(hasZero)warn('ACOUSTIC_NULL');
+    const ductLimit=outlet?config.extensions.duct.quarter_Hz:Infinity;
+    for(const code of circuit.cutoffWarnings(sweep,f3_Hz,Math.min(max_Hz,ductLimit)))warn(code);
     for(let i=0;i<rows.length;i++){
+      if(hasZero){
+        const j=Math.max(1,Math.min(rows.length-2,i));
+        if(angles.slice(j-1,j+2).includes(null))continue;
+      }
       rows[i].delay_s=sweep[i].gd;
       if(grid.length>=3)number(rows[i].delay_s,'delay_s.'+i);
     }

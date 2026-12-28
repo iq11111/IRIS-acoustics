@@ -103,6 +103,8 @@ function simulate(p) {
   p=ProjectInputs2.withShape(p,!shaped?null:fromEditor?
     globalThis.irisShape29?.solverSnapshot?.(p):legacyLayout29(p));
   // This is the effective-input seam. Raw projects enter through working().
+  if(ArrayProject.multi(p))return ArrayProject.legacy(p,p.foam20?foamGeometry20(p):null);
+  if(Drivers29.mixed(p))throw new RangeError('Смешанное соединение требует прямоугольного ЗЯ или ФИ с одной прямой круглой трубой. / Mixed wiring requires a rectangular sealed or single straight round vented cabinet.');
   if(SealedProject.accepts(p))return SealedProject.legacy(p,p.foam20?foamGeometry20(p):null);
   if(VentedProject.accepts(p)){
     const r=VentedProject.legacy(p,p.foam20?foamGeometry20(p):null);

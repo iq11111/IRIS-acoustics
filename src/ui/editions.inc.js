@@ -6,12 +6,12 @@ const Edition10=(()=>{
  'use strict';
  const id='@IRIS_EDITION@',site='https://iq11111.github.io/IRIS-acoustics/';
  const web=location.protocol==='https:'||location.protocol==='http:';
- const available=new Set([/*@iris:car*/'car',/*@iris:end*//*@iris:room*/'room',/*@iris:end*/]);
+ const available=new Set(['network',/*@iris:car*/'car',/*@iris:end*//*@iris:room*/'room',/*@iris:end*/]);
  const storage='iris.boxlab.v29'+(id==='Full'?'':'.'+id);
  const welcome='iris.welcome20'+(id==='Full'?'':'.'+id);
  const handoff='iris.transfer.10';
  const tr=(ru,en)=>window.irisLanguage?.english?en:ru;
- const domain={'room.legacy':'room','cabin.legacy':'car','trunk.legacy':'car','door.fit':'car'};
+ const domain={'box.ema':'network','room.legacy':'room','cabin.legacy':'car','trunk.legacy':'car','door.fit':'car'};
  const back=()=>web?'./':site;
  function canLeave(){
   if(moduleDesk3&&!moduleDesk3.desk.canLeave())return false;
@@ -35,6 +35,7 @@ const Edition10=(()=>{
  }
  function dependencies(q){
   const out=Environment15.dependencies(q.environment15);
+  if(Drivers29.mixed(q))out['box.ema']=1;
   if(q.roomState!=null||q.space14!=null||q.furniture18!=null)out['room.legacy']=1;
   if(q.qw19!=null)out['trunk.legacy']=1;
   if(q.doorFit!=null)out['door.fit']=1;
@@ -62,6 +63,7 @@ const Edition10=(()=>{
    const expected=dependencies(data.params);
    for(const k of Object.keys(data.moduleVersions))if(!Object.hasOwn(expected,k))unavailable(k,'?')
   }
+  if(Drivers29.mixed(data.params)&&data.moduleVersions?.['box.ema']!==1)unavailable('box.ema','?');
   checkParams(data.params)
  }
  function sheet(title,message){

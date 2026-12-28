@@ -98,6 +98,7 @@ const Analysis29=(()=>{
   slider.title=precision;
   field.title=precision+' · '+say('Ввод числа отключает привязку','Enter a value for manual mode');
   field.dataset.hz=String(freq);
+  Bank29.paintNetwork();
   if(s.locked||document.activeElement!==field)field.value=+freq.toFixed(1)
  }
  function change(patch,commit=true){

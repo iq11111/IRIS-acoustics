@@ -64,15 +64,15 @@ def direct(p):
  q,want=json.loads(subprocess.check_output(['node','-e',node],cwd=ROOT))
  expect(p.locator('#iwEngineering2')).to_be_visible()
  preview=json.loads((ROOT/'layout.json').read_bytes())['preview']
- title='IRIS Wavecraft · '+preview['release']+' Preview №'+str(preview['build'])+' · IRIS Full'
+ title='IRIS Wavecraft · '+preview['release']+' Preview №'+str(preview['build'])+' · IRIS Full · 3B'
  expect(p).to_have_title(title)
  p.click('#iwLang29')
- expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Core 3A')
+ expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Core 3B')
  expect(p.locator('#iwSource8')).to_have_attribute('href','https://github.com/iq11111/IRIS-acoustics/tree/preview/'+preview['release']+'-'+str(preview['build']))
  expect(p.locator('#iwSource8')).to_contain_text('Source code')
  expect(p).to_have_title(title)
  p.click('#iwLang29')
- expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Ядро 3A')
+ expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Ядро 3B')
  actual=json.loads(p.evaluate(HOST,q))
  print('PASS 513 points, actual SI worker, invalid topology, A/B/A, Node:',compare(want,actual),'quantities',flush=True)
 # Buffer only live material overlay replies. Their bodies come from the original application worker.

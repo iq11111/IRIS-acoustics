@@ -32,6 +32,26 @@ function showPage(k,scroll=false){
 all('#detailTabs button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 $('check').onclick=()=>showPage('report',true);
 const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+// The band-pass page deliberately uses its own peak-connected band.
+function cutoffView28(r){
+ if(!r?.rows?.length||r.bp22)return null;
+ const messages={
+   F3_OPEN_LOW:"АЧХ уже на пороге или выше у левой границы. Нижний F3 вне подтверждённого диапазона. Повторный подъём после провала его не заменяет.",
+   F3_NOT_REACHED:"В диапазоне расчёта нет восходящего пересечения −3,01 дБ. Проверьте полосу и фильтры.",
+   F3_SPLIT:"Выше порога есть несколько участков. Указан нижний F3 первого участка. Проверьте провалы на АЧХ.",
+   F3_OUTSIDE_MODEL:"Пересечение выше оценочной границы модели. Частота приведена для справки.",
+ };
+ const limit=p.vent&&!r.gap13?.blocked&&!p.slot&&!multi20(p)&&p.pl>0?
+   Math.min(r.limitHz,p.speed*250/p.pl):r.limitHz;
+ const notes=TransducerSI.cutoffWarnings(r.rows,r.f3,limit).map(k=>messages[k]);
+ const hz=Number.isFinite(r.f3)?fmt(r.f3,2)+' Гц':'—';
+ const grid=fmt(r.rows[0].f,1)+' – '+fmt(r.rows.at(-1).f,1)+' Гц';
+ const body='<p><b>F3 · '+hz+'</b></p><p>F3 — первый подъём через −3,01 дБ относительно расчётной полки 0 дБ с учётом ФВЧ и ФНЧ.</p>'+
+   '<p><span>Сетка расчёта</span> · '+grid+'</p>'+
+   notes.map(x=>'<p class="warn">'+x+'</p>').join('')+
+   '<p>Fb показывает настройку, Fc — резонанс закрытого ящика. Эти частоты могут сильно отличаться от F3.</p><p>Пик, среднее в выбранной полосе и отклик среды имеют другие опорные уровни. Масштаб графика на F3 не влияет.</p>';
+ return {notes,body}
+}
 function details(){
  const r=result,b=port(),ax=p.w-2*p.t,ay=p.h-2*p.t,az=p.d-2*p.t;
  const errors=issues.map((o,i)=>'<div class="fixLine"><div><b class="'+o.level+'">'+(o.level==='bad'?'Ошибка. ':'Внимание. ')+'</b>'+esc(o.s)+'</div><button class="outline" data-fix="'+i+'">'+(o.song13?'Подробнее и как исправить':'Исправить')+'</button></div>').join('');
@@ -72,8 +92,12 @@ function details(){
  if(page==='port'&&p.vent&&p.rib&&r)s=portReport()+s;
  if(page==='port'&&isElbow(p)&&r)s='<details class="height13" id="compareHeight13"><summary>Сравнить высоту подъёма Г-порта</summary><div></div></details>'+s;
  if(page==='port'&&p.vent&&r&&song13&&!b.gap13?.blocked)s='<section id="songPort13">'+advicePanel14(song13)+Song13.html(song13)+'</section>'+s;
- if(page==='report'&&hasTwin21(p))s+='<p>Одинаковые головки × '+Drivers29.count(p)+' · '+(Drivers29.distributed(p)?Drivers29.all(p).map((d,i)=>'№'+(i+1)+' '+PR25.names[DW29.key(d)]).join(', ')+' · ':'')+(p.twin21.wire==='parallel'?'параллельно':'последовательно')+'. Ход для одной, мощность суммарная. Давление рассчитано по отдельным поршням в общей камере. Взаимная нагрузка излучателей и различия охлаждения не моделируются. У сложения фаз вклад головок общий.</p>';if(page==='report'&&r?.foamCalc20){const f=r.foamCalc20;s+='<p>Оклейка · '+fmt(f.area,3)+' м². Полный объём слоя '+fmt(f.volume,2)+' л, вычет из Vb '+fmt(f.solid,3)+' л. Оценка для открытых пор. См. «Оклейка» для допущений и источника.</p>'}
+ if(page==='report'&&hasTwin21(p))s+='<p>Одинаковые головки × '+Drivers29.count(p)+' · '+(Drivers29.distributed(p)?Drivers29.all(p).map((d,i)=>'№'+(i+1)+' '+PR25.names[DW29.key(d)]).join(', ')+' · ':'')+Drivers29.description(p)+'. Ход для одной, мощность суммарная. Давление рассчитано по отдельным поршням в общей камере. Взаимная нагрузка излучателей и различия охлаждения не моделируются. У сложения фаз вклад головок общий.</p>';if(page==='report'&&r?.foamCalc20){const f=r.foamCalc20;s+='<p>Оклейка · '+fmt(f.area,3)+' м². Полный объём слоя '+fmt(f.volume,2)+' л, вычет из Vb '+fmt(f.solid,3)+' л. Оценка для открытых пор. См. «Оклейка» для допущений и источника.</p>'}
  if(page==='report'&&p.stiffeners.length)s+='<p>Рёбра стенок · '+p.stiffeners.length+' шт. · дополнительно вычтено '+fmt(ribLitres(p),3)+' л.</p>';
+ if(page==='report'&&r?.rows?.length){
+   const info=cutoffView28(r);
+   if(info?.notes.length)s+='<aside id="cutoffReport28">'+info.body+'</aside>'
+ }
  $('detail').innerHTML=s;
  if(page==='report')markerControls15();
  if($('pickAdvice14'))$('pickAdvice14').onclick=openAdvice14;
@@ -316,7 +340,19 @@ function render(){
  const status=issues.length?(issues.some(a=>a.level==='bad')?'bad':'warn'):'good';
  $('check').className=status;$('check').innerHTML='<i>'+icon(issues.length?'warning':'check')+'</i>'+(issues.length?'Замечания · '+issues.length:'Проверено');$('check').title=issues.map(o=>o.s).join('\n')||'Проверки геометрии и нагрузки';
  const stat=(l,v,u)=>'<div class="stat">'+l+'<strong>'+fmt(v)+' <small>'+u+'</small></strong></div>';
- $('metrics').innerHTML=p.bp22?stat('Слева',result?.bp22?.rear.V,'л')+stat('Справа',result?.bp22?.front.V,'л')+stat('Пик',result?.bp22?.peakHz,'Гц'):p.fold?'<div class="stat">Путь, м<strong>'+fmt(geometry.length/1000,3)+'</strong></div>'+stat('¼ волны',result?.quarter,'Гц')+stat('Пик Z линии',result?.lineHz,'Гц'):stat('Объём Vb',result?.net,'л')+(p.horn?stat('Сжатие',result?.compression,'×'):stat(result?.gap13?.blocked?'Перекрыт · Fc':p.vent||p.activePR25?'Настройка Fb':'Резонанс Fc',(p.vent||p.activePR25)&&!result?.gap13?.blocked?result?.fb:result?.fc,'Гц'))+stat('Срез F3',result?.f3,'Гц');
+ $('metrics').innerHTML=p.bp22?stat('Слева',result?.bp22?.rear.V,'л')+stat('Справа',result?.bp22?.front.V,'л')+stat('Пик',result?.bp22?.peakHz,'Гц'):p.fold?'<div class="stat">Путь, м<strong>'+fmt(geometry.length/1000,3)+'</strong></div>'+stat('¼ волны',result?.quarter,'Гц')+stat('Пик Z линии',result?.lineHz,'Гц'):stat('Объём Vb',result?.net,'л')+(p.horn?stat('Сжатие',result?.compression,'×'):stat(result?.gap13?.blocked?'Перекрыт · Fc':p.vent||p.activePR25?'Настройка Fb':'Резонанс Fc',(p.vent||p.activePR25)&&!result?.gap13?.blocked?result?.fb:result?.fc,'Гц'))+stat('Срез F3',result?.f3,result?.f3==null?'':'Гц');
+ if(result&&!p.fold&&!p.bp22){
+   const info=cutoffView28(result),stat=$('metrics').lastElementChild;
+   if(info&&stat){
+     const more=document.createElement('button');
+     more.id='cutoffGuide28';more.type='button';more.title='Как читать F3';
+     more.setAttribute('aria-haspopup','dialog');
+     more.textContent='Срез F3';
+     more.dataset.notice=info.notes.length?'yes':'no';
+     more.onclick=()=>modal('Как читать F3',info.body);
+     stat.firstChild.replaceWith(more)
+   }
+ }
  $('keyNow').textContent=result?summary(p,result):'Нет расчёта';$('keyNow').title=p.name;
  display();
  if(curve==='lineZ'&&!p.fold)curve='db';

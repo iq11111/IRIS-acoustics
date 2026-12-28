@@ -159,6 +159,10 @@ const Workbench3A=(()=>{
 
   function message(code){
     const labels={
+      F3_OPEN_LOW:["АЧХ уже на пороге или выше у левой границы. Нижний F3 вне подтверждённого диапазона. Повторный подъём после провала его не заменяет.", "The response starts at or above the threshold. The low F3 is unconfirmed. A rise after a dip is a separate band."],
+      F3_NOT_REACHED:["В диапазоне расчёта нет восходящего пересечения −3,01 дБ. Проверьте полосу и фильтры.", "No rising −3.01 dB crossing in the calculation range. Check the bandwidth and filters."],
+      F3_SPLIT:["Выше порога есть несколько участков. Указан нижний F3 первого участка. Проверьте провалы на АЧХ.", "Several bands exceed the threshold. F3 marks the low edge of the first band. Check the response for dips."],
+      F3_OUTSIDE_MODEL:["Пересечение выше оценочной границы модели. Частота приведена для справки.", "The crossing exceeds the estimated model limit. The frequency is indicative only."],
       UNSUPPORTED_PROJECT:['Откройте прямоугольный проект с одним динамиком и поддерживаемым оформлением.','Choose a supported rectangular project with a single driver.'],
       NOT_INSTALLED:['В сборке нет модуля','Module not included'],
       VERSION_MISMATCH:['Требуется другая версия модуля','A different module version is required'],
@@ -373,6 +377,7 @@ const Workbench3A=(()=>{
     const notes=el(left,'div','card notes');
     el(notes,'strong','',t('Границы расчёта','Model limits'));
     el(notes,'p','',t('Малый сигнал, поршень в жёстком экране. Фаза без общей задержки до микрофона. Нагрев учитывает только I²Re.','Small signal, piston in a rigid baffle. Common propagation delay removed. Coil heating covers I²Re only.'));
+    el(notes,'p','',t("F3 — первый подъём через −3,01 дБ относительно расчётной полки 0 дБ с учётом ФВЧ и ФНЧ.","F3 is the first upward crossing of −3.01 dB relative to the theoretical 0 dB shelf, including high-pass and low-pass filters."));
     for(const d of r.diagnostics){
       const hz=d.max_Hz??d.quarter_Hz;
       el(notes,'p','note',message(d.code)+(hz?' · '+format(hz,1)+' '+unit():''));

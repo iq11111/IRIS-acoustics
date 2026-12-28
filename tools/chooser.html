@@ -7,7 +7,7 @@
 <meta name="description" content="IRIS Wavecraft · @VERSION@. Расчёт акустических систем. Четыре автономные редакции для браузера.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>IRIS Wavecraft · @VERSION@</title>
+<title>IRIS Wavecraft · @VERSION@ · 3B</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--ink:#162e40;--muted:#52687a;--line:#d3e0e5;--page:#f2f6f7;--teal:#006e6c;--paper:white;--head:#17232e}
@@ -116,7 +116,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 <header>
  <div class="wrap brand-row">
   <div class="brand">@LOGO@<div class="brand-copy">@WORDMARK@<small>By МИХАЛЫЧ</small></div></div>
-  <span class="build">@VERSION@</span>
+  <span class="build">@VERSION@ · 3B</span>
   <div class="lang" role="group" aria-label="Язык / Language">
    <button type="button" lang="zxx" data-lang="ru" aria-pressed="true" aria-label="Русский">RU</button>
    <button type="button" lang="zxx" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 </header>
 <main class="wrap">
  <section class="intro">
-  <span class="mobile-build">@VERSION@</span>
+  <span class="mobile-build">@VERSION@ · 3B</span>
   <h1><span lang="ru">Выберите редакцию IRIS</span><span lang="en">Choose your IRIS edition</span></h1>
   <p lang="ru">Откройте программу в браузере или скачайте один HTML-файл для работы без интернета.</p>
   <p lang="en">Open in your browser or download a single HTML file to work offline.</p>
@@ -227,13 +227,13 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
   <div id="method" hidden>
    <div>
     <h3 lang="ru">Какие расчёты совпадают</h3><h3 lang="en">What we compared</h3>
-    <p lang="ru">В четырёх редакциях сверены ЗЯ и ФИ с одинаковыми входными данными по 513 частотам. Проверены 120 сценариев ЗЯ, 216 сценариев ФИ и 52 контрольных проекта Full. Это численные тесты. Для оценки реальной системы нужны замеры.</p>
-    <p lang="en">All four editions were compared at 513 frequencies on identical sealed and vented inputs. Tests cover 120 sealed cases, 216 vented cases and 52 Full reference projects. These are numerical tests. Real systems need measurements.</p>
+    <p lang="ru">Для одного динамика во всех четырёх редакциях сверили ЗЯ и ФИ на 513 частотах. Проверили 120 вариантов ЗЯ, 216 ФИ и 52 контрольных проекта. Для групп в 3B сравнили 324 конфигурации с независимым расчётом. Измерений реального корпуса пока нет.</p>
+    <p lang="en">Single-driver sealed and vented results were compared across all editions at 513 frequencies. Tests include 120 sealed cases, 216 vented cases and 52 reference projects. A separate set of equations checked 324 configurations in 3B. No enclosure measurements were made.</p>
    </div>
    <div>
     <h3 lang="ru">Границы модели</h3><h3 lang="en">Model limits</h3>
-    <p lang="ru">Ядро 3A работает в малосигнальном режиме. Для ЗЯ и ФИ в Compact нужен прямоугольный корпус и один динамик. Для ФИ нужна одна прямая круглая труба постоянного сечения. Другие оформления, сложные порты и группы головок используют прежние модели. Оценки салона, комнаты и лабораторные режимы экспериментальны.</p>
-    <p lang="en">Core 3A is a small-signal model. Compact supports one driver in a rectangular box. Vented boxes require a single straight round tube of constant cross-section. Other alignments, complex vents and multiple drivers use legacy models. Cabin, room and lab tools are experimental.</p>
+    <p lang="ru">Для прямоугольного ЗЯ и базового ФИ в Full, Автозвуке и Домашней акустике доступны 1–10 одинаковых головок в общей камере. В Compact доступна одна головка. Для ФИ нужна одна прямая круглая труба постоянного сечения. Расчёт малосигнальный. Сложные оформления используют прежние модели. Оценки салона и комнаты экспериментальны.</p>
+    <p lang="en">Full, Car Audio and Home Acoustics support 1–10 identical drivers sharing one rectangular sealed or basic vented enclosure. Compact supports one driver. The vent must be a single straight round tube of constant bore. The model assumes a small signal. Complex alignments retain legacy solvers. Cabin and room estimates are experimental.</p>
    </div>
    <div>
     <h3 lang="ru">Перенос проекта</h3><h3 lang="en">Moving a project</h3>

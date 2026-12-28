@@ -125,6 +125,7 @@ const Bank29=(()=>{
    reset();selected=-1;
    const pts=positions(p);
    if(n===pts.length||!Number.isInteger(n)||n<1||n>10)return redraw();
+   if(Drivers29.mixed(p))return chooseFirst();
    if(n<pts.length)return commit(Drivers29.assign(p,pts.slice(0,n)));
    if(!ok(p))return problem(T('Для группы нужен общий объём ЗЯ или ФИ.','Choose a common sealed or vented volume.'));
    try{
@@ -158,6 +159,69 @@ const Bank29=(()=>{
    selected=0;redraw();
    $('driverCount29')?.scrollIntoView({block:'nearest'});$('driverCount29')?.focus({preventScroll:true})
  }
+ function seriesOptions(n,enabled){
+   if(!enabled)return '';
+   let str='';
+   for(let k=2;k<n;k++){
+     if(n%k)continue;
+     const name=k+'S × '+n/k+'P';
+     str+='<option value="sp'+k+'">'+name+'</option>';
+   }
+   return str;
+ }
+ function chooseFirst(){
+   return problem(T('Выберите последовательное или параллельное соединение перед изменением числа головок.',
+                    'Choose series or parallel wiring before changing the driver count.'))
+ }
+ const sharedBox=ArrayModule3B.setup();
+ function point29(grid){
+   if(!result||!ArrayProject.supported(p)||pendingSignal21())throw Error(T('Проверьте проект и сигнал.','Check the project and signal.'));
+   const q=working(p,cooling);
+   const input=ArrayProject.fromEffective(q,{grid,layout:q.foam20?foamGeometry20(q):null});
+   return sharedBox.solve(input)
+ }
+ function paintNetwork(){
+   const section=$('ema29');
+   if(!section?.open)return;
+   const table=$('emaValues29'),save=$('emaFile29');
+   save.disabled=true;
+   try{
+     const reply=point29([freq]),r=reply.rows[0];
+     const show=(x,n=3)=>fmt(x,n);
+     const angle=x=>x===null?'—':show(x*180/Math.PI,1)+'°';
+     const unit=T(' Гц',' Hz'),a=reply.wiring;
+     table.innerHTML='<div class="emaLead29"><b>'+show(freq,2)+unit+'</b> · '+a.series+'S × '+a.parallel+'P</div>'+
+       (a.series>1&&a.parallel>1?'<small>'+T('Последовательно в ветви','In series per branch')+' · '+a.series+
+         '<br>'+T('Параллельных ветвей','Parallel branches')+' · '+a.parallel+'<br>'+
+         reply.wiring.paths.map(ids=>ids.map(id=>'№'+Number(id.slice(1))).join(' + ')).join(' &nbsp; ‖ &nbsp; ')+'</small>':'')+
+       r.heads.map((h,i)=>'<div class="emaUnit29" data-driver="'+(i+1)+'">'+
+         '<b>№'+(i+1)+'</b><span>'+show(h.voltageRms_V)+' V · '+show(h.currentRms_A,4)+' A</span>'+
+         '<span>Xpeak '+show(h.displacementPeak_m*1000)+T(' мм',' mm')+' · '+angle(h.displacementPhase_rad)+'</span>'+
+         '<span>P '+show(h.terminalActive_W)+' W · I²Re '+show(h.coilReLoss_W)+' W</span>'+
+         '<span>p '+show(h.pressureRms_Pa,5)+' Pa · '+angle(h.pressurePhase_rad)+'</span></div>').join('')+
+       '<small>'+T('Действующие значения. Xpeak — амплитуда хода. P — активная мощность на клеммах, I²Re — потери на Re. Вклад головки в точке наблюдения показан без утечки и порта.',
+          'RMS values. Xpeak is peak excursion. P is active terminal power. I²Re is loss at Re. Each pressure excludes leakage and port.')+
+       '</small><small>'+T('Свободное поле 2π. Вычтена общая задержка. Индивидуальный нагрев и взаимное излучение не моделируются.',
+          '2π field. Common delay removed. No individual thermal model or mutual radiation impedance.')+'</small>'+
+       (!r.withinAxialLimit||r.withinDuctLimit===false?'<small class="bankWarn29">'+
+        T('Выше расчётного предела модели.','Above the model frequency limit.')+'</small>':'');
+     save.disabled=false
+   }catch(e){
+     table.textContent=T('Расчёт недоступен. ','Calculation unavailable. ')+(e.code||e.message)
+   }
+ }
+ function attachNetwork(){
+   const section=$('ema29');
+   if(!section)return;
+   section.ontoggle=paintNetwork;
+   $('emaFile29').onclick=()=>{
+     try{
+       const response=point29(null);
+       download('IRIS-3B-response.json',JSON.stringify(response),'application/json')
+     }catch(e){notify(e.message)}
+   };
+   if(section.open)paintNetwork()
+ }
  function sync(panel,force=false){
    const plus=panel.querySelector('[data-do="twin"]');
    if(!plus)return;
@@ -171,7 +235,8 @@ const Bank29=(()=>{
    if(proposal&&(proposal.base!==p||proposal.state!==JSON.stringify(p)))reset();
    const pts=positions(p),wire=p.twin21?.wire;
    if(selected>=n)selected=-1;
-   const key=JSON.stringify([pts,wire,DW29.eligible(p),p.rated21,p.sd,p.re,p.volts,p.disp,notice,selected,document.documentElement.lang]);
+   const hasNet=ArrayProject.supported(p),blockedWire=!hasNet&&Drivers29.mixed(p);
+   const key=JSON.stringify([pts,wire,hasNet,DW29.eligible(p),p.rated21,p.sd,p.re,p.volts,p.disp,notice,selected,document.documentElement.lang]);
    if(!force&&zone.dataset.key===key)return;
    zone.dataset.key=key;
    const driver=T('Динамик','Driver'),mm=T('мм','mm'),ohm=T('Ом','Ω');
@@ -187,14 +252,22 @@ const Bank29=(()=>{
        (open?'<form id="headPos29">'+['x','y'].map((k,j)=>'<label>'+[a,b][j]+', '+mm+'<input type="number" step="any" min="0" max="3000" name="'+k+'" value="'+d[k]+'" required></label>').join('')+'<button type="submit">'+T('Задать','Apply')+'</button></form>':'')
    }).join('');
    const load=p.rated21||p.re*Drivers29.factor(p);
+   const openNet=zone.querySelector('#ema29')?.open;
+   const report=hasNet?'<details id="ema29" translate="no"'+(openNet?' open':'')+'><summary>'+
+      T('По головкам','Per driver')+' · 3B</summary><div id="emaValues29"></div>'+
+      '<button type="button" id="emaFile29" class="outline full" disabled>'+T('Скачать расчёт в СИ','Download SI response')+' · JSON</button></details>':'';
+
    zone.innerHTML=(n>1?lines:'')+
      '<div class="bankOpts29"><label>'+T('Всего','Total')+'<select id="driverCount29">'+Array.from({length:10},(_,i)=>'<option '+(i+1===n?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label>'+
-     (n>1?'<label>'+T('Подключение','Wiring')+'<select id="driverWire29"><option value="parallel">'+T('Параллельно','Parallel')+'</option><option value="series">'+T('Последовательно','Series')+'</option></select></label>':'')+'</div>'+
+     (n>1?'<label>'+T('Подключение','Wiring')+'<select id="driverWire29"><option value="parallel">'+T('Параллельно','Parallel')+'</option><option value="series">'+T('Последовательно','Series')+'</option>'+(blockedWire?'<option disabled value="'+esc(wire)+'">'+esc(Drivers29.description(p))+'</option>':seriesOptions(n,hasNet))+'</select></label>':'')+'</div>'+
      (n>1?'<small>'+T('Суммарно','Total')+' · Re '+fmt(p.re*Drivers29.factor(p),3)+' '+ohm+(p.rated21?' · Znom '+fmt(p.rated21,3)+' '+ohm:'')+' · Sd '+fmt(n*p.sd,1)+' '+T('см²','cm²')+'</small>'+
       (load<2?'<small class="bankWarn29">'+T('Низкое сопротивление. Проверьте допустимую нагрузку усилителя.','Low impedance. Check the amplifier load rating.')+'</small>':''):'')+
      (Drivers29.distributed(p)?'<small>'+T('У каждой головки своя стенка. Z отсчитывается от фасада. АЧХ учитывает разность путей. Экранирование и дифракция корпуса не рассчитаны.','Each driver has its own wall. Z runs from the front. Response includes path differences. No diffraction or cabinet shielding is modelled.')+'</small>':'')+
-     '<div role="status" class="bankWarn29">'+esc(notice)+'</div>'+
+     (blockedWire?'<small class="bankWarn29">'+T('Смешанная схема доступна для прямоугольного ЗЯ и ФИ с одной прямой круглой трубой. Верните это оформление или измените подключение.',
+       'Mixed wiring requires a rectangular sealed box or one straight round vent. Restore that enclosure or change wiring.')+'</small>':'')+
+     report+'<div role="status" class="bankWarn29">'+esc(notice)+'</div>'+
      (proposal?'<button type="button" id="growHeads29">'+T('Увеличить до ','Resize to ')+proposal.next.w+' × '+proposal.next.h+' '+mm+T(' и разместить ',' and fit ')+proposal.n+'</button>':'');
+   attachNetwork();
    $('driverCount29').onchange=e=>set(+e.target.value);
    if(wire){
      $('driverWire29').value=wire;
@@ -208,6 +281,7 @@ const Bank29=(()=>{
      if(DW29.key(Drivers29.all(p)[k])===f)cameraPR25(f)
    };
    for(const b of zone.querySelectorAll('[data-remove-head]'))b.onclick=()=>{
+     if(Drivers29.mixed(p))return chooseFirst();
      const k=+b.dataset.removeHead;
      commit(Drivers29.assign(p,pts.filter((_,i)=>i!==k)))
    };
@@ -222,5 +296,5 @@ const Bank29=(()=>{
    };
    if(proposal)$('growHeads29').onclick=()=>{if(proposal?.base===p&&proposal.state===JSON.stringify(p))commit(proposal.next);else{reset();redraw()}}
  }
- return {focus,sync,add}
+ return {focus,sync,add,paintNetwork}
 })();

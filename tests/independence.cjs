@@ -13,7 +13,11 @@ const entries=[["transducer","TransducerSI",[]],
   ["../geometry/tube","TubeSI",[]],
   ["boundary","BoundarySI",[]],
   ["vented","VentedSI",[3,2,0,1,9,10]],
-  ["vented-project","VentedProject",[11,5,9]]];
+  ["vented-project","VentedProject",[11,5,9]],
+  ["ema-graph","EMAGraphSI",[2,3,4,11]],
+  ["ema-flow","EMAFlowSI",[0,3]],
+  ["ema","ArraySI",[13,0,3,14,4,11]],
+  ["ema-project","ArrayProject",[5,6,12,13,14,15,4,11]]];
 const names=entries.map(e=>e[0]),links=entries.map(e=>e[1]),deps=entries.map(e=>e[2]);
 const files=names.map(n=>path.normalize('src/core/'+n+'.cjs'));
 const request=(i,j)=>{

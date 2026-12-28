@@ -1,0 +1,158 @@
+{
+  "protocol": "iris.ema.3b.acceptance/1",
+  "origin": "4021eb6f821bafc0b277295649133b658f146c31",
+  "tree": "06f9794fb029c6252bbfc8a7b8113e39220cb20f",
+  "full_sha256": "6550a2a289ff8c575a9c6204c6cab181b0265563537c93b13b76c720d8d5fec4",
+  "public_unchanged": "78186f68a33704103d79f08b937bcbd681bcfecb",
+  "scope": "one rectangular chamber, N=1..10 identical T/S sets, any equal-length parallel strings, one DC or blocked RL coil model, sealed or one straight constant-bore round port",
+  "requirement": "|error| <= absolute + relative * max(|a|, |b|); complex magnitude, angular errors wrapped modulo 2 pi, phase undefined at exact null",
+  "comparison": {
+    "legacy": "tests/vented-acceptance.json + tests/sealed-acceptance.json; byte-identical saved project and native CSV within same engine. Also count identical raw data separately.",
+    "SI": {
+      "A": [
+        1e-11,
+        1e-10
+      ],
+      "V": [
+        1e-11,
+        1e-10
+      ],
+      "ohm": [
+        1e-10,
+        1e-10
+      ],
+      "Pa": [
+        1e-10,
+        1e-10
+      ],
+      "m": [
+        1e-13,
+        1e-10
+      ],
+      "m_s": [
+        1e-11,
+        1e-10
+      ],
+      "m3_s": [
+        1e-13,
+        1e-10
+      ],
+      "W": [
+        1e-10,
+        1e-10
+      ],
+      "rad": [
+        1e-9,
+        1e-10
+      ],
+      "dB": [
+        1e-8,
+        1e-10
+      ],
+      "s": [
+        1e-10,
+        1e-9
+      ],
+      "Hz": [
+        1e-9,
+        1e-10
+      ],
+      "m3": [
+        1e-14,
+        1e-10
+      ]
+    },
+    "analytic": "independent complex dense nodal solve (including all branch KCL and individual motor equations without T/S aggregation); independent spatial quadrature, within 10–250 Hz, r>=1.5 m. Outside boundaries measure errors separately.",
+    "external": {
+      "ohm": [
+        1e-8,
+        1e-9
+      ],
+      "m3_s": [
+        1e-10,
+        1e-8
+      ],
+      "condition": "same components, Qs and acoustic boundary; if external model omits a term use matched idealisation and document it; no fitted coefficients"
+    },
+    "D28": {
+      "f3_Hz_abs": 0.015,
+      "qw_degrees_abs": 0.000002,
+      "identical_mirror_native_csv": true
+    }
+  },
+  "active_gate": [
+    50,
+    52,
+    108,
+    47,
+    120,
+    216,
+    144,
+    462,
+    34,
+    42,
+    14
+  ],
+  "editions": [
+    "Full",
+    "Car",
+    "Home",
+    "Compact"
+  ],
+  "compactMaxDrivers": 1,
+  "independent": {
+    "minTopologyCount": 54,
+    "counts": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "counterExamples": [
+      "floating",
+      "short",
+      "open",
+      "cross-domain",
+      "mixed-model",
+      "unknown-schema",
+      "invalid-port",
+      "nonpositive-volume",
+      "unequal-strings",
+      "n>10",
+      "signed-cancellation",
+      "missing-node",
+      "invalid-loss",
+      "unsupported-shape",
+      "inactive-module",
+      "unknown-version"
+    ],
+    "minimumPhysics": [
+      "source/terminal power",
+      "KCL",
+      "KVL",
+      "chamber continuity",
+      "passivity",
+      "symmetry",
+      "individual RMS/peak",
+      "sum at observer",
+      "phase and polarity",
+      "alignment",
+      "linear scaling",
+      "zero input",
+      "D28 F3 and mirrored quarter-wave"
+    ]
+  },
+  "benchmark": "single-thread warm-up. Same CPU, input, grid, runtime and observers; interleave old/new trials. Report median, p95 and retained heap separately for curve and detailed graph. Do not infer validation from timing.",
+  "externalRefs": {
+    "openisd": "12956b87a0ebf7c22208d1ba37b993cd59ae3cd5",
+    "electroacPy": "2025.7.1",
+    "wheelSha256": "131f54a003116bbe9049ffb5dc37264ee46de78d9c7eb62cf9f164e1a25ae857"
+  },
+  "physicalMeasurements": false
+}

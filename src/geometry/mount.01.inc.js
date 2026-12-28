@@ -566,7 +566,7 @@ function boxDrawing(p,g) {
   else note(21,2,'Глубина '+f(depth)+'   ·   X слева, Y сверху');
   if(mounted){
     const mountName=flush?'Заподлицо':rear?'Изнутри':'Снаружи';
-    const arrangement=second21?'Динамики × '+Drivers29.count(p)+' · '+(p.twin21.wire==='series'?'последовательно':'параллельно'):pair?'Изобарическая пара · '+(p.isobaric==='parallel'?'параллельно':'последовательно'):'Один динамик';
+    const arrangement=second21?'Динамики × '+Drivers29.count(p)+' · '+Drivers29.description(p):pair?'Изобарическая пара · '+(p.isobaric==='parallel'?'параллельно':'последовательно'):'Один динамик';
     rect(6,464,948,40,'#f1f5f8','none');
     text(21,489,'04',13,blue,700,'start');
     text(53,489,'Монтаж динамика   ·   '+mountName,15,ink,700,'start');

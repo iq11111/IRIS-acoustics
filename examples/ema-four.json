@@ -1,0 +1,251 @@
+{
+  "schema": "iris.ema.si/1",
+  "nodes": [
+    {
+      "id": "plus",
+      "domain": "electrical",
+      "effort": "V",
+      "flow": "A"
+    },
+    {
+      "id": "minus",
+      "domain": "electrical",
+      "effort": "V",
+      "flow": "A"
+    },
+    {
+      "id": "chamber",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    },
+    {
+      "id": "j1",
+      "domain": "electrical",
+      "effort": "V",
+      "flow": "A"
+    },
+    {
+      "id": "mass0",
+      "domain": "mechanical",
+      "effort": "N",
+      "flow": "m/s"
+    },
+    {
+      "id": "front0",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    },
+    {
+      "id": "mass1",
+      "domain": "mechanical",
+      "effort": "N",
+      "flow": "m/s"
+    },
+    {
+      "id": "front1",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    },
+    {
+      "id": "j3",
+      "domain": "electrical",
+      "effort": "V",
+      "flow": "A"
+    },
+    {
+      "id": "mass2",
+      "domain": "mechanical",
+      "effort": "N",
+      "flow": "m/s"
+    },
+    {
+      "id": "front2",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    },
+    {
+      "id": "mass3",
+      "domain": "mechanical",
+      "effort": "N",
+      "flow": "m/s"
+    },
+    {
+      "id": "front3",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    },
+    {
+      "id": "mouth",
+      "domain": "acoustic",
+      "effort": "Pa",
+      "flow": "m3/s"
+    }
+  ],
+  "source": {
+    "kind": "thevenin",
+    "positive": "plus",
+    "negative": "minus",
+    "phase_rad": 0,
+    "voltage_Vrms": 5.2,
+    "rs_ohm": 0.37,
+    "hp_Hz": 13.2,
+    "lp_Hz": 240
+  },
+  "heads": [
+    {
+      "id": "h1",
+      "model": "unit",
+      "positive": "plus",
+      "negative": "j1",
+      "moving": "mass0",
+      "front": "front0",
+      "rear": "chamber",
+      "polarity": 1,
+      "mount": {
+        "face": "front",
+        "x_m": 0.16,
+        "y_m": 0.174
+      }
+    },
+    {
+      "id": "h2",
+      "model": "unit",
+      "positive": "j1",
+      "negative": "minus",
+      "moving": "mass1",
+      "front": "front1",
+      "rear": "chamber",
+      "polarity": 1,
+      "mount": {
+        "face": "front",
+        "x_m": 0.44000000000000006,
+        "y_m": 0.174
+      }
+    },
+    {
+      "id": "h3",
+      "model": "unit",
+      "positive": "plus",
+      "negative": "j3",
+      "moving": "mass2",
+      "front": "front2",
+      "rear": "chamber",
+      "polarity": 1,
+      "mount": {
+        "face": "front",
+        "x_m": 0.16,
+        "y_m": 0.476
+      }
+    },
+    {
+      "id": "h4",
+      "model": "unit",
+      "positive": "j3",
+      "negative": "minus",
+      "moving": "mass3",
+      "front": "front3",
+      "rear": "chamber",
+      "polarity": 1,
+      "mount": {
+        "face": "front",
+        "x_m": 0.44000000000000006,
+        "y_m": 0.476
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "unit",
+      "ts": {
+        "count": 1,
+        "fs_Hz": 36,
+        "vas_m3": 0.0582,
+        "qms": 5,
+        "qes": 0.46,
+        "re_ohm": 3.4,
+        "sd_m2": 0.033,
+        "le_H": 0.0009,
+        "blocked_RL": null
+      }
+    }
+  ],
+  "box": {
+    "node": "chamber",
+    "geometry": {
+      "kind": "rectangular-vented",
+      "outer_m": [
+        0.795,
+        0.65,
+        0.48
+      ],
+      "wall_m": 0.018,
+      "driver_m3": 0.0025,
+      "brace_m3": 0,
+      "ribs_m3": 0,
+      "lining": []
+    },
+    "losses": {
+      "gamma": 1.07,
+      "ql": 6.8,
+      "qa": 13
+    }
+  },
+  "ducts": [
+    {
+      "from": "chamber",
+      "to": "mouth",
+      "port": {
+        "kind": "straight-round",
+        "face": "front",
+        "x_m": 0.671,
+        "y_m": 0.325,
+        "bore_m": 0.08,
+        "wall_m": 0.003,
+        "length_m": 0.22,
+        "end_over_d": 0.732,
+        "dynamicViscosity_Pa_s": 0.0000181,
+        "wallFriction": true,
+        "closure": "open"
+      }
+    }
+  ],
+  "air": {
+    "c_m_s": 343,
+    "rho_kg_m3": 1.204
+  },
+  "radiation": {
+    "field": "piston-2pi",
+    "frontLoad": "in-mms",
+    "leak": "shared-at-heads"
+  },
+  "listener": {
+    "distance_m": 1.85,
+    "angle_rad": 0.348
+  },
+  "frequencies_Hz": [
+    10,
+    13.7,
+    16,
+    18,
+    21.8,
+    26,
+    31,
+    37,
+    42,
+    53,
+    65,
+    79,
+    94,
+    120,
+    130,
+    159,
+    180,
+    220,
+    250
+  ]
+}

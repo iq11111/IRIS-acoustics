@@ -11,10 +11,12 @@ function solve(text,builtIn){
   if(builtIn)input.frequencies_Hz=sealed.grid513();
   if(input.schema===sealed.schema)return sealed.solve(input);
   if(input.schema===vented.schema)return vented.solve(input);
+  if(input.schema===require('../src/core/ema.cjs').schema)return require('../src/modules/box-ema.cjs').setup().solve(input);
   if(input.format!==api.format)throw new RangeError('Expected SI or modular project');
   const kit=require('../src/modules/kit.cjs');
   const {registry}=kit.setup([kit.rect(),require('../src/modules/box-sealed.cjs').builtIn(),
-    require('../src/modules/box-vented.cjs').builtIn(),require('../src/modules/axial.cjs').builtIn()]);
+    require('../src/modules/box-vented.cjs').builtIn(),
+    require('../src/modules/box-ema.cjs').builtIn(),require('../src/modules/axial.cjs').builtIn()]);
   const {doc}=registry.open(text);
   const {ok,issues,result,extras,executed}=registry.run(doc);
   if(!ok)throw Object.assign(new RangeError(issues.map(x=>x.id+' '+x.code).join(', ')),{code:'PROJECT_BLOCKED'});

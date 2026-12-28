@@ -265,6 +265,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports=waveCheck;
    abrupt flares, at branches, and above the first transverse mode.
    https://euphonics.org/4-2-3-the-webster-horn-equation/ */
 
+// Reverse the actual air path across the centre plane, preserving A/B
+// in manually drawn boards. Source coordinates are deliberately separate.
+// Neither the serial-layout detector nor the renderer may flip only a flag.
+function mirrorQwX28(w,v){
+ // Remove roundoff on millimetre fields so a second reflection restores
+ // the original decimal. Preserve higher-precision arbitrary endpoints.
+ const x=w-v,snap=Math.round(x*1e6)/1e6;
+ return Math.abs(x-snap)<1e-10?snap:x
+}
+function reflectQwDuct28(q){
+ const x=v=>mirrorQwX28(q.w,v);
+ return {...q,exitSide:q.exitSide==='right'?'left':'right',
+   boards:q.boards.map(a=>({...a,x1:x(a.x1),x2:x(a.x2)}))}
+}
 function qwLayout26(q){
  if(q.fold!=='qw')return null;
  const {t,d,w,boards:b}=q,W=w-2*t,D=d-2*t;
@@ -279,16 +293,23 @@ function qwLayout26(q){
   if(eq(a.x1,a.x2)&&eq(a.z1,t)&&eq(a.z2,z)&&eq(c.x1,a.x1+shift*t/2)&&eq(c.x2,end)&&eq(c.z1,z-t/2)&&eq(c.z1,c.z2)&&span>10&&W-span-t>=10&&z>2*t+10&&
      ((R?q.x-t:w-t-q.x)<span||['left','right'].includes(q.driverWall29)))return {n:2,L:true,span,first:z-2*t,step:q.exitW}
  }
- if(!b.length||R!==(b.length%2===0)||!eq(b.at(-1).z1+t/2,z))return null;
+ // A serial meander is defined by alternating full-depth seals, not
+ // by which end of a board was drawn first or the order of user edits.
+ if(!b.length)return null;
+ const rows=b.slice().sort((a,b)=>a.z1-b.z1);
+ if(!eq(rows.at(-1).z1+t/2,z))return null;
+ const mirrored=R!==(rows.length%2===0);
  let prev=t,prevGap=0;
  const lanes=[],gaps=[];
- for(const [i,a] of b.entries()){
-  const gap=i%2?a.x1-t:w-t-a.x2,width=a.z1-prev-t/2;
-  if(!eq(a.z1,a.z2)||!eq(i%2?a.x2:a.x1,i%2?w-t:t)||width<9.99||gap<9.99||gap+prevGap>W-4.99)return null;
+ for(const [i,a] of rows.entries()){
+  const lo=Math.min(a.x1,a.x2),hi=Math.max(a.x1,a.x2);
+  const attachRight=!!(i%2)!==mirrored;
+  const gap=attachRight?lo-t:w-t-hi,width=a.z1-prev-t/2;
+  if(!eq(a.z1,a.z2)||!eq(attachRight?hi:lo,attachRight?w-t:t)||width<9.99||gap<9.99||gap+prevGap>W-4.99)return null;
   lanes.push(width);gaps.push(gap);prev=a.z1+t/2;prevGap=gap
  }
  lanes.push(q.exitW);
- return {n:b.length+1,first:lanes[0],step:q.exitW,lanes,gaps}
+ return {n:b.length+1,first:lanes[0],step:q.exitW,lanes,gaps,mirrored}
 }
 // Exact centre-line for a full-width straight tube and a right-angle pair
 // of rectangular channels. The outlet extension occupies wall thickness.
@@ -340,7 +361,15 @@ function traceMaze(p){
  if(layout.L)x=p.exitSide==='right'?t+layout.span/2:w-t-layout.span/2;
  else if(layout.n===1)x=w/2;
  else x=t+(w-2*t-layout.gaps[0])/2;
- const g=traceMazeBase29({...front,x,disp:0,brace:0});
+ // Trace both handednesses on the same raster. Otherwise tie-breaking
+ // in path search depends on the grid orientation. Return to the physical
+ // frame BEFORE the visibility test, source projection and volume debit.
+ const canonical=layout.mirrored?reflectQwDuct28(front):front;
+ const g=traceMazeBase29({...canonical,x,disp:0,brace:0});
+ if(layout.mirrored){
+   g.path=g.path.map(a=>({...a,x:w-a.x}));
+   g.mouth={...g.mouth,x:w-g.mouth.x}
+ }
  if(g.error||!g.segs?.length)return g;
  const fail=error=>({...g,error,segments:[]});
  const [X,,Z]=isSide?DW29.point(p,t):[p.x,p.y,t],foot={};

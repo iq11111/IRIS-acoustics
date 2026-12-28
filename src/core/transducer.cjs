@@ -172,8 +172,26 @@ function coupling(frequency,{S,M,C,R,bl,bl2,rs,volts}) {
   function grid513(){
     return Array.from({length:513},(_,i)=>10*100**(i/512));
   }
+  const halfPower=-10*Math.log10(2);
+  // A shelf-referenced low edge needs evidence on the low side. If the
+  // sweep starts inside a band, a later re-entry cannot recover that edge.
+  // Rows here are the relative transfer, not absolute SPL or a room trace.
+  function cutoffWarnings(rows,hz,limit=Infinity){
+    if(rows.length<2)return [];
+    if(rows[0].db>=halfPower)return ['F3_OPEN_LOW'];
+    if(hz==null)return ['F3_NOT_REACHED'];
+    const notes=[];
+    let gap=false;
+    for(const {f,db} of rows){
+      if(f<=hz)continue;
+      if(db<halfPower)gap=true;
+      else if(gap){notes.push('F3_SPLIT');break}
+    }
+    if(Number.isFinite(limit)&&hz>limit)notes.push('F3_OUTSIDE_MODEL');
+    return notes;
+  }
   function sweep(grid,sample,rows,angles,timeFactor=1){
-    const threshold=-10*Math.log10(2),intervals=grid.length-1;
+    const threshold=halfPower,intervals=grid.length-1;
     let f3=null;
     // A shallow local peak may just clear the threshold between grid points.
     // Search its two adjoining intervals only when the observed curvature
@@ -205,13 +223,24 @@ function coupling(frequency,{S,M,C,R,bl,bl2,rs,volts}) {
     }
     for(let i=0;i<=intervals;i++){
       sample(grid[i],i);
-      if(!i||f3!==null)continue;
+      if(!i||f3!==null||rows[0].db>=threshold)continue;
       const prev=rows[i-1],{f,db}=rows[i];
       if(prev.db>=threshold)continue;
       if(db>=threshold){
+        // A signed array can have an exact pressure zero (-Infinity dB).
+        // Interpolation from that sample would be Infinity/Infinity.
+        if(prev.db===-Infinity){
+          let lo=prev.f,hi=f;
+          for(let j=0;j<40;j++){
+            const mid=lo+(hi-lo)/2;
+            if(sample(mid)>=threshold)hi=mid;else lo=mid;
+          }
+          f3=hi;
+          continue;
+        }
         // Keep ordinary grid crossings exactly as in previous versions.
         f3 = prev.f*(f/prev.f)**((threshold-prev.db)/(db-prev.db));
-      }else if(i>1&&prev.db>=db&&prev.db>=rows[i-2].db){
+      }else if(i>1&&Number.isFinite(prev.db)&&prev.db>=db&&prev.db>=rows[i-2].db){
         f3=hiddenF3(rows[i-2],prev,rows[i]);
       }
     }
@@ -226,6 +255,6 @@ function coupling(frequency,{S,M,C,R,bl,bl2,rs,volts}) {
 
     return f3;
   }
-  return Object.freeze({mul,sum,div,arg,amp,motor,alignment,liningAir,disk,stimulus,blocked,electrical,coupling,grid513,sweep});
+  return Object.freeze({mul,sum,div,arg,amp,motor,alignment,liningAir,disk,stimulus,blocked,electrical,coupling,grid513,sweep,cutoffWarnings});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=TransducerSI;

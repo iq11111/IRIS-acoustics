@@ -134,8 +134,95 @@ function qwSet26(q,n){
  if(o.d>3000||o.d<60||o.exitW<20)throw Error('Проверьте глубину до 3000 мм и ширину выхода от 20 мм.');
  return o
 }
+// The two sides of the opening are physical outlet planes. Reflect the
+// partitions first. A button must never override exitSide on an unchanged
+// meander or silently move a driver to another location.
+function qwOutletControls28(){
+ return '<section id="qwOutlet28" class="group"><h3>Стенка устья ЧВ</h3>'+
+   '<div class="qwPair28" role="group" aria-label="Стенка устья ЧВ">'+
+   '<button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
+   '<label class="tick"><input type="checkbox" id="qwWithHead28"> Отразить и динамик</label>'+
+   '<p id="qwState28"></p><div class="qwPair28" id="qwZones28" role="group" aria-label="Положение относительно устья" hidden>'+
+   '<button type="button" data-qw-zone="before">До устья</button><button type="button" data-qw-zone="after">После устья</button></div>'+
+   '<p role="alert" id="qwError28" class="warn" hidden></p>'+
+   '<details><summary>Как сменить сторону</summary>'+
+   '<p>При смене стороны отражаются перегородки и устье. По умолчанию динамик остаётся на месте. Флажок отражает и его центр. Слушатель остаётся на месте.</p>'+
+   '<p>Для общей стенки выберите ту же боковину в разделе «Положение динамика». Координата Z отсчитывается от фасада. Устье на самом фасаде пока недоступно.</p></details></section>'
+}
+function qwOutletSync28(){
+ if(!$('qwOutlet28'))return;
+ const side=p.free?p.exitSide:p.walls.length%2?'left':'right';
+ const available=p.free&&DW29.eligible(p);
+ for(const btn of all('[data-qw-exit]')){
+   btn.setAttribute('aria-pressed',String(btn.dataset.qwExit===side));btn.disabled=!available
+ }
+ $('qwWithHead28').disabled=!available;
+ const same=DW29.side(p)&&side===DW29.key(p),before=p.x<=p.exitZ;
+ const width=p.contour29?2*Frame29.ext(p.contour29.frame,p.contour29.angle)[0]:p.diam;
+ const split=Math.min(p.exitZ,p.d-p.exitZ)-p.exitW/2-p.t>=width-.001;
+ $('qwZones28').hidden=!(same&&available&&split);
+ for(const btn of all('[data-qw-zone]'))btn.setAttribute('aria-pressed',String(before===(btn.dataset.qwZone==='before')));
+ $('qwState28').textContent=!p.free?'Для смены стороны откройте свободный план.':
+   !available?'Смена стороны доступна для одной головки без дополнительных рёбер.':
+   same?(before?'Динамик на той же стенке до устья.':'Динамик на той же стенке после устья.'):
+   'При смене стороны перегородки отразятся вместе с устьем.';
+ const error=$('qwError28');
+ if(error.plan28!==p)error.hidden=true
+}
+function qwShowError28(text){
+ const error=$('qwError28');
+ if(error){
+   error.plan28=p;error.textContent=text;error.hidden=false
+ }
+}
+function qwOutletApply28(build){
+ try{
+   if(!p.free||p.fold!=='qw'||!DW29.eligible(p))return;
+   const q=build();
+   if(!q)return;
+   const why=DW29.problem(q);
+   if(why)throw Error(why);
+   const before=qwLayout26(p),after=qwLayout26(q);
+   if(before&&(!after||before.n!==after.n||!!before.L!==!!after.L))
+     throw Error("Эта сторона разрывает путь от динамика к устью. Отразите и динамик или измените перегородки.");
+   const g=projectLine(q);
+   if(g.error)throw Error(g.error);
+   if(Math.abs(g.openWidth-q.exitW)>.1||!g.segments.length)
+     throw Error('Устье частично перекрыто. Проверьте торцы перегородок.');
+   const r=solveModel(working(q),g);
+   if(!r?.rows?.length||!r.rows.every(a=>[a.db,a.phase,a.z,a.exc,a.air].every(Number.isFinite)))
+     throw Error('Не удалось посчитать выбранную линию.');
+   boxTab10='line';
+   replace(q)
+ }catch(e){
+   qwShowError28(e.message)
+ }
+}
+function qwOutletBind28(){
+ for(const b of all('[data-qw-exit]'))b.onclick=()=>qwOutletApply28(()=>{
+   const side=b.dataset.qwExit;
+   if(side===p.exitSide)return null;
+   const q=normFree(reflectQwDuct28(p));
+   if(q.exitSide!==side||Math.abs(q.exitW-p.exitW)>.02||Math.abs(q.exitZ-p.exitZ)>.02)
+     throw Error('Нельзя отразить устье без изменения сечения. Проверьте примыкания.');
+   if($('qwWithHead28').checked){
+     if(DW29.side(p))q.driverWall29=DW29.key(p)==='left'?'right':'left';
+     else q.x=mirrorQwX28(p.w,p.x)
+   }
+   return q
+ });
+ for(const b of all('[data-qw-zone]'))b.onclick=()=>qwOutletApply28(()=>{
+   const before=b.dataset.qwZone==='before';
+   if(!DW29.side(p)||DW29.key(p)!==p.exitSide||before===(p.x<=p.exitZ))return null;
+   const start=before?p.t:p.exitZ+p.exitW/2,end=before?p.exitZ-p.exitW/2:p.d-p.t;
+   const q=fitHead29(p.exitSide,(start+end)/2,p.y,true,true);
+   if(!q||q.x<start||q.x>end)throw Error('В этом участке нет безопасного места для динамика.');
+   return q
+ })
+}
 function qwSync26(){
  if(!$('qwRuns26')||p.fold!=='qw')return;
+ qwOutletSync28();
  const a=qwLayout26(p);
  all('#qwRuns26 button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.runs===a?.n&&(a.n!==2||!!a.L))));
  const label=!a?'Свой план':a.L?'Г-образный ход':a.n===1?'Прямой канал':a.n+' ход'+(a.n>=5?'ов':a.n===2?'а · возврат':'а');
@@ -169,7 +256,8 @@ function qwBind26(){
  $('pane10_line').insertAdjacentHTML('afterbegin','<section class="group" id="qwBox26"><h3>Число ходов ЧВ</h3>'+
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
  '<p id="qwInfo26"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
- '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>');
+ '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>'+qwOutletControls28());
+ qwOutletBind28();
  all('#qwRuns26 button').forEach(b=>b.onclick=()=>qwPick26(+b.dataset.runs));
  qwSync26()
 }

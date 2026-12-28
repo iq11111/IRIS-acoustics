@@ -52,7 +52,14 @@ def verify(page):
     # imaginary overlap at the corner and a disc on the secondary wall.
     page.evaluate("""()=>{
       const ctx=document.querySelector('#wall3d').getContext('2d'),old=ctx.stroke;
-      window.contactCaps=[];window.solidsDrawn=[];
+      window.contactCaps=[];window.solidsDrawn=[];window.bareFrames=-1;
+      const button=document.querySelector('#wallBare'),fill=ctx.fillRect;
+      ctx.fillRect=function(x,y,w,h){
+        if(bareFrames>=0 && button.getAttribute('aria-pressed')==='false' &&
+           x===0 && y===0 && w===this.canvas.clientWidth && h===this.canvas.clientHeight)
+          bareFrames++;
+        return fill.apply(this,arguments)
+      };
       const sample=document.createElement('canvas').getContext('2d');
       const colors=['#fff0c1db','#d6f1ff9c'].map(s=>{sample.strokeStyle=s;return sample.strokeStyle});
       ctx.stroke=function(...args){
@@ -75,12 +82,19 @@ def verify(page):
     button=page.locator("#wallBare")
     expect(button).to_have_text("С рёбрами")
     width=button.bounding_box()['width']
-    page.evaluate("()=>{contactCaps.length=0; solidsDrawn.length=0}")
+    # Leaving the canvas schedules one last frame with the ribs still enabled.
+    # Exercise that path and start counting at the real click, before onclick.
+    button.evaluate("""b=>b.addEventListener('click',()=>{
+      contactCaps.length=0;solidsDrawn.length=0;bareFrames=0
+    },{capture:true,once:true})""")
+    button.hover()
+    tick(page)
     button.click()
     tick(page)
     expect(button).to_have_text("Без рёбер")
     assert button.bounding_box()['width']==width
     expect(page.locator("#wallOverlay")).to_contain_text("Без рёбер")
+    assert page.evaluate("bareFrames > 0"), "The bare canvas did not repaint"
     assert page.evaluate("!contactCaps.length && !solidsDrawn.length")
     button.click()
     tick(page)

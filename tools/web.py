@@ -84,12 +84,22 @@ def assemble():
         for key in ("src/core/sealed.cjs", "src/core/vented.cjs", "src/core/network.cjs"):
             if html.count(files[key]) != (1 if product == "Compact" else 2):
                 raise ValueError("Missing or duplicated shared core " + key)
+        linked = product != "Compact"
+        for module in ("ema", "ema-graph", "ema-flow", "ema-project"):
+            src = files["src/core/" + module + ".cjs"]
+            if html.count(src) != (2 if linked else 0):
+                raise ValueError("Incorrect network dependency " + module)
+        if html.count(files["src/modules/box-ema.cjs"]) != int(linked):
+            raise ValueError("Incorrect network descriptor count")
         output[name] = html
         manifest[product] = dict(file=name, bytes=len(html), sha256=build.digest(html),
-                                 features=features, modules=modules)
+                                 features=features, modules=modules+(["box.ema"] if linked else []),
+                                 modelStage="3B" if linked else "3A",
+                                 sharedChamberMaxDrivers=10 if linked else 1)
     page = launcher(manifest)
     output["index.html"] = page
     meta = dict(schema="iris.products/1", preview=VERSION, source="preview/"+BRANCH,
+                channel="preview", published=True, tagRole="release",
                 tag="v"+TAG, chooserSHA256=build.digest(page), products=manifest)
     output["products.json"] = (json.dumps(meta, indent=2, ensure_ascii=False)+"\n").encode()
     output["LICENSE.txt"] = (ROOT/"LICENSE").read_bytes()

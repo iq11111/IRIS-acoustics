@@ -1,5 +1,14 @@
 </style>
 <style id="motion29css">
+#ema29{margin:7px 0;font-size:12px;color:var(--ink);border-block:1px solid var(--border20);line-height:1.45;max-width:100%}
+#ema29>summary{padding:8px 0;cursor:pointer;font-weight:700;color:var(--teal20)}
+#ema29[open]{padding-bottom:8px}
+#ema29 .emaLead29{font-variant-numeric:tabular-nums;margin:2px 0 4px}
+#ema29 .emaUnit29{display:grid;grid-template-columns:minmax(27px,auto) minmax(0,1fr);column-gap:6px;margin:6px 0;padding:7px 8px;border-radius:6px;background:var(--sel20);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#ema29 .emaUnit29 b{grid-area:1/1/5/2;color:var(--teal20)}
+#ema29 .emaUnit29 span{grid-column:2;min-width:0}
+#ema29 #emaFile29{margin-top:6px;font-size:12px;white-space:normal}
+
 #iris19 #motion29{margin-top:5px;border-top:1px solid var(--border);padding:6px 0;color:var(--ink)}
 #iris19 #motion29 details,#iris19 #motion29 label{color:inherit}
 #iris19 #motion29 :is(input,button){color:inherit;background:var(--paper20);border-color:var(--border20)}

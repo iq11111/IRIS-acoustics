@@ -62,6 +62,13 @@ def test():
     assert META['tag'] == f'v{build.VERSION}-preview.{build.BUILD}'
     chooser = (SITE/'index.html').read_bytes()
     assert sha256(chooser).hexdigest() == META['chooserSHA256']
+    assert META["published"] is True and META["tagRole"] == "release"
+    assert META["channel"] == "preview"
+    assert META["source"] == f"preview/{build.VERSION}-{build.BUILD}"
+    assert ("/tree/"+META["source"]).encode() in chooser
+    assert ("/releases/tag/"+META["tag"]).encode() in chooser
+    for term in ("1–10", "one driver", "3B", "Натурная проверка не завершена", "Physical validation is incomplete"):
+        assert term.encode() in chooser, term
     items = META['products']
     assert list(items) == ['Car', 'Home', 'Compact', 'Full']
     assert len({r['sha256'] for r in items.values()}) == 4
@@ -88,6 +95,14 @@ def test():
                 assert (token.encode() in b) == active, (name, token)
         for file in ('transducer', 'piston', 'network', 'sealed', 'vented', 'boundary'):
             assert b.count(files['src/core/'+file+'.cjs']) == (1 if slim else 2)
+        assert ('box.ema' in item['modules']) == (not slim)
+        assert item["modelStage"] == ("3A" if slim else "3B")
+        assert item["sharedChamberMaxDrivers"] == (1 if slim else 10)
+        assert (item["modelStage"] + "</title>").encode() in b
+        assert META["preview"].encode() in b and META["source"].encode() in b
+        for unit in ('ema', 'ema-flow', 'ema-project', 'ema-graph'):
+            assert b.count(files['src/core/'+unit+'.cjs']) == (0 if slim else 2)
+        assert b.count(files['src/modules/box-ema.cjs']) == (0 if slim else 1)
         if slim:
             assert b'const catalog = ' not in b and b'const Environment15=' not in b
             assert b"connect-src 'none'" in b and b"worker-src 'none'" in b

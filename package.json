@@ -5,6 +5,7 @@
   "description": "Offline numerical tests and optional development-only boundary audit for IRIS",
   "scripts": {
     "test": "node --test tests/sealed.cjs tests/hardware-order.cjs",
+    "test:ema": "node --test tests/ema.cjs",
     "test:architecture": "node tests/sealed-architecture.cjs"
   },
   "devDependencies": {

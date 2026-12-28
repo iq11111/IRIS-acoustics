@@ -77,7 +77,7 @@ def small(name, ids, *, public=False):
         if host.resolve()!=host or not host.is_file():
             raise ValueError('Unreviewed compact host')
         version = f'{build.VERSION} Preview №{build.BUILD}'
-        title = 'IRIS Wavecraft · '+version+' · IRIS Compact'
+        title = 'IRIS Wavecraft · '+version+' · IRIS Compact · 3A'
         view = host.read_text(encoding='utf-8')
         if re.search(r"\b(?:require|import|eval|Function|fetch)\s*\(|</script", view, re.I):
             raise ValueError('Unexpected dynamic code in host')

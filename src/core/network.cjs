@@ -103,9 +103,10 @@ const NetworkSI=((math)=>{
     // pRear is physical compression. v > 0 increases rear cavity volume.
     // Motor sees Sd*(pFront - pRear), with pFront=Zfront*Sd*v.
     // Keep Yb rather than invert it. At a lossless antiresonance Yb can vanish.
-    function at(f,w=2*Math.PI*f){
+    function at(f,w=2*Math.PI*f,instruments=null){
       if(!(f>0&&w>0&&Number.isFinite(w)&&Math.abs(w-2*Math.PI*f)<=3*Number.EPSILON*w))bad('frequency');
-      const input=math.stimulus(f,hp,lp);
+      const drive=math.stimulus(f,hp,lp);
+      const input=instruments?.rotation?mul(drive,instruments.rotation):drive;
       const coil=rl?sum([re,0],math.blocked(rl,w)):[re,w*le];
       const zf=front?front.impedance(w):null;
       if(front&&(!zf||!Number.isFinite(zf[0])||!Number.isFinite(zf[1])||zf[0]<0))bad('front.impedance');
@@ -116,7 +117,7 @@ const NetworkSI=((math)=>{
         if(!Number.isFinite(z[0]+z[1])||z[0]<0||(z[0]===0&&z[1]===0))bad('shunt.impedance');
         Yp=div([1,0],z);Yb=sum(back,Yp);
       }
-      const a=math.electrical(w,input,coil,Yb,R,extraResistance,M,C,S,bl,bl2,rs,zf);
+      const a=(instruments?.solve||math.electrical)(w,input,coil,Yb,R,extraResistance,M,C,S,bl,bl2,rs,zf);
       const Up=outlet?mul([-Yp[0],-Yp[1]],a.pressure):null;
       return {a,coil,input,Yb,Yp,z,zf,Up,back};
     }

@@ -22,6 +22,14 @@ self.onmessage=e=>{
  const {ticket,job,options,hz,compare,type}=e.data||{};
  try{
   if(!WorkerRevision2.valid(ticket))throw new RangeError('Missing project revision');
+  if(type==='ema-si/1'){
+   state=null;
+   try{
+    return postMessage({type:'ema-response/1',ticket,result:ArraySI.solve(e.data.input)});
+   }catch(err){
+    return postMessage({type:'ema-error/1',ticket,code:err.code||'INVALID_NETWORK',path:err.path||'input'});
+   }
+  }
   if(type==='sealed-si/1'||type==='vented-si/1'){
    state=null;
    const sealed=type==='sealed-si/1';

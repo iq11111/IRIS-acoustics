@@ -176,7 +176,7 @@ function simulateLine(p,g) {
     const db = dB(amp(pa)/ref);
     const ph = Math.atan2(pa[1],pa[0]);
     const prev = rows[i-1];
-    if (prev && f3===null && prev.db<threshold && db>=threshold) {
+    if (prev && f3===null && rows[0].db<threshold && prev.db<threshold && db>=threshold) {
       f3 = prev.f*(f/prev.f)**((threshold-prev.db)/(db-prev.db));
     }
     angles.push(i ? ph+tau*Math.round((angles[i-1]-ph)/tau) : ph);

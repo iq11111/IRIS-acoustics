@@ -12,6 +12,7 @@ const extras=[
  ['../modules/kit','ModuleKit3',['ModuleAPI3','TransducerSI']],
  ['../modules/box-sealed','SealedModule3',['ModuleKit3','SealedSI']],
  ['../modules/box-vented','VentedModule3',['ModuleKit3','VentedSI']],
+ ['../modules/box-ema','ArrayModule3B',['ModuleAPI3','ModuleKit3','ArraySI']],
  ['../modules/axial','AxialModule3',['ModuleAPI3','RoomFrequencySI']],
  ['../ui/curve3a','CurveView3',[]]
 ];
