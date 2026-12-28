@@ -1,0 +1,125 @@
+# Single approved release. No checkout, external action, repository code, caches or PR trigger.
+# A fast-forward from the exact source commit to this separate publication branch can run it once.
+name: IRIS Wavecraft 29.2 Preview 11 prerelease
+on:
+  push:
+    branches: ['release/29.2-preview-11']
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      github.repository_id == '1510771197' &&
+      github.repository == 'iq11111/IRIS-acoustics' &&
+      github.event_name == 'push' &&
+      github.actor == 'iq11111' && github.triggering_actor == 'iq11111' &&
+      github.ref == 'refs/heads/release/29.2-preview-11' &&
+      github.event.before == 'cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c' &&
+      github.event.after == github.sha &&
+      github.event.forced == false && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Verify exact public Git objects and publish the pinned pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          repo=iq11111/IRIS-acoustics
+          tag=v29.2-preview.11
+          source_commit=cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c
+          pages_commit=dff18106fcce533076df601a0c4777fd977cfa75
+          test "$(gh api "repos/$repo/git/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = "$source_commit"
+          test "$(gh api "repos/$repo/git/ref/heads/preview/29.2-11" --jq '.object.sha')" = "$source_commit"
+          test "$(gh api "repos/$repo/git/ref/heads/gh-pages" --jq '.object.sha')" = "$pages_commit"
+          test "$(gh api "repos/$repo/git/commits/$source_commit" --jq '.tree.sha')" = "76bdb551656da97fe9289158fc2eedf216f36de1"
+          test "$(gh api "repos/$repo/git/commits/$pages_commit" --jq '.tree.sha')" = "ab5889c2ac6f0318c5df245e0fe835e8b0151ec3"
+          test "$(gh api "repos/$repo/actions/runs/52294667053" --jq '.head_sha + ":" + .conclusion')" = "$source_commit:success"
+          test "$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          test "$(gh api "repos/$repo/git/ref/tags/v29.2-preview.9" --jq ' .object.sha')" = "7da8f3d19ed1ee595af7c4bacf2ce19af562fa38"
+          test "$(gh api "repos/$repo/git/ref/tags/v28" --jq '.object.sha')" = "9c0dc51d09fc87a25b486c1c36d2fe623de5fe33"
+          test "$(gh api "repos/$repo/git/ref/tags/v29.2-preview.10" --jq '.object.sha')" = "78186f68a33704103d79f08b937bcbd681bcfecb"
+          test "$(gh api "repos/$repo/git/ref/heads/release/29.2-preview-11" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api "repos/$repo/git/trees/ab5889c2ac6f0318c5df245e0fe835e8b0151ec3" --jq '.tree[] | [.sha, .path] | join("  ")' > pinned-files.txt
+          test "$(wc -l < pinned-files.txt)" = "9"
+          grep -Fxq "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391  .nojekyll" pinned-files.txt
+          grep -Fxq "6a5f08937ea8cbef8ea0a8a9fb12c527898c4b04  IRIS-29.2.html" pinned-files.txt
+          grep -Fxq "17c17245b284ea012ec57ea19851b4bc3c6e370d  IRIS-Car.html" pinned-files.txt
+          grep -Fxq "7744eb1f27158073d7c0371404e11d032659d7cd  IRIS-Compact.html" pinned-files.txt
+          grep -Fxq "6b45bb6265bee4de018117ef0d449623d1ba24a5  IRIS-Home.html" pinned-files.txt
+          grep -Fxq "0d5f8822415454422bd39fff9c50a5ee566b6061  IRIS-source.zip" pinned-files.txt
+          grep -Fxq "be3f7b28e564e7dd05eaf59d64adba1a4065ac0e  LICENSE.txt" pinned-files.txt
+          grep -Fxq "adf649ae3ea9c57453e560f6749696dfb176c1a8  index.html" pinned-files.txt
+          grep -Fxq "d614082534fbb308798018ac33276c9c8b6def3d  products.json" pinned-files.txt
+          gh api "repos/$repo/git/blobs/6a5f08937ea8cbef8ea0a8a9fb12c527898c4b04" --jq '.content' | base64 --decode > IRIS-29.2.html
+          test "$(wc -c < IRIS-29.2.html)" = "5080729"
+          gh api "repos/$repo/git/blobs/17c17245b284ea012ec57ea19851b4bc3c6e370d" --jq '.content' | base64 --decode > IRIS-Car.html
+          test "$(wc -c < IRIS-Car.html)" = "4599705"
+          gh api "repos/$repo/git/blobs/6b45bb6265bee4de018117ef0d449623d1ba24a5" --jq '.content' | base64 --decode > IRIS-Home.html
+          test "$(wc -c < IRIS-Home.html)" = "4887403"
+          gh api "repos/$repo/git/blobs/7744eb1f27158073d7c0371404e11d032659d7cd" --jq '.content' | base64 --decode > IRIS-Compact.html
+          test "$(wc -c < IRIS-Compact.html)" = "107303"
+          gh api "repos/$repo/git/blobs/0d5f8822415454422bd39fff9c50a5ee566b6061" --jq '.content' | base64 --decode > IRIS-source.zip
+          test "$(wc -c < IRIS-source.zip)" = "2305900"
+          gh api "repos/$repo/git/blobs/be3f7b28e564e7dd05eaf59d64adba1a4065ac0e" --jq '.content' | base64 --decode > LICENSE.txt
+          test "$(wc -c < LICENSE.txt)" = "34523"
+          gh api "repos/$repo/git/blobs/d614082534fbb308798018ac33276c9c8b6def3d" --jq '.content' | base64 --decode > products.json
+          test "$(wc -c < products.json)" = "1866"
+          cat > SHA256SUMS.txt <<'IRISDIGESTS'
+          703df7cdd624accd90f5c5895c6f09d0d7b531be0912a5fcb6a95834a4d263d2  IRIS-29.2.html
+          6c771bb44a92d20a0aceafa86001b6b57d6a1e9205dc6ad921a95df4810362d3  IRIS-Car.html
+          3dc1fe7b8bcc2bfdcaf77eaf57a632354e2b358f8718f0f7a36a1505335ef904  IRIS-Home.html
+          70bb28cc70c5d741c50830d65ae6edd19d6aa5ef1a842b6bf6432af6daf5cf51  IRIS-Compact.html
+          5635b9a09b7b3b7ef3b212889a9ec7212b7720b9c25f5bf1ef12d37c69091202  IRIS-source.zip
+          0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE.txt
+          5ddeadf8e76c0ae3d3dd755d13c9907157829300b98b3f7c26cb727f43fdd6b5  products.json
+          IRISDIGESTS
+          sha256sum --check --strict SHA256SUMS.txt
+          cat > release-notes.md <<'IRISNOTES'
+          **29.2 Preview №11** · [Выбрать редакцию](https://iq11111.github.io/IRIS-acoustics/) · [English](https://iq11111.github.io/IRIS-acoustics/#en)
+
+          ### Что изменилось
+
+          В **Full, Автозвуке и Домашней акустике** можно рассчитать от 1 до 10 одинаковых головок в общей прямоугольной камере. Ядро 3Б поддерживает закрытый ящик и базовый фазоинвертор с одной прямой круглой трубой постоянного сечения. В «Коробе» задайте количество и подключение. Для четырёх головок доступна схема с двумя параллельными ветвями по две головки последовательно. В панели **«По головкам · 3B»** можно проверить результат на текущей частоте и скачать полный расчёт в СИ.
+
+          - **Нижняя граница F3.** Если нижнее пересечение уровня половинной мощности находится вне сетки, программа сообщает об этом. Повторный подъём на более высокой частоте не подставляется вместо пропущенного нижнего пересечения. [Как определяется F3](https://github.com/iq11111/IRIS-acoustics/blob/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c/docs/CUTOFF.md).
+          - **Четвертьволновая линия.** Для зеркальной компоновки с боковым устьем сохранён полный путь канала. Проверяются пересечения перегородок с головкой. Фасадный выход пока недоступен. [Пример для левой и правой сторон](https://github.com/iq11111/IRIS-acoustics/blob/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c/docs/QW-MOUTH.md).
+
+          ### Что скачать
+
+          Один HTML открывается без сети. Ссылки в таблице ведут к файлам именно этого выпуска. Сохраните проект в JSON перед сменой редакции или переходом с сайта на локальный файл. В каждой редакции своя автокопия. Если модуль отсутствует, сохраните исходный файл и откройте его в совместимой редакции. Для ранее импортированных проектов сверьте Vas с паспортом.
+
+          | Редакция | Возможности | Байт |
+          | --- | --- | ---: |
+          | [IRIS Full](https://github.com/iq11111/IRIS-acoustics/releases/download/v29.2-preview.11/IRIS-29.2.html) | Все доступные инструменты, включая экспериментальные | 5 080 729 |
+          | [Автозвук / Car Audio](https://github.com/iq11111/IRIS-acoustics/releases/download/v29.2-preview.11/IRIS-Car.html) | Короба, монтаж в двери, оценка салона | 4 599 705 |
+          | [Домашняя акустика / Home Acoustics](https://github.com/iq11111/IRIS-acoustics/releases/download/v29.2-preview.11/IRIS-Home.html) | Колонки, расстановка и акустика помещения | 4 887 403 |
+          | [IRIS Compact](https://github.com/iq11111/IRIS-acoustics/releases/download/v29.2-preview.11/IRIS-Compact.html) | Одна головка, прямоугольный ЗЯ или базовый ФИ. Без каталога, 3D и среды | 107 303 |
+
+          ### Проверки и ограничения
+
+          - 50 групп регрессии, 52 контрольных проекта, 108 сценариев импорта Vas, 47 фоновых расчётов, 120 вариантов ЗЯ, 216 ФИ, 144 аналитические задачи и 572 проверки границ модулей. Для F3 отдельно проверены 42 комбинации. Пройдены 14 контрольных проектов F3 и ЧВ.
+          - Независимая система уравнений проверила 324 конфигурации, 6 156 частотных точек и 38 760 результатов отдельных головок. Общие однотипные модели проверены в четырёх редакциях. [Область применения, единицы и воспроизведение](https://github.com/iq11111/IRIS-acoustics/blob/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c/docs/STAGE3B.md).
+          - **Натурные измерения для этой версии не проводились.** Расчёт малосигнальный. Активная мощность на клеммах и нагрев катушки различаются. Тепловая оценка групп ограничена. Фигурные корпуса, сложные порты, пассивные излучатели, изобарики, бандпассы, рупоры, ЧВ и АС Носова сохраняют прежние экспериментальные решатели.
+          - Состав каталога сохранён. При контрольной проверке 12 ссылок SEAS вернули HTTP 503. Встроенные параметры доступны автономно. [Источники и права](https://github.com/iq11111/IRIS-acoustics/blob/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c/docs/RIGHTS.md).
+
+          ### English
+
+          **Full, Car Audio and Home Acoustics** support 1–10 identical drivers sharing one rectangular sealed box or a basic vented box with a single straight round port of constant bore. Select the count and balanced series, parallel or mixed wiring under **Box**. Use **Per driver** for individual results and SI export. **Compact** retains one driver. Lower F3 reports an out-of-range condition when the lower crossing is missing. Mirrored side outlets retain the complete quarter-wave path.
+
+          Download one HTML file for offline use. Save your editable project JSON before switching editions or moving between the website and a local file. Preserve unsupported projects for a compatible edition. Recheck Vas in older imports. The 324-configuration comparison against a separate equation system is numerical. No physical measurements were performed. The model assumes a small signal. Terminal power differs from coil heating. Complex enclosures and ports, passive radiators, isobaric and bandpass systems, horns, quarter-wave lines and the Nosov system retain earlier experimental solvers. The catalogue works offline. Twelve SEAS links returned HTTP 503 during the source check.
+
+          [Исходники / Source](https://github.com/iq11111/IRIS-acoustics/tree/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c) · [Сборка / Build](https://github.com/iq11111/IRIS-acoustics/blob/cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c/docs/BUILD.md) · [CI](https://github.com/iq11111/IRIS-acoustics/actions/runs/52294667053) · [Pages](https://github.com/iq11111/IRIS-acoustics/commit/dff18106fcce533076df601a0c4777fd977cfa75) · [Preview №10](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.10)
+
+          Сверьте скачанные файлы с **SHA256SUMS.txt**. В **IRIS-source.zip** находятся исходники и инструкции для всех четырёх редакций. Код IRIS распространяется по AGPL-3.0-only. Права на сторонние материалы остаются у правообладателей.
+
+          В [Issues](https://github.com/iq11111/IRIS-acoustics/issues) укажите редакцию, номер сборки, браузер, шаги, ожидаемый и фактический результат с единицами. Приложите минимальный обезличенный проект. For bug reports please include the edition, build, browser, a minimal anonymised example and expected versus actual values with units.
+          IRISNOTES
+          gh release create "$tag" IRIS-29.2.html IRIS-Car.html IRIS-Home.html IRIS-Compact.html IRIS-source.zip LICENSE.txt products.json SHA256SUMS.txt \
+            --repo "$repo" --target "$source_commit" --prerelease --latest=false \
+            --title "IRIS Wavecraft 29.2 Preview №11" --notes-file release-notes.md
