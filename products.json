@@ -1,0 +1,62 @@
+{
+  "schema": "iris.products/1",
+  "preview": "29.2 Preview №10",
+  "source": "preview/29.2-10",
+  "tag": "v29.2-preview.10",
+  "chooserSHA256": "ddfba7108ace710d909317f4c06b6dc8de863a5b2e33f8b467c69096913a29a9",
+  "products": {
+    "Car": {
+      "file": "IRIS-Car.html",
+      "bytes": 4509089,
+      "sha256": "b6bd9fd0541cc916343ad2e41b1032d30afa15b097e48b6019c7ee70c6966386",
+      "features": [
+        "car"
+      ],
+      "modules": [
+        "geometry.rect",
+        "box.sealed",
+        "box.vented"
+      ]
+    },
+    "Home": {
+      "file": "IRIS-Home.html",
+      "bytes": 4796811,
+      "sha256": "99ed8898c250541df2d04fdbeb605f8179733575f3c729b6fa84e4875fbe822b",
+      "features": [
+        "room"
+      ],
+      "modules": [
+        "geometry.rect",
+        "box.sealed",
+        "box.vented",
+        "environment.axial"
+      ]
+    },
+    "Compact": {
+      "file": "IRIS-Compact.html",
+      "bytes": 103433,
+      "sha256": "d3eb330faf7853355e41154153ebf669a4674c83eed1aa4ee857fb4bb4dbd442",
+      "features": [],
+      "modules": [
+        "geometry.rect",
+        "box.sealed",
+        "box.vented"
+      ]
+    },
+    "Full": {
+      "file": "IRIS-29.2.html",
+      "bytes": 4990113,
+      "sha256": "6332ab72fcc1bd437ec8e70d460adb9c52dcea58ea8a274a125221fe58fe698a",
+      "features": [
+        "car",
+        "room"
+      ],
+      "modules": [
+        "geometry.rect",
+        "box.sealed",
+        "box.vented",
+        "environment.axial"
+      ]
+    }
+  }
+}
