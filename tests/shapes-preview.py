@@ -74,7 +74,12 @@ def test(page):
             expect(loc("#wallDraw")).not_to_be_visible()
             fields=page.evaluate("""q => {const a=irisShape29.model(q);return [a.faces.length,a.frames.length]}""",q)
             assert int(loc("#wall3d").get_attribute("data-facets"))==fields[0]
-            expect(loc("#surfaceList29 button")).to_have_count(fields[1])
+            # Mount targets are a subset of the actual plates. A smooth
+            # cabinet can also have a flat end that cannot carry a driver.
+            caps = dict(tube=2,oval=2,angled=2,frustum=2,cone=1,dome=1,vaulted=1).get(k,0)
+            expect(loc("#surfaceList29 button")).to_have_count(fields[1]+caps)
+            expect(loc("#wall3d")).to_have_attribute("data-solved",str(fields[1]+caps))
+            expect(loc("#surfaceList29 button[data-status='unsupported']")).to_have_count(0)
             if k=="tower":
                 assert fields==[5,5]
                 expect(loc("#surfaceList29")).not_to_contain_text("Крышка")

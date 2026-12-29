@@ -2,6 +2,7 @@
    '<div id="iwFlow" role="group" aria-labelledby="iwTitle"><div class="iwBody">'+[first,second,third,suggest][step]()+'<div id="iwExplanation" hidden class="iwNote"></div></div>'+
    '<aside id="iwErr" role="alertdialog" aria-label="Проверка данных" hidden></aside>'+
    '<footer>'+btn('Skip','Пропустить','iwLink')+btn('Help','Нужна помощь?','iwLink')+'<span></span>'+(step?btn('Back','Назад'):'')+btn('Next','Далее','iwPrimary')+'</footer></div>';
+  if(step===3)ChartR2.offer(q('Preview'));
   q('Close').onclick=()=>exit();
   q('Skip').onclick=()=>{
    if(step===0||step===3)return exit();

@@ -1,0 +1,65 @@
+{
+  "schema": "iris.passive.acceptance/1",
+  "base": "1fcd67ed561552de9519e54fc4bbba382b2843e9",
+  "htmlSHA256": "248b0d639b2c961f53c3bbe49959456870ae9e7b5e4efa41fb879df70498a363",
+  "receiptSHA256": "29a340a4792fe715e34d87acf5b7a35ac452b94650b1114fbc6b88bce53f97c0",
+  "topology": "pr-single: one directly driven head, one passive diaphragm, one rectangular common chamber, pressure release outside. No duct. Free or explicitly immobilized.",
+  "risks": [
+    "pressure and flow signs",
+    "no voice coil on PR",
+    "sum phasors from their own disk locations",
+    "lossless zero of membrane impedance",
+    "gross versus net volume, one displacement per head",
+    "legacy units, unloaded Qms, Xmax unspecified",
+    "shared chamber and browser worker order"
+  ],
+  "fixture": {
+    "rho_kg_m3": 1.2,
+    "c_m_s": 343,
+    "volume_m3": 0.03,
+    "cab_m3_Pa": 2.1249649380785218e-7,
+    "sd_m2": 0.035,
+    "mms_kg": 0.055,
+    "addedMass_kg": 0.025,
+    "compliance_m_N": 0.0007,
+    "fixedDriver_Hz": 47.724502644180816,
+    "resistance_Ns_m": 0.8,
+    "probe_Hz": 40,
+    "zac_Pa_s_m3": [
+      653.0612244897959,
+      11773.132957183543
+    ]
+  },
+  "comparison": {
+    "rule": "atol + rtol * max(|a|, |b|), phase modulo 2 pi. Cross-machine controls require identical output digest.",
+    "rtol": 1e-9,
+    "atol": {
+      "Hz": 1e-9,
+      "Pa": 1e-9,
+      "m3": 1e-14,
+      "m3_Pa": 1e-17,
+      "m": 1e-12,
+      "m_s": 1e-11,
+      "m3_s": 1e-13,
+      "ohm": 1e-9,
+      "A": 1e-10,
+      "V": 1e-10,
+      "rad": 1e-8,
+      "W": 1e-9,
+      "Pa_s_m3": 1e-8,
+      "N": 1e-10,
+      "kg": 1e-13,
+      "Ns_m": 1e-10,
+      "dB": 1e-7,
+      "s": 1e-9,
+      "unitless": 1e-10
+    },
+    "power_W": 1e-9,
+    "flow_m3_s": 1e-12,
+    "ideal_Hz": 1e-10,
+    "ideal_Z": 1e-8,
+    "limitRelative": 0.000002,
+    "csv": 6e-7,
+    "legacyFrom": "tests/chamber-acceptance.json"
+  }
+}

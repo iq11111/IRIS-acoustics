@@ -155,7 +155,7 @@ test('core dependency allowlist, no host services, identical worker and page sou
   const layout=JSON.parse(fs.readFileSync(path.join(root,'layout.json'))),exports=[];
   for(const [i,f] of files.entries()){
     const p=f,src=fs.readFileSync(path.join(root,p),'utf8');
-    assert.equal(layout.order.filter(t=>t===p).length,2,p);
+    assert.equal(layout.order.filter(t=>t===p).length,p==='src/core/wave-cell.cjs'?3:2,p);
     assert.ok(layout.previewOnly.includes(p));
     assert.doesNotMatch(src.replace(/^\s*\/\/[^\n]*/gm,''),/\b(?:window|document|globalThis|self|localStorage|navigator|sessionStorage|indexedDB|WebGL\w*|Worker|XMLHttpRequest|fetch|Date|performance|setTimeout|location|eval|process|Buffer|importScripts|Function)\b|Math\s*\.\s*random\b|\bimport\b\s*(?:[('"{*]|[a-z])/);
     assert.deepEqual(Array.from(src.matchAll(/\brequire\('([^']+)'\)/g),m=>m[1]),deps[i].map(j=>request(i,j)));

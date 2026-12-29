@@ -49,7 +49,9 @@ function initHistory22(){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{if(group22?.tagName==='CANVAS')setTimeout(()=>{if(group22?.tagName==='CANVAS')group22=null},60)},true)
 }
 function replace(q,newProject=false){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q)}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
+ if(q.flare==='rogozhin-v1'&&!RogUI.guard(q))return;
  const initial=q.nosov26,fitted=!newProject&&NosovFit29.replacement(p,q);
+ try{SwitchR2.transfer(q,newProject)}catch(error){notify(error.message);return}
  remember();if(newProject)signalDraft21=null;p=q;view.draw=false;editor();render();
  if(fitted)notify(NosovFit29.notice(initial,q.nosov26))
 }
@@ -75,6 +77,7 @@ function enclosureNav29(ortho){
  return group('Оформление','<nav id="'+(ortho?'o27_types':'enclosure')+'" class="seg">'+buttons.join('')+'</nav>'+(ortho?'':Isobaric29.panel(p)))
 }
 function editor(){
+ p=SwitchR2.resume(p);
  headReset29();
  if(p.fold)view.selected=clamp(view.selected,0,Math.max(0,(p.free?p.boards:p.walls).length-1));
  all('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.onclick=()=>changeTab(b.dataset.tab)});
@@ -82,7 +85,7 @@ function editor(){
  if(tab==='box'){
  html=enclosureNav29(false)+
  (p.bp22?bp22Editor():p.fold?(p.free?freeFields():mazeFields()):
- (p.horn?group('Передний рупор · 1 секция','<nav class="seg" style="margin-bottom:10px"><button id="con" class="'+(p.profile==='con'?'active':'')+'">Конус</button><button id="exp" class="'+(p.profile==='exp'?'active':'')+'">Экспонента</button></nav>'+grid('s1 s2 len vtc')+'<p>Задняя камера закрыта. Vtc задаётся в литрах. Сечения круглые.</p><button id="hornRead" class="outline full">Параметры Hornresp</button>'):'')+
+ (p.horn?group('Передний рупор · 1 секция','<nav class="seg" style="margin-bottom:10px"><button id="con" class="'+(p.profile==='con'?'active':'')+'">Конус</button><button id="exp" class="'+(p.profile==='exp'?'active':'')+'">Экспонента</button></nav>'+grid('s1 s2 len vtc')+'<p id="hornEngine3e" role="status" translate="no"></p><p>Задняя камера закрыта. Vtc задаётся в литрах. Сечения круглые.</p><button id="hornRead" class="outline full">Параметры Hornresp</button>'):'')+
  group(p.horn?'Задняя камера · снаружи':shape29.planar29(p)?'Полость плюс две толщины':p.shape29?.cuts29?'Заготовка до дополнительных срезов':'Внешние размеры',grid('w h d',true)+
    (p.shape29?.cuts29||shape29.planar29(p)?'<p id="builtSize29"></p>':'')+'<div style="height:10px"></div>'+grid('t brace')+''+(p.activePR25?'':'<button id="tune" class="outline full">Подобрать размеры</button>')+'')+
  group('Положение динамика',panelHead29()+grid('x y')+'<p>'+headAxes29(p)+'</p>')+
@@ -96,7 +99,7 @@ function editor(){
  }
  $('editor').innerHTML=html;
  if(tab==='box'){buildBoxPanel10();if(p.activePR25)panelPR25();else if(!p.bp22)quick18()}
- if(tab==='box')$('nosov26').onclick=openNosov26;
+ if(tab==='box'){$('nosov26').onclick=openNosov26;SwitchR2.mark(p)}
  if(tab==='box')$('passive25').onclick=()=>switchType('',false,false,true);
  if(tab==='box'&&$('v_x')){
   const host=$('v_x').closest('.group');
@@ -115,10 +118,10 @@ function editor(){
   $('driverCenter').onclick=()=>centerDriver('xy');$('centerX').onclick=()=>centerDriver('x');$('centerY').onclick=()=>centerDriver('y')
  }
  if(tab==='box'&&p.fold==='bh')$('enclosure').insertAdjacentHTML('afterend','<p id="bhNote29">Свёрнутый тыловой рупор. Как у ЧВ, сверху видны повороты канала. За динамиком расположена задняя камера, дальше идут горло и канал к устью. В исходной схеме сечение ступенчато растёт. При ручной перестройке проверьте сечения.</p>');
- if(tab==='box'){Isobaric29.bind();$('sealed').onclick=()=>switchType('');$('bp422').onclick=()=>bp22Switch(4);$('bp622').onclick=()=>bp22Switch(6);if(p.bp22)bp22Bind();$('vented').onclick=()=>switchType('',true);$('horn').onclick=()=>switchType('',false,true);
+ if(tab==='box'){Isobaric29.bind();$('sealed').onclick=()=>switchType('');$('bp422').onclick=()=>SwitchR2.choose('bp4',()=>bp22Switch(4));$('bp622').onclick=()=>SwitchR2.choose('bp6',()=>bp22Switch(6));if(p.bp22)bp22Bind();$('vented').onclick=()=>switchType('',true);$('horn').onclick=()=>switchType('',false,true);
  $('qw').onclick=()=>switchType('qw');$('bh').onclick=()=>switchType('bh');
  if(p.fold==='qw')qwBind26();
- if(p.fold&&p.free){bindFree()}else if(p.fold){
+ if(p.fold&&p.free){bindFree()}else if(p.fold&&!Rogozhin3e.has(p)){
  $('freePlan').onclick=()=>startFree(false);if($('myPlan'))$('myPlan').onclick=()=>startFree(true);
  wallFields();$('design').onclick=proposal;$('peakFit').onclick=tuneLinePeak;
  if($('flare')){$('flare').value=p.flare;$('flare').onchange=e=>replace({...p,flare:e.target.value})}

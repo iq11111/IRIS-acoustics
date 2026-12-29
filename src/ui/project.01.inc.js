@@ -1,7 +1,7 @@
 const Format20=(()=>{
  const key='iris.box-project', revision=1;
  function project(q){
-  const params={...q};if(!params.overlays29)delete params.overlays29;if(!params.duo29)delete params.duo29;if(!params.stock22)delete params.stock22;if(params.isoLayout22==='face')delete params.isoLayout22;if(params.bp22==null)delete params.bp22;
+  const params={...VariantsR2.bare(q)};if(!params.overlays29)delete params.overlays29;if(!params.duo29)delete params.duo29;if(!params.stock22)delete params.stock22;if(params.isoLayout22==='face')delete params.isoLayout22;if(params.bp22==null)delete params.bp22;
   if(!params.ortho27)delete params.ortho27;if(!params.activePR25)delete params.activePR25;if(params.pr25==null)delete params.pr25;if(params.nosov26==null)delete params.nosov26;
   if(params.dims||params.basket29!=='cast')delete params.basket29;
   if(params.contour29==null)delete params.contour29;
@@ -14,7 +14,7 @@ const Format20=(()=>{
   if(!params.bend||!params.portEdge29||params.portEdge29===Elbow29.edges(Elbow29.face(params))[0])delete params.portEdge29;
   for(const k of ['pr24','shape29','solid18','furniture18','flow18','fins18','lt18','horn18','qw19','side22','foam20','ports20','twin21','rated21'])if(params[k]==null)delete params[k];
   const extended=!!params.twin21?.more?.length||DW29.side(params)||params.coneMaterial==='heavy'||params.basket29==='cast';
-  return {app:'IRIS',format:key,schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision,version:29,params,...Edition10.versions(params)}
+  return {app:'IRIS',format:key,schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision,version:29,params,...Edition10.versions(params),...(q.workspaceR2?{workspaceR2:q.workspaceR2}:{})}
  }
  function migrate(data){
   if(!data||typeof data!=='object'||!['IRIS','RIS BoxLab'].includes(data.app)||!data.params||Array.isArray(data.params)||typeof data.params!=='object')throw Error('Нужен проект IRIS или RIS BoxLab.');
@@ -31,7 +31,12 @@ const Format20=(()=>{
    const unrecognized=Object.keys(q).filter(k=>k!=='doorFit'&&!Object.hasOwn(base,k));
    if(unrecognized.length)throw Error('Проект содержит неподдерживаемые параметры. Чтобы сохранить их, откройте файл в соответствующей версии IRIS.');
   }
-  return validate(q)
+  if(Object.hasOwn(q,'workspaceR2'))throw Error('Раздел вариантов вне params. / Keep variants outside params.');
+  if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=data.workspaceR2;
+  const result=validate(q);
+  const w=result.workspaceR2;
+  if(w&&(VariantsR2.stored(result,VariantsR2.kind(result))||w.back&&(!result.ortho27||w.back.startsWith('upper.')!==(result.duo29?.active===1))))throw Error('Несогласованные варианты / Conflicting variants');
+  return result
  }
  return {project,migrate};
 })();
@@ -68,6 +73,8 @@ const backup21=(()=>{
  function action(q){
   if(!current||groupName(current)!==groupName({name:q.project}))return 'Проект';
   const a=JSON.parse(current.raw);
+  if(JSON.stringify(a.workspaceR2?.slots)!==JSON.stringify(q.workspaceR2?.slots))return 'Сравнение';
+  if(JSON.stringify(a.workspaceR2?.axes)!==JSON.stringify(q.workspaceR2?.axes))return 'Шкала графика';
   for(const [k,name] of Object.entries({ortho27:'АС Носова',activePR25:'Пассивный излучатель',horn:'Рупор',fold:'Оформление',vent:'Оформление',name:'Динамик'})){
    if(q[k]!==a[k])return name
   }
@@ -201,7 +208,7 @@ const backup21=(()=>{
  function restore(q){
   const prev=p;
   try{
-   replace(q);
+   replace(q,true);
    if(p!==q)throw Error('Не удалось открыть. Проверьте размеры и монтаж.');
    hiddenMarkers15.clear();lastMaze={};plainShape={...base};
    if(isElbow(q))showElbow();

@@ -4,7 +4,9 @@ function wallSelect(id,i){
  const st=wallState;st.face=id;st.selected=i;refreshWalls()
 }
 function enterWalls(id='back',i=-1){
- if(DW29.any(p))return notify('Для расчёта жёсткости и добавления рёбер верните головки на фасад.');
+ if(p.flare==='rogozhin-v1')return RogUI.panelWarning();
+ if(DW29.any(p)&&p.fold)return notify(document.documentElement.lang==='en'?
+   'The split outlet wall needs separate plate supports.':'Для бокового устья с головкой нужна модель раздельных участков стенки.');
  const entering=sheet!=='walls';
  sheet='walls';view.draw=false;wallState.face=id;wallState.selected=i;wallState.draw=false;wallState.bare=false;
  if(!$('wallDraw'))updateWallPanel();display();
@@ -23,8 +25,15 @@ function refreshWalls(){
  if(sheet!=='walls')return;
  if(!$('wallDraw'))updateWallPanel();
  if(shape29.active(p))return Surface29.update();
- if($('surfaceList29'))Surface29.switchUI(false);
+ if($('wallStudio').classList.contains('surface29'))Surface29.switchUI(false);
  const st=wallState,{faces,scale,solids}=wallModes(),names=wallNames();
+ // A manual rib invalidates DW29.eligible(). Keep pressure inspection
+ // independent of rib editing, or the next save can relocate a driver.
+ const off=DW29.any(p),english=document.documentElement.lang==='en';
+ if(off)st.draw=false;
+ for(const id of ['wallDraw','wallAdd','wr_b','wr_h'])$(id).disabled=off;
+ $('wall3d').setAttribute('aria-label',off?(english?'Pressure deflection map. Select a wall.':'Карта прогиба от давления. Выберите стенку.'):
+   (english?'Peak deflection. Select a wall and draw a rib.':'Пиковый прогиб. Выберите стенку и проведите линию ребра.'));
  if(!p.stiffeners[st.selected]||p.stiffeners[st.selected].face!==st.face)st.selected=-1;
  if($('bp29plate'))$('bp29plate').remove();
  if(p.bp22){
@@ -35,20 +44,27 @@ function refreshWalls(){
   wrap.id='bp29plate';wrap.textContent='Перегородка · X '+fmt(z.cut,1)+' мм · '+fmt(z.Z)+' × '+fmt(z.H)+' мм'+(plate?' · 1-я мода '+fmt(plate.hz,0)+' Гц · прогиб '+displayAmp(plate.peak*(st.auto&&Number.isFinite(delta)?delta:st.pa))+' мкм':'')+'. Оценка с вырезом без массы динамика.';
  }
  const r=p.stiffeners[st.selected],active=faces.find(o=>o.id===st.face);
- const auto=!p.fold&&result&&Number.isFinite(result.rows[0].wallPa);
- const pa=auto&&st.auto?valueAt(result,'wallPa'):st.pa;
+ const value=!p.fold&&result&&Number.isFinite(result.rows[0].wallPa)?valueAt(result,'wallPa'):null;
+ const auto=Number.isFinite(value)&&value>=0;
+ const pa=auto&&st.auto?value:st.pa;
  $('wallAuto').disabled=!auto;$('wallAuto').checked=!!auto&&st.auto;$('wallPa').disabled=$('wallAuto').checked;
  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
  set('wallPa',+pa.toFixed(3));for(const k of ['elastic','density','eta','nu'])set('wm_'+k,p[k]);
  const approx=p.bp22?'Приближённый расчёт стенок с опорами по контуру перегородки. '+(auto&&st.auto?'Принято большее из пиковых давлений в двух камерах.':'Задана равномерная нагрузка.'):p.fold?'В лабиринте давление неоднородно. Сравнение при заданной равномерной нагрузке.':auto&&st.auto?'Давление в камере по сигналу '+fmt(p.volts,2)+' В RMS.':'Одинаковая нагрузка на все панели.';
  $('wallCaution').textContent=approx+' Кромки шарнирные. Подкрепление стенок в местах склейки оценено приближённо. Масса динамика и совместные колебания всего корпуса не моделируются.';
+ if(!p.bp22&&!p.fold){
+   $('wallCaution').textContent=english?
+     (auto&&st.auto?'Peak pressure from the signal. ':'Manual peak pressure. ')+
+     'Uniform pressure, simply supported edges. Holes follow their mounting walls. Support from glued parts is approximate. No driver mass, basket reaction or coupled vibration in this map.':
+     approx+' Давление равномерное, кромки шарнирные. Вырезы привязаны к стенкам монтажа. Опоры в местах склейки приближённые. Масса и реакция корзины, совместные колебания не учтены.';
+ }
  $('wallHz').textContent=fmt(freq,1)+' Гц';$('wallTitle').textContent=names[st.face];$('wallSize').textContent=fmt(active.width,0)+' × '+fmt(active.height,0)+' мм';
  let max=null;
  for(const f of faces){
   f.response=st.bare?f.a:f.b;
   const row=document.querySelector('[data-wall="'+f.id+'"]'),cells=row.children;
   row.classList.toggle('picked',f.id===st.face);
-  row.title=f.contacts.length?'Линии опор · '+f.contacts.map(c=>c.label).join(', '):'Показать стенку';
+  row.title=f.missing?(english?'Specify the driver cutout first.':'Задайте вырез под динамик.'):f.contacts.length?'Линии опор · '+f.contacts.map(c=>c.label).join(', '):'Показать стенку';
   cells[1].textContent=displayAmp(f.a?.peak*pa);cells[2].textContent=displayAmp(f.b?.peak*pa);
   cells[3].textContent=f.b?fmt(f.b.hz,0)+' Гц':'—';
   if(f.response&&(!max||f.response.peak>max.response.peak))max=f
@@ -66,8 +82,12 @@ function refreshWalls(){
  }
  const factor=active.a?.peak>0&&active.b?100*(active.b.peak/active.a.peak-1):null;
  $('wallOverlay').innerHTML='<small>'+shown+' · '+fmt(freq,1)+' Гц · '+fmt(pa,1)+' Па</small><b>'+(max?names[max.id]+' · '+displayAmp(max.response.peak*pa)+' мкм':'Нет расчёта')+'</b><small>Максимум по корпусу</small>';
- $('wallLegend').innerHTML='<span>0</span><i></i><span>'+displayAmp(scale*pa)+' мкм</span>';
+ $('wallLegend').innerHTML=!max?'<span>'+(english?'Not solved':'Без расчёта')+'</span>':!pa?'<span>'+(english?'Zero pressure':'Нагрузка 0 Па')+'</span>':
+   '<span>0</span><i></i><span>'+displayAmp(scale*pa)+' мкм</span>';
  $('wallFoot').innerHTML=st.draw?'<b>Проведите линию по стенке · Esc для отмены</b>':'<b>'+names[st.face]+'</b> '+(active.a&&active.b?displayAmp(active.a.peak*pa)+' → '+displayAmp(active.b.peak*pa)+' мкм'+(factor!=null?' ('+(factor>0?'+':'')+fmt(factor)+' %)':''):'Проверьте вырезы')+'<div class="push"></div><span>Первая мода '+fmt(active.a?.hz)+' → '+fmt(active.b?.hz)+' Гц</span>';
+ if(!st.draw&&!active.response)$('wallFoot').textContent=names[st.face]+' · '+(active.missing?
+   (english?'Unknown deflection. Specify the driver cutout.':'Прогиб неизвестен. Задайте вырез под динамик.'):
+   (english?'No result. Check the panel and cutouts.':'Нет расчёта. Проверьте стенку и вырезы.'));
  $('wallBare').textContent=st.bare?'Без рёбер':'С рёбрами';
  $('wallBare').title=st.bare?'Показать с рёбрами':'Показать без рёбер';
  $('wallBare').setAttribute('aria-pressed',String(!st.bare));
@@ -82,9 +102,12 @@ function refreshWalls(){
  set('wr_b',+st.b.toFixed(3));set('wr_h',+st.h.toFixed(3));
  const axes=['top','bottom'].includes(st.face)?'X / Z':['front','back'].includes(st.face)?'X / Y':'Z / Y';
  $('wallNumbers').textContent=(r?'№ '+(st.selected+1)+' · '+fmt(ribSize(r))+' мм · U/V = '+axes+' · ':'')+'Рёбра вручную · '+p.stiffeners.length+' шт. · '+fmt(ribLitres(p),3)+' л';
+ if(off)$('wallNumbers').textContent=english?
+   'The pressure map uses the actual cutouts. Manual ribs are unavailable with drivers away from the front.':
+   'Карта учитывает вырезы по месту установки. Для головок вне фасада ручные рёбра пока недоступны.';
  const conflict=issues.find(o=>o.rib!=null);
  $('wallError').textContent=conflict?conflict.s+' Откройте «Замечания».':'';
- wallView.update(p,faces,{solids,bg:isDark12()?'#223240':'#eaf0ee',scale,b:st.b,h:st.h,magnet:view.magnet,selected:st.selected,draw:st.draw,face:st.face,showRibs:!st.bare})
+ wallView.update(p,faces,{solids,zero:!pa,bg:isDark12()?'#223240':'#eaf0ee',scale,b:st.b,h:st.h,magnet:view.magnet,selected:st.selected,draw:st.draw,face:st.face,showRibs:!st.bare})
 }
 $('wallHelp').onclick=()=>shape29.active(p)?modal('Грани корпуса','<p>'+Surface29.hint()+'</p>'):modal('Вибрации стенок','<p>Для расчёта всех стенок с общими швами и нагрузкой на раму откройте «Сборка и АЧХ». На этом экране показана быстрая оценка отдельных панелей.</p><p>Нажмите на стенку в таблице для вида прямо на неё. Нажмите «Нарисовать», затем проведите отрезок. Перетащите середину ребра или любую из его двух точек. Для вращения тяните за пустое место. Колесо меняет масштаб. Удерживайте колесо или Shift с левой кнопкой, чтобы сдвинуть вид. Home возвращает общий вид. Координаты отсчитаны от внутреннего края. X направлена вправо, Y вниз, Z в глубину.</p><p>Цвет показывает пиковую амплитуду перемещения на частоте под моделью. Пик отмечен точкой. Красный цвет означает большой прогиб относительно общей шкалы корпуса. Допустимый прогиб зависит от конструкции. «Было» и «Без рёбер» показывают отклик без рёбер и опор порта. «Сейчас» учитывает их при том же давлении и на той же шкале. Рёбра могут перенести резонанс ближе к частоте сигнала и увеличить амплитуду на ней.</p><p>Пунктиром показаны линии контакта со стенкой. Это могут быть детали щелевого порта, перегородки лабиринта и рёбра с других стенок. Модель предполагает проклейку стыков. Учитываются масса, изгиб и податливость опор. Укороченная распорка не связывает стенки через воздушный зазор. Опоры порта меняются вместе с его геометрией. Его детали уже входят в объём порта и не добавляются к объёму рёбер вручную.</p><p>Каждая из шести стенок рассчитана как отдельная тонкая пластина на шарнирных опорах. Использован метод Ритца, 36 функций. Изгибная жёсткость Et³/[12(1−ν²)]. Учитываются вырезы, масса и изгиб идеально приклеенных рёбер. Коэффициент потерь η задаёт демпфирование. E, плотность и потери по умолчанию приведены для примера.</p><p>Для ЗЯ, ФИ и задней камеры прямого рупора давление оценивается по сигналу, для ЧВ и складного рупора задаётся вручную. Вырезы, тонкие перемычки, старшие моды и толстые рёбра снижают точность. Расчёт не включает совместное движение соседних стенок, массу установленного динамика и излучение стенок. В АЧХ входит вытеснение рёбер. В лабиринте оно приближённо отнесено к ближайшим участкам пути.</p><p><a target="_blank" rel="noopener" href="https://users.math.msu.edu/users/weig/paper/p116.pdf">Собственные частоты пластин</a> · <a target="_blank" rel="noopener" href="https://doc.comsol.com/6.3/doc/com.comsol.help.sme/sme_ug_modeling.05.127.html">Расчёт потерь</a></p>');
 function magnetic(x,span){
@@ -1429,15 +1452,16 @@ function openWizard(){
    if(v.vb&&v.qtc)return error('Задайте одну цель для ЗЯ. Оставьте объём или Qtc пустым.');
    choices[k]=v;preview()
   }
+  ChartR2.offer($('wizForm'));
   $('wizRecalc').onclick=recalc;$('wizAuto').onclick=()=>{delete choices[k];preview()};
   all('#wizForm [data-goal]').forEach(x=>x.oninput=()=>{$('wizNext').disabled=true;error('Пересчитайте короб с новой целью.')});
   $('wizForm').onsubmit=e=>{
    e.preventDefault();if(!q||$('wizNext').disabled)return;
    try{
-    const proposal=validate({...q,project:(names[k]+' · '+(isPair(q)?'2 × ':'')+q.name).slice(0,200)});
+    const proposal=ChartR2.fromWizard(validate({...VariantsR2.bare(q),project:(names[k]+' · '+(isPair(q)?'2 × ':'')+q.name).slice(0,200)}),$('dialog'));
     plainShape={...base};lastMaze={};sheet='model';tab='box';curve='db';page='report';view.selected=0;
     view.lid=false;view.cool=false;view.exploded=false;view.wire=false;xray=false;scene.xray(false);
-    replace(proposal);activeScene().reset();if(isElbow(p))showElbow();setCurve('db');showPage('report');$('dialog').close();
+    replace(proposal,true);activeScene().reset();if(isElbow(p))showElbow();setCurve('db');showPage('report');$('dialog').close();
     notify('Короб построен. Проверьте геометрию, АЧХ и нагрузку.')
    }catch(e){error(e.message)}
   }

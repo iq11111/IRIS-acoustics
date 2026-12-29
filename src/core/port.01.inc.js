@@ -13,32 +13,6 @@ const PortGap13=(()=>{
   'use strict';
   const pi=Math.PI, mu=1.81e-5, eps=1e-8;
 
-  // Uniform normal inflow over the mouth, leaving via its exposed edges.
-  // At distance x inward, the fraction still crossing a contour is the
-  // remaining area / full area. Kinetic energy gives a dimensionless
-  // J = integral (U(x)/U)^2 dx / perimeter(x), hence M = rho*J/gap.
-  // For one edge it is H/(3W). For a disk U(r)/U=r²/R² gives 1/(8 pi).
-  // For a freestanding rectangle the equal-normal-speed contour is an
-  // approximation. Apply 8-point Gauss quadrature to the eroded rectangle.
-  function turn(w,h,nx,ny){
-    if(!nx)return h/(3*w*ny*ny);
-    if(!ny)return w/(3*h*nx*nx);
-    const full=w*h, half=.5*Math.min(w/nx,h/ny);
-    let sum=0;
-    for(const [u,weight] of [[.1834346424956498,.362683783378362],
-      [.525532409916329,.3137066458778873],[.7966664774136267,.2223810344533745],
-      [.9602898564975363,.1012285362903763]]){
-      for(const sign of [-1,1]){
-        const x=half*(1+sign*u), a=w-nx*x, b=h-ny*x;
-        sum+=weight*(a*b/full)**2/(nx*b+ny*a);
-      }
-    }
-    return half*sum;
-  }
-
-  // All lengths are mm, areas mm². The throat is total geometric area,
-  // not a turbulent vena contracta. A fin ending level with a lip takes
-  // up duct area but does not protrude across the free space above it.
   function geometry(p,g){
     if(!p.vent || !Number.isFinite(g.topGap) || !(g.a>0&&g.turnArea>0))return null;
     const slot=p.slot===true, floor=slot&&!!p.floor;
@@ -63,7 +37,7 @@ const PortGap13=(()=>{
       // already in the duct mass. Only the remaining flat rim forms a slit.
       const lipFraction=perimeter?(acrossY?ny*w:nx*h)/perimeter:0;
       land=p.t-lip*lipFraction;
-      turnJ=perimeter?turn(w,h,nx,ny):0;
+      turnJ=perimeter?RectDuctSI.turn(w,h,nx,ny):0;
       // Offset contours extend each outer corner by a quarter circle.
       const growth=nx*ny*pi/2;
       landJ=!perimeter?0:growth?Math.log1p(growth*land/perimeter)/growth:land/perimeter;

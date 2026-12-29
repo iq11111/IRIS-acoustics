@@ -98,6 +98,12 @@ def test():
         assert ('box.ema' in item['modules']) == (not slim)
         assert item["modelStage"] == ("3A" if slim else "3B")
         assert item["sharedChamberMaxDrivers"] == (1 if slim else 10)
+        assert item["comparisonPins"] == (0 if slim else 3)
+        assert item["workspaceR2"] == (None if slim else 1)
+        assert bool(item["experimentalEditorPaths"]) == (not slim)
+        for mark in (b"const VariantsR2=", b"const ChartR2=", b"const SwitchR2="):
+            assert b.count(mark) == (0 if slim else 1)
+        assert b' DEV' not in b.split(b'</title>', 1)[0]
         assert (item["modelStage"] + "</title>").encode() in b
         assert META["preview"].encode() in b and META["source"].encode() in b
         for unit in ('ema', 'ema-flow', 'ema-project', 'ema-graph'):

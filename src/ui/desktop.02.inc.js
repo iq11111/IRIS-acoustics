@@ -48,11 +48,11 @@
  const ch=graph.parentNode;ch.prepend(slider);ch.classList.add('chart31');
  z.setAttribute('role','group');z.setAttribute('aria-label','Масштаб АЧХ');
  const status=newEl('div','panelState31');status.hidden=true;legend.after(status);
- legend.append(z,tools);
- $('zAuto31').onclick=()=>{zoom31=null;draw()};
- $('z20_31').onclick=()=>{zoom31=-20;draw()};
- slider.oninput=()=>{zoom31=+slider.value;draw()};
- slider.ondblclick=()=>{zoom31=null;draw()};
+ legend.append(z,tools);ChartR2.install(head29,tools);
+ $('zAuto31').onclick=()=>ChartR2.floor(null);
+ $('z20_31').onclick=()=>ChartR2.floor(-20);
+ slider.oninput=()=>ChartR2.floor(+slider.value);
+ slider.ondblclick=()=>ChartR2.floor(null);
  $('band').setAttribute('aria-label','Частотный диапазон');
  $('measure').textContent='Замер';$('band').title='Показать полосу частот';
  

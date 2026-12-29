@@ -44,6 +44,11 @@ const VentedProject=((SI,basis,tube)=>{
     return {id,wall,r,re,im,spl:20*Math.log10(Math.max(1e-12,Math.hypot(re,im)/2e-5)),
       phase:Math.atan2(im,re)*180/Math.PI};
   }
+  function gapMM(a){
+    return {...a,clearance:a.clearance*1000,area:a.area*1e6,perimeter:a.perimeter*1000,
+      reference:a.reference*1000,throat:a.throat*1e6,outlet:a.outlet*1e6,land:a.land*1000,
+      extra:a.extra===null?null:a.extra*1000,leff0:a.leff0*1000};
+  }
   function toLegacy(result,input,layout=null,id=1,trace=false){
     const {duct:d,portLoss:z,reference,alignment:{fb_Hz:fb}}=result;
     const {geometry:g,port:p}=input;
@@ -54,6 +59,7 @@ const VentedProject=((SI,basis,tube)=>{
         wave(t.portPressure_Pa,id,p.face,d.distance_m)];
       row.uArg29=[t.portFlowTransferPhase_rad??0];
       row.airMean=row.airL=row.airR=t.portVelocityPeak_m_s;
+      if(p.route==='elbow')row.airTurn=row.airMean;
       row.airGap=t.gapVelocityPeak_m_s;row.air=Math.max(row.airMean,row.airGap);
       if(!trace&&row.source13?.flow29){
         const {flow29,...rest}=row.source13;
@@ -61,19 +67,16 @@ const VentedProject=((SI,basis,tube)=>{
       }
     }
     const r=basis.project(result,input,layout,project);
-    const a=tube.measure(g,p).gap;
-    const gap={...a,clearance:a.clearance*1000,area:a.area*1e6,perimeter:a.perimeter*1000,
-      reference:a.reference*1000,throat:a.throat*1e6,outlet:a.outlet*1e6,land:a.land*1000,
-      extra:a.extra===null?null:a.extra*1000,leff0:a.leff0*1000,fb0:d.fbFree_Hz};
+    const gap={...gapMM(d.gap||tube.measure(g,p).gap),fb0:d.fbFree_Hz};
     if(!d.blocked){
       gap.loss=z.slit_Pa_s_m3;gap.mass=d.restricted?d.nominalMass_kg_m4-d.baseMass_kg_m4:0;
       gap.dynamicMass=z.slitReactive_Pa_s_m3/(fb*2*Math.PI);gap.q=z.gapQ;
-      r.eqD=p.bore_m*1000;r.leff=d.effectiveLength_m*1000;r.fb=fb;
+      r.eqD=(p.kind==='rect-duct'?Math.sqrt(4*d.area_m2/Math.PI):p.bore_m)*1000;r.leff=d.effectiveLength_m*1000;r.fb=fb;
       r.rPort=d.distance_m;r.portQ=z.q;r.portR=z.resistance_Pa_s_m3;
-      r.portLoss.length=p.length_m*1000;
+      r.portLoss.length=(d.length_m??p.length_m)*1000;
       if(p.wallFriction){
-        r.portLoss={enabled:true,length:p.length_m*1000,
-          parts:[{area:d.area_m2*1e6,perimeter:d.perimeter_m*1000,length:p.length_m*1000,
+        r.portLoss={enabled:true,length:(d.length_m??p.length_m)*1000,
+          parts:[{area:d.area_m2*1e6,perimeter:d.perimeter_m*1000,length:(d.length_m??p.length_m)*1000,
              shared:false,mass:d.baseMass_kg_m4,r:z.wall_Pa_s_m3}],
           deltaMm:z.skinDepth_m*1000,minRadiusMm:d.area_m2*1000/d.perimeter_m};
       }
@@ -87,7 +90,7 @@ const VentedProject=((SI,basis,tube)=>{
       resistance:Number.isFinite(q.probeR29)?q.probeR29:0,traceFlow:!!q.probeFlow29};
     return toLegacy(SI.curve(input,probe),input,layout,q.tubeId28||1,probe.traceFlow);
   }
-  return Object.freeze({accepts,fromEffective,fromProject,solveProject,toLegacy,legacy});
+  return Object.freeze({gapMM,accepts,fromEffective,fromProject,solveProject,toLegacy,legacy});
 })(typeof module!=='undefined'&&module.exports?require('./vented.cjs'):VentedSI,
    typeof module!=='undefined'&&module.exports?require('./project-basis.cjs'):ProjectBasisSI,
    typeof module!=='undefined'&&module.exports?require('../geometry/tube.cjs'):TubeSI);

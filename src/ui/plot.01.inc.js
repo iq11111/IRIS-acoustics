@@ -77,7 +77,7 @@ function details(){
  }else if(p.activePR25&&r&&(page==='port'||page==='technical')){
   const a=p.pr25;s=table(['Пассивный излучатель · '+a.n+' шт.','Значение'],[['Настройка системы',fmt(r.fb,2)+' Гц'],['Резонанс ПИ с грузом вне короба',fmt(r.pr25.fp,2)+' Гц'],['Масса каждого ПИ с грузом',fmt(a.m+a.add)+' г'],['Потери Rms',fmt(r.pr25.R,3)+' кг/с'],['Ход одного ПИ на '+fmt(freq,1)+' Гц',fmt(valueAt(r,'prExc'),2)+' мм'],...a.spots.map((v,i)=>[PR25.names[v.face]+' · ПИ '+(i+1),fmt(r.pr25.paths[i],3)+' м'])])+'<p>Fb = √((1/Cms + N·Sd²/Cab)/(Mms + груз))/(2π). Значения в СИ. Cab = Vэфф/(ρc²). АЧХ — сумма комплексных давлений поршней в опоре 2π. Утечка влияет на давление в камере, прямого излучения утечки нет. Реальная дифракция и экранирование не рассчитываются.</p>';
  }else if(page==='port'&&r&&p.horn){
- s=table(['Рупор · '+(p.profile==='exp'?'экспонента':'конус'),'Результат'],[['Диаметры горла и устья',fmt(r.throatDiam)+' / '+fmt(r.mouthDiam)+' мм'],['Сжатие Sd/S1',fmt(r.compression,2)],['Объём канала',fmt(r.hornLitres,2)+' л'],['Объём горловой камеры',fmt(p.vtc,3)+' л'],['Частота среза профиля',r.hornCutoff?fmt(r.hornCutoff)+' Гц':'—'],['Пик скорости в горле',fmt(peak('throatAir').throatAir,2)+' м/с'],['Пик скорости в устье',fmt(peak('air').air,2)+' м/с'],['Пик акустической мощности',fmt(peak('acoustic').acoustic,2)+' Вт'],['Ориентировочная граница 1D',fmt(r.limitHz)+' Гц']])+
+ s=table(['Рупор · '+(p.profile==='exp'?'экспонента':'конус'),'Результат'],[['Диаметры горла и устья',fmt(r.throatDiam)+' / '+fmt(r.mouthDiam)+' мм'],['Сжатие Sd/S1',fmt(r.compression,2)],['Объём канала',fmt(r.hornLitres,2)+' л'],['Объём горловой камеры',fmt(p.vtc,3)+' л'],['Частота среза профиля',r.hornCutoff?fmt(r.hornCutoff,2)+' Гц':'—'],['Пик скорости в горле',fmt(peak('throatAir').throatAir,2)+' м/с'],['Пик скорости в устье',fmt(peak('air').air,2)+' м/с'],['Пик акустической мощности',fmt(peak('acoustic').acoustic,2)+' Вт'],['Ориентировочная граница 1D',fmt(r.limitHz,2)+' Гц']])+
  '<p>Рупор вынесен перед фасадом. Габариты и раскрой относятся к задней камере. Расстояние до слушателя отсчитывается от устья. При перемещении всего узла акустическая ось следует за ним.</p><button id="hornAbout" class="outline full">Методика и ввод Hornresp</button>';
  }else if(page==='port'&&r&&p.vent&&!multi20(p)){
  const L=b.leff;
@@ -181,10 +181,12 @@ let zoom31=null;
   const z=$('scale31'),slider=$('zDb31');if(!z||!slider)return;
   z.hidden=slider.hidden=k!=='db';
   if(k!=='db')return;
-  const limit=zoom31??auto,txt=String(limit).replace('-','−')+' дБ';
+  const fixed=VariantsR2.state(p).axes.db;
+  slider.disabled=!!fixed;
+  const limit=fixed?.[0]??zoom31??auto,txt=String(limit).replace('-','−')+' дБ';
   slider.value=clamp(limit,-60,-5);slider.title='Нижняя граница АЧХ · '+txt+' · двойной щелчок для авто';
   slider.setAttribute('aria-valuetext',(zoom31==null?'Авто · ':'')+txt);
-  $('zAuto31').setAttribute('aria-pressed',zoom31==null);$('z20_31').setAttribute('aria-pressed',zoom31===-20);
+  $('zAuto31').setAttribute('aria-pressed',!fixed&&zoom31==null);$('z20_31').setAttribute('aria-pressed',!fixed&&zoom31===-20);
   $('z20_31').textContent='−20 дБ';
  }
  function graphPos(e){
@@ -201,40 +203,63 @@ function draw(){
  const w=graph.clientWidth,h=graph.clientHeight,dpr=Math.min(devicePixelRatio||1,3);
  if(w<100||h<80)return;
  if(graph.width!==Math.round(w*dpr)||graph.height!==Math.round(h*dpr)){graph.width=Math.round(w*dpr);graph.height=Math.round(h*dpr)}
- const c=ctx,night=isDark12(),colour=night?'#ff814a':'#ef5724',blue=night?'#81b5ff':'#426db7';
+ const c=ctx,night=isDark12(),colour=night?'#ff814a':'#ef5724';
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=night?'#c5d5e6':'#334456';
  let label=$('airRegional29');if(!label){label=document.createElement('small');label.id='airRegional29';$('excNoteYT').after(label)}
  label.hidden=!(result?.gap13?.active&&curve==='air'&&!ref);
  $('excNoteYT').hidden=!result||!['exc','prExc'].includes(curve);
- labSummary15();$('graphValue').textContent='';if(!result){c.fillText(geometry?.error||'Проверьте объём короба',50,h/2,w-80);return}
- const end=+$('band').value,x0=48,x1=w-18,y0=20,y1=h-27,X=f=>x0+(x1-x0)*Math.log(f/10)/Math.log(end/10);
- const k=curve,u=curves[k][1],wide=end>1000,stop29=r=>Math.min(end,r.rows.at(-1).f,wide?r.limitHz||1000:1000),
+ const splNote=$('splNoteR1');
+ splNote.hidden=!result||curve!=='spl'||!!(p.horn||p.fold||p.bp22||p.activePR25||p.ortho27);
+ if(!splNote.hidden){
+   const en=document.documentElement.lang==='en';
+   const number=x=>en?String(+x.toFixed(2)):fmt(x,2);
+   const text=en?
+     'Model · dB SPL re 20 µPa RMS · 2π · '+number(p.dist)+' m · '+number(p.angle)+'° · '+number(p.volts)+' V RMS before filters · Linear, no room or cabin':
+     'Расчёт · дБ SPL от 20 мкПа RMS · 2π · '+number(p.dist)+' м · '+number(p.angle)+'° · '+number(p.volts)+' В RMS до фильтров · Линейная оценка без комнаты и салона';
+   if(splNote.textContent!==text)splNote.textContent=text
+ }
+ labSummary15();$('graphValue').textContent='';if(!result){ChartR2.noResult();c.fillText(geometry?.error||'Проверьте объём короба',50,h/2,w-80);return}
+ const end=ChartR2.axisEnd(curve),x0=48,x1=w-18,y0=20,y1=h-27,X=f=>x0+(x1-x0)*Math.log(f/10)/Math.log(end/10);
+ const k=curve,u=ChartR2.unit(k),wide=end>1000,stop29=r=>Math.min(end,r.rows.at(-1).f,wide?r.limitHz||1000:1000),
  values=r=>r.rows.filter(a=>a.f<=stop29(r)).map(a=>a[k]).filter(Number.isFinite);
- const current29=wide&&probe29!=null?probe29:freq,lim29=stop29(result),model29=!wide||current29<=lim29;
+ const current29=wide&&probe29!=null?probe29:freq,lim29=stop29(result),insideR2=current29<=end,model29=insideR2&&(!wide||current29<=lim29);
  const desc=$('wideNote29');if(desc){desc.hidden=!wide;desc.textContent=wide?'Расчёт до '+fmt(lim29,0)+' Гц · дальше только замеры'+(measured?.k===k?'  /  '+measured.pts.length+' точек':'  /  Загрузите файл кнопкой «Замер»'):''}
- let vals=values(result);const reference=ref&&(k!=='prExc'||ref.p.activePR25)&&(k!=='lineZ'||ref.p.fold)?ref:null;if(reference)vals=vals.concat(values(reference.r));
+ const hasNow=ChartR2.usable(ChartR2.current(),k),compared=ChartR2.lines(k);
+ const reference=compared.find(a=>a.r===ref?.r);
+ const vals=hasNow?values(result):[];
+ for(const a of compared)for(const v of values(a.r))vals.push(v);
  const enriched31=skinLines31(k,end),overlay=measured?.k===k;
  for(const a of enriched31)for(const d of a.pts)vals.push(d.v);
  let mLo=Infinity,mHi=-Infinity;
  if(overlay)for(let [f,v] of measured.pts){if(f>end)break;mLo=Math.min(mLo,v);mHi=Math.max(mHi,v)}
- const lim=({db:result.bp22?.threshold??-3.0103,prExc:p.pr25?.x||null,exc:p.xmax||null,air:p.bp22||p.vent||p.fold?p.airlimit:null,power:pairPe(p)||null})[k];
- if(!vals.length&&!isFinite(mLo))vals=[0,1];let lo=Math.min(mLo,...vals),hi=Math.max(mHi,...vals);if(k==='db'){hi=Math.max(hi,1);lo=Math.min(lo,-6)}if(['prExc','exc','air','power','z'].includes(k))lo=0;
- const manual31=k==='db'&&zoom31!=null;
+ const lim=hasNow?({db:result.bp22?.threshold??-3.0103,prExc:p.pr25?.x||null,exc:p.xmax||null,air:p.bp22||p.vent||p.fold?p.airlimit:null,power:pairPe(p)||null})[k]:null;
+ if(!vals.length&&!isFinite(mLo))vals.push(0,1);
+ const bottom=Math.min(mLo,...vals),top=Math.max(mHi,...vals);
+ let lo=bottom,hi=top;if(k==='db'){hi=Math.max(hi,1);lo=Math.min(lo,-6)}if(['prExc','exc','air','power','z'].includes(k))lo=0;
+ const fixedR2=VariantsR2.state(p).axes[k];
+ const manual31=!fixedR2&&k==='db'&&zoom31!=null;
  if(manual31)lo=zoom31;
+ if(fixedR2)[lo,hi]=fixedR2;
  let step=(hi-lo||1)/5,scale=10**Math.floor(Math.log10(step));step=([1,1.5,2,2.5,3,4,5,6,8,10].find(a=>a*scale>=step)||10)*scale;
  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(lo===hi)hi+=step;
  if(k==='phase'){lo=-180;hi=180;step=90}
  if(manual31)lo=zoom31;
+ if(fixedR2)[lo,hi]=fixedR2;
+ ChartR2.scale(k,lo,hi,bottom,top,!insideR2);
  axes31(k,lo);
  const Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo),line=(a,b,d,e,color,lw=1)=>{c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()};
  c.font='11px "Segoe UI",sans-serif';c.textAlign='right';c.textBaseline='middle';c.fillStyle=night?'#b7c8da':'#607084';
+ const numberR2=x=>document.documentElement.lang==='en'?String(x):String(x).replace('.',',');
  const first31=Math.ceil(lo/step-1e-7)*step;
- if(first31-lo>step*.1){line(x0,y1,x1,y1,night?'#546b80':'#ccd4df');c.fillText(String(lo),x0-10,y1,36)}
- for(let i=0;i<14&&first31+step*i<hi+step*.1;i++){
- let v=first31+i*step;if(i===0&&v-lo>step*.1&&y1-Y(v)<13)continue;line(x0,Y(v),x1,Y(v),Math.abs(v)<1e-6?(night?'#546b80':'#ccd4df'):(night?'#324254':'#e7ebef'));
- c.fillText(String(+v.toPrecision(4)).replace('.',','),x0-10,Y(v),36)
+ if(first31-lo>step*.1){line(x0,y1,x1,y1,night?'#546b80':'#ccd4df');c.fillText(numberR2(lo),x0-10,y1,36)}
+ for(let i=0;i<14&&first31+step*i<hi+step*(fixedR2?1e-7:.1);i++){
+ let v=first31+i*step;if(fixedR2&&hi-v>step*1e-7&&Y(v)-y0<13)continue;if(i===0&&v-lo>step*.1&&y1-Y(v)<13)continue;line(x0,Y(v),x1,Y(v),Math.abs(v)<1e-6?(night?'#546b80':'#ccd4df'):(night?'#324254':'#e7ebef'));
+ c.fillText(numberR2(+v.toPrecision(4)),x0-10,Y(v),36)
  }
- c.fillText(u,x0-10,6);c.textAlign='center';
+ if(fixedR2&&hi-Math.floor(hi/step+1e-7)*step>step*1e-7){
+  line(x0,y0,x1,y0,night?'#546b80':'#ccd4df');c.fillText(numberR2(hi),x0-10,y0,36)
+ }
+ c.fillText(u,x0-10,6,40);c.textAlign='center';
  let prev=-100;
  for(let f of [10,15,20,25,30,40,50,60,70,80,90,100,125,150,175,200,250,300,400,500,600,700,800,900,1000,1500,2000,3000,4000,5000,7000,10000,15000,20000]){
  if(f>end)break;const x=X(f);line(x,y0,x,y1,night?'#2a3848':'#edf0f3');
@@ -248,14 +273,17 @@ function draw(){
  }
  function trace(r,old){
  const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(249,100,41,.16)');g.addColorStop(1,'rgba(249,100,41,.005)');
- c.strokeStyle=old?blue:colour;c.setLineDash(old?[6,4]:[]);c.lineWidth=old?1.9:2.4;c.lineJoin='round';c.beginPath();let last=null;
+ const [ink,dash]=ChartR2.style(old);c.strokeStyle=ink;c.setLineDash(dash);c.lineWidth=old?1.9:2.4;c.lineJoin='round';c.beginPath();let last=null;
  let tx29=x0; for(const a of r.rows){
  if(wide&&a.f>stop29(r))break;tx29=X(a.f);
  if(last===null||k==='phase'&&Math.abs(last-a[k])>180)c.moveTo(X(a.f),Y(a[k]));else c.lineTo(X(a.f),Y(a[k]));last=a[k];if(a.f>=end)break
  }
  c.stroke();if(!old&&k!=='phase'){c.lineTo(tx29,y1);c.lineTo(x0,y1);c.closePath();c.fillStyle=g;c.fill()}
  }
- if(reference)trace(reference.r,true);trace(result,false);
+ // Keep every dash above the active fill, including coincident curves.
+ if(hasNow)trace(result,false);
+ for(const a of compared)trace(a.r,a.id);
+ c.setLineDash([]);
  if(!label.hidden){
    const en=document.documentElement.lang==='en',T=(ru,eng)=>en?eng:ru;
    const at=k=>model29?fmt(valueAt(result,k,current29),2)+T(' м/с',' m/s'):'—';
@@ -273,37 +301,49 @@ function draw(){
    for(const d of a.pts)c.lineTo(X(d.f),Y(d.v));
    c.stroke();c.setLineDash([])
  }
- if(p.bp22?.order===6&&k==='air'&&!reference){for(const [key,color] of [['airF','#0fa999'],['airR','#478ad7']]){c.beginPath();c.strokeStyle=color;c.lineWidth=1.8;c.setLineDash([]);result.rows.filter(v=>!wide||v.f<=lim29).forEach((v,i)=>c[i?'lineTo':'moveTo'](X(v.f),Y(v[key])));c.stroke()}}
+ if(p.bp22?.order===6&&k==='air'&&!compared.length){for(const [key,color] of [['airF','#0fa999'],['airR','#478ad7']]){c.beginPath();c.strokeStyle=color;c.lineWidth=1.8;c.setLineDash([]);result.rows.filter(v=>!wide||v.f<=lim29).forEach((v,i)=>c[i?'lineTo':'moveTo'](X(v.f),Y(v[key])));c.stroke()}}
  if(overlay){
  c.beginPath();c.strokeStyle=night?'#44daca':'#00887d';c.lineWidth=1.65;
  for(let [f,v] of measured.pts){c.lineTo(X(f),Y(v));if(f>end)break}
  c.stroke()
  }
  c.restore();
- const x=X(current29),val=model29?valueAt(result,k):null,y=Y(val);c.setLineDash([3,3]);line(x,y0,x,y1,night?'#a7c3d6':'#647084');c.setLineDash([]);
+ const x=X(current29),val=model29&&hasNow?valueAt(result,k,current29):null,y=Y(val);
+ if(insideR2){
+ c.setLineDash([3,3]);line(x,y0,x,y1,night?'#a7c3d6':'#647084');c.setLineDash([]);
  const dot=(y,color)=>{if(y>y1+.1||y<y0-.1){let edge=y>y1?y1:y0,dy=y>y1?-7:7;c.beginPath();c.moveTo(x,edge);c.lineTo(x-4,edge+dy);c.lineTo(x+4,edge+dy);c.closePath();c.fillStyle=color;c.fill();return}c.beginPath();c.arc(x,y,4.7,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke()};
- if(reference&&(!wide||current29<=stop29(reference.r)))dot(Y(valueAt(reference.r,k)),blue);if(model29)dot(y,colour);if(overlay&&measuredAt(current29)!=null)dot(Y(measuredAt(current29)),'#00887d');
- const cx=clamp(x,x0+30,x1-30);c.fillStyle=night?'#42607a':'#233045';c.beginPath();c.roundRect(cx-30,0,60,19,5);c.fill();c.textAlign='center';c.fillStyle='white';c.font='600 11px "Segoe UI",sans-serif';c.fillText(fmt(current29,1)+' Гц',cx,9,55);
- $('graphValue').textContent=!model29?'Вне расчёта':fmt(val,2)+' '+u+(reference&&(!wide||current29<=stop29(reference.r))?'  /  '+fmt(valueAt(ref.r,k),2)+' '+u+'   (Δ '+fmt(k==='phase'?((val-valueAt(ref.r,k)+540)%360-180):val-valueAt(ref.r,k),3)+')':'');if(overlay){
+ for(const a of compared)if(current29<=stop29(a.r))dot(Y(valueAt(a.r,k,current29)),ChartR2.style(a.id)[0]);
+ if(Number.isFinite(val))dot(y,colour);if(overlay&&measuredAt(current29)!=null)dot(Y(measuredAt(current29)),'#00887d');
+ }
+ const dial=Analysis29.digits()===2&&current29===freq&&document.documentElement.lang==='en'?
+  current29.toFixed(2)+' Hz':fmt(current29,current29===freq?Analysis29.digits():1)+' Гц';
+ if(insideR2){
+ const cx=clamp(x,x0+30,x1-30);c.fillStyle=night?'#42607a':'#233045';c.beginPath();c.roundRect(cx-30,0,60,19,5);c.fill();c.textAlign='center';c.fillStyle='white';c.font='600 11px "Segoe UI",sans-serif';c.fillText(dial,cx,9,55)
+ }
+ const baseline=reference&&current29<=stop29(reference.r)?valueAt(reference.r,k,current29):null;
+ const delta=Number.isFinite(val)&&Number.isFinite(baseline)&&ChartR2.comparable(ChartR2.current(),reference,k);
+ $('graphValue').textContent=!hasNow?(document.documentElement.lang==='en'?'Current · unavailable':'Сейчас · нет величины'):
+  !insideR2?(document.documentElement.lang==='en'?'Outside scale':'Вне шкалы'):!model29?(document.documentElement.lang==='en'?'Outside model':'Вне расчёта'):fmt(val,2)+' '+u+(delta?'  /  '+fmt(baseline,2)+' '+u+'   (Δ '+fmt(k==='phase'?((val-baseline+540)%360-180):val-baseline,3)+')':'');
+ ChartR2.legend(k,current29,stop29);
+ if(overlay){
  const m=measuredAt(current29);
- const tag=document.createElement('span');tag.style.color=night?'#44daca':'#00786d';tag.textContent='   ·   Замер '+fmt(m,2)+(m===null?'':' '+u+(model29?'   (Δ '+fmt(val-m,2)+')':''));$('graphValue').append(tag);
+ const tag=document.createElement('span');tag.style.color=night?'#44daca':'#00786d';tag.textContent='   ·   Замер '+fmt(m,2)+(m===null?'':' '+u+(model29&&hasNow?'   (Δ '+fmt(val-m,2)+')':''));$('graphValue').append(tag);
  }
  skinInfo31(k,current29,enriched31);
- graph.setAttribute('aria-valuemax',end);graph.setAttribute('aria-valuenow',current29);graph.setAttribute('aria-valuetext',fmt(current29,1)+' Гц, '+$('graphValue').textContent)
+ graph.setAttribute('aria-valuemax',end);graph.setAttribute('aria-valuenow',Math.min(end,current29));graph.setAttribute('aria-valuetext',dial+', '+$('graphValue').textContent)
 }
 new ResizeObserver(draw).observe(graph);
+function syncCurvesR2(){
+ if(!ChartR2.available(curve))curve='db';
+ all('#curves button').forEach(b=>{b.classList.toggle('active',b.dataset.k===curve);b.hidden=!ChartR2.available(b.dataset.k)})
+}
 function setCurve(k){
- curve=k;syncOverlay29();all('#curves button').forEach(b=>{b.classList.toggle('active',b.dataset.k===k);b.hidden=(b.dataset.k==='prExc'&&!p.activePR25)||(b.dataset.k==='lineZ'&&!p.fold)||b.dataset.k==='air'&&!p.bp22&&!ref?.p.bp22&&!p.fold&&!p.vent&&!p.horn&&!ref?.p.vent&&!ref?.p.horn&&!ref?.p.fold});draw()
+ curve=k;syncCurvesR2();syncOverlay29();draw()
 }
 $('curves').innerHTML=Object.entries(curves).map(([k,a])=>'<button data-k="'+k+'">'+a[0]+'</button>').join('');
 all('#curves button').forEach(b=>b.onclick=()=>setCurve(b.dataset.k));
 const summary=(q,r)=>(q.bp22?'БП-'+q.bp22.order+' · '+fmt(r.bp22.rear.V,1)+' / '+fmt(r.bp22.front.V,1)+' л':q.fold?foldTitle(q)+' · путь '+fmt(r.lengthMm/1000,3)+' м':q.horn?'Рупор · '+q.len+' см':(q.activePR25?'ПИ × '+q.pr25.n+' · +'+fmt(q.pr25.add)+' г':r.gap13?.blocked?'ФИ перекрыт':q.vent?'ФИ':'ЗЯ')+' · '+fmt(r.net)+' л · '+fmt((q.vent||q.activePR25)&&!r.gap13?.blocked?r.fb:r.fc)+' Гц');
-$('compare').onclick=()=>{
- if(!ref&&!result)return;
- ref=ref?null:{r:result,p:{...p},layer31:skinLayer31};updateThermalDelta();$('compare').innerHTML=ref?'<i>'+icon('close')+'</i>Снять сравнение':'<i>'+icon('copy')+'</i>Сравнить';
- $('compare').classList.toggle('on',!!ref);$('keyOld').hidden=!ref;if(ref){$('keyOld').textContent='База · '+summary(ref.p,ref.r);$('keyOld').title=ref.p.name;notify('Кривая зафиксирована. Измените параметры или замените динамик.')}
- setCurve(curve==='air'&&!p.bp22&&!ref?.p.bp22&&!p.fold&&!p.vent&&!p.horn&&!ref?.p.vent&&!ref?.p.horn&&!ref?.p.fold?'db':curve)
-};
+$('compare').onclick=ChartR2.quick;
 const projectClock2=WorkerRevision2.create();
 function schedule(){
  // Invalidate immediately, even before a queued frame, including A -> B -> A.
@@ -328,12 +368,14 @@ function render(){
  const a=Maze.target(p);$('estimate').textContent='Ориентир '+fmt(a.length/1000,3)+' м · '+fmt(a.inlet,0)+' → '+fmt(a.outlet,0)+' см²';
  syncWalls()
  }
- try{result=solveModel(working(p,cooling),geometry)}catch(e){if(!(e instanceof RangeError))throw e;result=null}
+ try{result=solveModel(working(VariantsR2.bare(p),cooling),geometry)}catch(e){if(!(e instanceof RangeError))throw e;result=null}
+ if(p.fold==='qw')qwFeedback3e();
+ if(p.horn)hornFeedback3e();
  Analysis29.sync();
  computeSkin31();
  song13=p.vent&&!multi20(p)&&result?Song13.analyze(working(p,cooling),port(),result):null;
  $('flex13').disabled=$('wallFlex13').disabled=!result;
- updateColdCurve();issues=inspect(song13);pruneMarkers15();
+ updateColdCurve();ChartR2.sync();issues=inspect(song13);pruneMarkers15();
  $('projectName').textContent=p.project;
  const name=p.name.split(' '),n=name[0]==='DL'?2:1;$('make').textContent=name.slice(0,n).join(' ');$('model').textContent=name.slice(n).join(' ')||p.source;$('choose').title=p.name+' · Заменить динамик';
  syncHistory22();$('csv').disabled=!result;
@@ -355,14 +397,32 @@ function render(){
  }
  $('keyNow').textContent=result?summary(p,result):'Нет расчёта';$('keyNow').title=p.name;
  display();
- if(curve==='lineZ'&&!p.fold)curve='db';
- if(!p.activePR25&&curve==='prExc')curve='db';
- if(curve==='air'&&!p.bp22&&!ref?.p.bp22&&!p.fold&&!p.vent&&!p.horn&&!ref?.p.vent&&!ref?.p.horn&&!ref?.p.fold)curve='db';
- all('#curves button').forEach(b=>{b.classList.toggle('active',b.dataset.k===curve);b.hidden=(b.dataset.k==='prExc'&&!p.activePR25)||(b.dataset.k==='lineZ'&&!p.fold)||b.dataset.k==='air'&&!p.bp22&&!ref?.p.bp22&&!p.fold&&!p.vent&&!p.horn&&!ref?.p.vent&&!ref?.p.horn&&!ref?.p.fold});
+ syncCurvesR2();
  updateTone();details();
  syncDuo29();syncPr25();
  syncRoute26();
  updateMusic19();/*@iris:car*/if(!bridge19.enabled){const btn=$("mcp19"),inCar=p.qw19&&p.fold==="qw";btn.querySelector("b").textContent=inCar?"Проверить":"MCP";btn.title=inCar?"Эскиз ЧВ. Проверьте проект и доступ к подполу перед изготовлением.":"Проект багажника и подключение внешнего агента"}/*@iris:end*/syncSimple();backup21.later()
+}
+function hornFeedback3e(){
+ const n=$('hornEngine3e');
+ if(!n)return;
+ const en=document.documentElement.lang==='en';
+ const t=result?.taper;
+ if(!t){
+  n.textContent=p.s2<p.s1?(en?'Mouth area must be at least the throat area.':'Площадь устья должна быть не меньше площади горла.'):
+   (en?'Check the driver and chamber geometry.':'Проверьте динамик и размеры камер.');
+ }else if(t.engine==='legacy'){
+  const labels={LINING:['наполнение','lining'],SPECIAL_MOUNT:['монтаж','mount'],ARRAY:['группа','array'],
+   OTHER_TOPOLOGY:['другая схема','other topology'],BEHIND_APERTURE:['за устьем','behind mouth'],
+   NO_DRAWING:['геометрия','geometry']};
+  n.textContent=(en?'Legacy model · ':'Прежняя модель · ')+(labels[t.reason]?.[+en]||t.reason);
+ }else{
+  const format=x=>x.toFixed(2).replace('.',en?'.':',');
+  const fc=result.hornCutoff,shown=fc>0&&fc<.005?'< '+format(.01):fc>0?format(fc):'';
+  const cut=shown?(en?' Profile cutoff '+shown+' Hz.':' Срез профиля '+shown+' Гц.'):'';
+  n.textContent=en?'3E-2 · Webster 1D · '+format(result.hornLitres)+' L. Mouth only.'+cut+' Extrapolated from '+format(result.limitHz)+' Hz.':
+   '3Д-2 · Вебстер 1D · '+format(result.hornLitres)+' л. Излучает устье.'+cut+' От '+format(result.limitHz)+' Гц — экстраполяция.';
+ }
 }
 function hornHelp(){
  modal('Рупор · параметры Hornresp','<p>Одна круглая секция перед динамиком и закрытая задняя камера. Укажите S1, S2 в см², длину в см и горловую камеру Vtc в литрах. Для сравнения с Hornresp выберите полупространство 2π и один динамик.</p><p>Звук в канале рассчитывается по <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3316681/">уравнению Вебстера</a>. Нагрузка устья — круглый поршень в жёстком экране. Из Mms вычитается оценка передней присоединённой массы воздуха. На графике задержки учтён проход по рупору. F3 относится к той же опорной полке, что у прямого излучателя.</p><p>Расстояние и угол задаются от оси устья. Перемещение в сборе сохраняет этот ракурс. Корпус сзади и Vtc учтены как сосредоточенные объёмы. Высшие моды, складки, потери стенок, многосекционные и tapped horn не моделируются.</p><h3>Обмен через TXT</h3><p>Упрощённый список в обозначениях <a href="https://pearl-hifi.com/06_Lit_Archive/14_Books_Tech_Papers/Kolbrek_Bjorn/Horn_Response_Manual.pdf" target="_blank" rel="noopener">Hornresp</a>. По одному параметру в строке. В TXT без обозначения единиц Vtc задаётся в см³, Vrc в литрах. Для обеих камер можно явно указать единицы, например Vrc=25000 см³ и Vtc=1,2 л. Двоичные базы Hornresp не читаются. Скачайте образец с текущим динамиком или откройте подготовленный TXT.</p><button class="primary full" id="hornText">Скачать параметры TXT</button><button class="outline full" id="readHorn">Открыть список TXT</button><button class="full" id="moreHelp">Общее управление</button>');

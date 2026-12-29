@@ -1,0 +1,110 @@
+{
+  "schema": "iris.chambers.si/1",
+  "topology": "bp4",
+  "driver": {
+    "count": 1,
+    "fs_Hz": 36,
+    "vas_m3": 0.038,
+    "re_ohm": 3.4,
+    "qes": 0.46,
+    "qms": 5,
+    "le_H": 0.0009,
+    "sd_m2": 0.033,
+    "blocked_RL": null
+  },
+  "air": {
+    "c_m_s": 343,
+    "rho_kg_m3": 1.204
+  },
+  "source": {
+    "voltage_Vrms": 2.83,
+    "phase_rad": 0,
+    "rs_ohm": 0,
+    "hp_Hz": 0,
+    "lp_Hz": 0
+  },
+  "listener": {
+    "distance_m": 1,
+    "angle_rad": 0
+  },
+  "frequencies_Hz": [
+    10,
+    13.051347,
+    17,
+    20.337,
+    24,
+    28,
+    31.887625,
+    37,
+    41.52,
+    48,
+    56,
+    65,
+    75,
+    88.12,
+    102,
+    126,
+    157,
+    182
+  ],
+  "geometry": {
+    "kind": "split-rect",
+    "outer_m": [
+      0.49,
+      0.36,
+      0.374
+    ],
+    "wall_m": 0.018,
+    "divider_m": 0.018,
+    "rearWidth_m": 0.28,
+    "frame_m": 0.265,
+    "cut_m": 0.228,
+    "rearDepth_m": 0.127,
+    "frontDepth_m": 0.019,
+    "rearDriver_m3": 0.0025,
+    "frontDriver_m3": 0,
+    "frontObjects_m3": 0,
+    "rearObjects_m3": 0
+  },
+  "heads": [
+    {
+      "id": "h1",
+      "positive": "front",
+      "negative": "rear",
+      "polarity": 1
+    }
+  ],
+  "chambers": [
+    {
+      "id": "rear",
+      "gamma": 1,
+      "ql": 9,
+      "qa": 100
+    },
+    {
+      "id": "front",
+      "gamma": 1,
+      "ql": 9,
+      "qa": 100
+    }
+  ],
+  "connection": "single",
+  "ducts": [
+    {
+      "id": "fp",
+      "from": "front",
+      "to": "outside",
+      "geometry": {
+        "kind": "face-round",
+        "bore_m": 0.074,
+        "length_m": 0.159,
+        "wall_m": 0.003,
+        "end_over_d": 0.732
+      },
+      "loss": {
+        "kind": "fixed-Q",
+        "q": 32
+      }
+    }
+  ]
+}

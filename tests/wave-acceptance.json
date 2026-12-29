@@ -1,0 +1,146 @@
+{
+  "schema": "iris.wave.acceptance/1",
+  "base": "03c1c6ed3c6b5cbbaff3ec7f9c6355467d833023",
+  "htmlSHA256": "857575ac56af99c3879a849bb40dd5482ab033953a310c1297a8ffbb9f057465",
+  "receiptSHA256": "d1aaf7dcb5433ec22dc078d753df027688e84b9f9b89c03870f93dc89d54144f",
+  "risks": [
+    "pole vs removable limit",
+    "velocity versus volume flow",
+    "tap discontinuity & power sign",
+    "mass of free air exactly once",
+    "no cabinet or wall extension double count",
+    "D28 mirror and worker",
+    "empirical propagation loss",
+    "plane-wave cutoff, horn and arbitrary maze routing"
+  ],
+  "uniform": {
+    "L_m": 3,
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2,
+    "S_m2": 0.04,
+    "modes_Hz": [
+      28.583333333,
+      85.75,
+      142.916666667
+    ],
+    "tap_m": [
+      0,
+      1
+    ],
+    "frequency_Hz": [
+      20,
+      40,
+      80,
+      90,
+      120
+    ],
+    "ratio": [
+      [
+        2.2007115104392794,
+        2.054661558338736
+      ],
+      [
+        -1.7034497857991973,
+        -1.2662578311554966
+      ],
+      [
+        -3.2179313315863705,
+        -0.33831949389550964
+      ],
+      [
+        4.3207556428968745,
+        -0.3360435628244101
+      ],
+      [
+        1.0505282820271993,
+        -0.6167063395615912
+      ]
+    ],
+    "limit": -0.3333333333333333
+  },
+  "cavity": {
+    "net_m3": 0.05,
+    "length_m": [
+      0.3,
+      0.3
+    ],
+    "areas_m2": [
+      [
+        0.01,
+        0.01
+      ],
+      [
+        0.005,
+        0.015
+      ],
+      [
+        0.015,
+        0.005
+      ]
+    ],
+    "distributed_Hz": [
+      30.900964,
+      27.09174,
+      26.319767
+    ],
+    "compact_Hz": [
+      31.517635,
+      27.295073,
+      27.295073
+    ]
+  },
+  "comparison": {
+    "rule": "atol + rtol*max(norm(a),norm(b)), angles modulo 2pi",
+    "ideal_Hz": 1e-9,
+    "ratio": 1e-11,
+    "cavity_Hz": 6e-7,
+    "relative": 1e-8,
+    "atol": {
+      "Hz": 1e-8,
+      "Pa": 1e-8,
+      "m": 1e-11,
+      "m2": 1e-12,
+      "m3": 1e-12,
+      "kg": 1e-12,
+      "W": 1e-9,
+      "N": 1e-9,
+      "A": 1e-10,
+      "V": 1e-9,
+      "ohm": 1e-8,
+      "m3_s": 1e-12,
+      "m_s": 1e-10,
+      "rad": 1e-7,
+      "s": 1e-8,
+      "dB": 0.000001,
+      "Pa_s_m3": 0.00001,
+      "unitless": 1e-9
+    },
+    "residual_W": 1e-8,
+    "residual_m3_s": 1e-11,
+    "legacy": {
+      "relative": 1e-8,
+      "f": 1e-9,
+      "lengthMm": 1e-7,
+      "net": 1e-10,
+      "lineHz": 0.0002,
+      "quarter": 1e-9,
+      "f3": 0.000001,
+      "phase": 0.00001,
+      "zPhase": 0.00001,
+      "db": 0.000001,
+      "spl": 0.000001,
+      "z": 1e-7,
+      "exc": 1e-7,
+      "air": 1e-7,
+      "acoustic": 1e-8,
+      "power": 1e-8,
+      "lineZ": 0.00001,
+      "gd": 0.00001,
+      "xArg29": 1e-7,
+      "rDriver": 1e-9,
+      "rPort": 1e-9,
+      "refSpl": 1e-7
+    },
+    "csv": 6e-7
+  }
+}

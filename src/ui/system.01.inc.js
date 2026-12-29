@@ -3,7 +3,7 @@
 function cleanDuo29(d){
  if(d==null)return null;
  const fail=()=>{throw Error('Проверьте параметры двухполосной системы.')};
- if(![0,1].includes(d.active)||!d.peer||d.peer.duo29!=null||d.peer.ortho27||!Array.isArray(d.ways)||d.ways.length!==2)fail();
+ if(![0,1].includes(d.active)||!d.peer||Object.hasOwn(d.peer,'workspaceR2')||d.peer.duo29!=null||d.peer.ortho27||!Array.isArray(d.ways)||d.ways.length!==2)fail();
  const check=(v,l,h)=>{if(!Number.isFinite(v)||v<l||v>h)fail();return v};
  const ways=d.ways.map(c=>{
   let fr=null;
@@ -30,16 +30,17 @@ function addDuo29(q){
  const init=()=>({fx:300,gain:0,delay:0,flip:false,mute:false,fr:null});
  const checked=validate(upper);
  if(!simulate(working(checked))?.net)throw Error('Проверьте объём верхнего короба.');
- checked.duo29={active:1,peer:{...p,duo29:null},ways:[init(),init()],mic:1,offset:0};
+ if(p.workspaceR2)checked.workspaceR2=p.workspaceR2;
+ checked.duo29={active:1,peer:{...VariantsR2.bare(p),duo29:null},ways:[init(),init()],mic:1,offset:0};
  tab='box';sheet='model';replace(checked);window.loadedProject20?.();$('dialog').close();setTimeout(()=>{if(p.duo29&&!$('dialog').open)showPair29()},0)
 }
 function pairData29(){
- const active={...p,duo29:null},peer={...p.duo29.peer,project:p.project};
+ const active={...VariantsR2.bare(p),duo29:null},peer={...p.duo29.peer,project:p.project};
  return p.duo29.active===0?[active,peer]:[peer,active]
 }
 function selectPair29(i){
  if(!p.duo29||i===p.duo29.active)return;
- const pair=pairData29(),n={...pair[i],duo29:{...p.duo29,active:i,peer:pair[1-i]}};
+ const pair=pairData29(),n={...pair[i],...(p.workspaceR2?{workspaceR2:p.workspaceR2}:{}),duo29:{...p.duo29,active:i,peer:pair[1-i]}};
  if($('dialog').open)$('dialog').close();sheet='model';tab='box';measured=null;measure.classList.remove('on');probe29=null;
  replace(n);window.loadedProject20?.()
 }
@@ -157,7 +158,7 @@ function showPair29(){
  }
  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>save(+b.dataset.edit));
  $('applyPair29').onclick=()=>save();
- $('removePair29').onclick=()=>{if(!confirm('Снять верхний короб и оставить нижний? Действие можно отменить.'))return;$('dialog').close();tab='box';sheet='model';replace(a[0]);window.loadedProject20?.()};
+ $('removePair29').onclick=()=>{if(!confirm('Снять верхний короб и оставить нижний? Действие можно отменить.'))return;$('dialog').close();tab='box';sheet='model';replace(VariantsR2.unpair({...a[0],...(p.workspaceR2?{workspaceR2:p.workspaceR2}:{})}));window.loadedProject20?.()};
  renderStack29($('pairView29'),a,save);sync()
 }
 function renderStack29(canvas,boxes,choose){

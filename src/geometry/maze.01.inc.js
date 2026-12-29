@@ -5,6 +5,10 @@ const Maze=(()=>{
   return {length:p.speed*250/p.goal*ratio,inlet:bh?a*.5:p.flare==='narrow'?a*2:a,outlet:bh?a*2:p.flare==='wide'?2*a:a}
  }
  function structure(p){
+  if(p.flare==='rogozhin-v1'){
+    if(typeof Rogozhin3e==='undefined')throw RangeError('QW / missing rogozhin-v1 geometry');
+    return Rogozhin3e.geometry(p)
+  }
   const {w,h,d,t,walls}=p,W=w-2*t,H=h-2*t,D=d-2*t,n=walls.length;
   if(!n||n>7||W<=0||H<=0||D<=0)throw RangeError('Размеры не позволяют построить канал');
   const gaps=walls.map(a=>a.gap);

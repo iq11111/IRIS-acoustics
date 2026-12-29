@@ -467,6 +467,29 @@ function portGeometry(p) {
     const reach=p.portReach29??globalThis.irisShape29?.portReach?.(p,g);
     if(Number.isFinite(reach)){g.topGap=reach-pl;g.localD=reach+t}
   }
+  // Driving dimensions, displacement and acoustic corrections share the
+  // network geometry. A drag/length search can query an invalid draft.
+  // Only its handles use the old preview below. simulate() rejects the input.
+  if(DuctProject.accepts(world28)){
+    try{
+      const t3=DuctProject.geometry(world28);
+      const mm=x=>Math.abs(x-Math.round(x))<1e-7?Math.round(x):x;
+      g.a=g.turnArea=mm(t3.area_m2*1e6);
+      g.topGap=mm(t3.gap.clearance*1000);
+      g.shelfLen=mm(t3.boards[0].length_m*1000);
+      g.up=bend?mm(t3.boards[1].length_m*1000):0;
+      g.boardsMm3=mm(t3.solid_m3*1e9);
+      g.airMm3=mm(t3.airInside_m3*1e9);
+      g.dispMm3=mm(t3.displacement_m3*1e9);
+      g.shift=t3.endCorrection_m*1000;
+      g.leff=t3.effective_m*1000;
+      g.gap13=VentedProject.gapMM(t3.gap);
+      return g;
+    }catch(e){
+      if(!e.code||!e.path)throw e;
+      g.ductIssue3c={code:e.code,path:e.path};
+    }
+  }
   g.gap13=g.bell29?Bell29.gap(p,g,portGapEngine13()):portGapEngine13()?.geometry(p,g)??null;
   if(g.gap13?.active)g.leff+=g.gap13.extra;
   if(multi20(world28)){

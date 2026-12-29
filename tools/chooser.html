@@ -7,7 +7,7 @@
 <meta name="description" content="IRIS Wavecraft · @VERSION@. Расчёт акустических систем. Четыре автономные редакции для браузера.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>IRIS Wavecraft · @VERSION@ · 3B</title>
+<title>IRIS Wavecraft · @VERSION@</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--ink:#162e40;--muted:#52687a;--line:#d3e0e5;--page:#f2f6f7;--teal:#006e6c;--paper:white;--head:#17232e}
@@ -116,7 +116,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 <header>
  <div class="wrap brand-row">
   <div class="brand">@LOGO@<div class="brand-copy">@WORDMARK@<small>By МИХАЛЫЧ</small></div></div>
-  <span class="build">@VERSION@ · 3B</span>
+  <span class="build">@VERSION@</span>
   <div class="lang" role="group" aria-label="Язык / Language">
    <button type="button" lang="zxx" data-lang="ru" aria-pressed="true" aria-label="Русский">RU</button>
    <button type="button" lang="zxx" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 </header>
 <main class="wrap">
  <section class="intro">
-  <span class="mobile-build">@VERSION@ · 3B</span>
+  <span class="mobile-build">@VERSION@</span>
   <h1><span lang="ru">Выберите редакцию IRIS</span><span lang="en">Choose your IRIS edition</span></h1>
   <p lang="ru">Откройте программу в браузере или скачайте один HTML-файл для работы без интернета.</p>
   <p lang="en">Open in your browser or download a single HTML file to work offline.</p>
@@ -226,14 +226,14 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
   <button id="about" type="button" aria-controls="method" aria-expanded="false"><span lang="ru">Модели и проверки</span><span lang="en">Models and tests</span></button>
   <div id="method" hidden>
    <div>
-    <h3 lang="ru">Какие расчёты совпадают</h3><h3 lang="en">What we compared</h3>
-    <p lang="ru">Для одного динамика во всех четырёх редакциях сверили ЗЯ и ФИ на 513 частотах. Проверили 120 вариантов ЗЯ, 216 ФИ и 52 контрольных проекта. Для групп в 3B сравнили 324 конфигурации с независимым расчётом. Измерений реального корпуса пока нет.</p>
-    <p lang="en">Single-driver sealed and vented results were compared across all editions at 513 frequencies. Tests include 120 sealed cases, 216 vented cases and 52 reference projects. A separate set of equations checked 324 configurations in 3B. No enclosure measurements were made.</p>
+    <h3 lang="ru">Как сравнить проекты</h3><h3 lang="en">Comparing projects</h3>
+    <p lang="ru">В Full, Автозвуке и Домашней акустике сравните текущий корпус и до трёх снимков A/B/C. У каждого варианта свои напряжение, точка наблюдения и опора АЧХ. Проверьте их в окне A/B. Шкалы можно закрепить. Сохраните полный JSON перед открытием в прежней версии.</p>
+    <p lang="en">In Full, Car and Home, compare the current box with up to three snapshots. Check voltage, listening point and response reference for each in A/B. Axes can be locked per graph. Keep the complete JSON before opening it in an older version.</p>
    </div>
    <div>
     <h3 lang="ru">Границы модели</h3><h3 lang="en">Model limits</h3>
-    <p lang="ru">Для прямоугольного ЗЯ и базового ФИ в Full, Автозвуке и Домашней акустике доступны 1–10 одинаковых головок в общей камере. В Compact доступна одна головка. Для ФИ нужна одна прямая круглая труба постоянного сечения. Расчёт малосигнальный. Сложные оформления используют прежние модели. Оценки салона и комнаты экспериментальны.</p>
-    <p lang="en">Full, Car Audio and Home Acoustics support 1–10 identical drivers sharing one rectangular sealed or basic vented enclosure. Compact supports one driver. The vent must be a single straight round tube of constant bore. The model assumes a small signal. Complex alignments retain legacy solvers. Cabin and room estimates are experimental.</p>
+    <p lang="ru">В Full, Автозвуке и Домашней акустике ядро 3B поддерживает 1–10 одинаковых головок в прямоугольном ЗЯ и базовом ФИ с одной прямой круглой трубой. В Compact доступна одна головка. Для допустимой геометрии в трёх конструкторах есть экспериментальные модели щелей, БП4, параллельного БП6, одного ПИ, ЧВ и рупора. Остальные варианты используют прежние методы или имеют ограничения. Расчёт малосигнальный. Салон, комната и прогиб панелей дают оценки.</p>
+    <p lang="en">In Full, Car and Home, 3B supports 1–10 identical drivers in a rectangular sealed or basic vented box with one straight round tube. Compact supports one driver. The three editors include experimental models for eligible slots, BP4, parallel BP6, single passive radiators, quarter-wave lines and horns. Other geometries use earlier methods or have restrictions. These are small-signal calculations. Cabin, room and panel predictions are estimates.</p>
    </div>
    <div>
     <h3 lang="ru">Перенос проекта</h3><h3 lang="en">Moving a project</h3>

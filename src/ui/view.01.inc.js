@@ -2,6 +2,10 @@ const activeScene=()=>p.fold?foldedScene:scene;
 const foldTitle=q=>q.fold==='bh'?'Складной рупор':'ЧВ';
 const shapeKeys=['shape29','driverWall29','w','h','d','t','x','y','walls','free','boards','exitSide','exitZ','exitW','goal','ratio','flare','loss','brace','stiffeners'];
 function switchType(fold,vent=false,horn=false,pi=false,mode='single'){
+ const k=fold||(horn?'horn':pi?'pr':mode==='single'?(vent?'vented':'sealed'):vent?'isoVented':'isoSealed');
+ return SwitchR2.choose(k,()=>firstTypeR2(fold,vent,horn,pi,mode))
+}
+function firstTypeR2(fold,vent,horn,pi,mode){
  const introducing=mode==='pair',leaving=mode==='single'&&isPair(p);
  if(hasTwin21(p)&&(fold||horn||introducing||pi))return notify('Сначала оставьте одну головку в списке динамиков.');
  if(introducing&&DW29.any(p))return notify('Сначала верните динамик на фасад.');
@@ -10,8 +14,8 @@ function switchType(fold,vent=false,horn=false,pi=false,mode='single'){
  if(p.fold)lastMaze[p.fold]=p;else if(!p.bp22)plainShape=p;
  let source=p;
  if(leaving)try{source=Isobaric29.single(p)}catch(err){notify(err.message);return}
- let q={...source,activePR25:pi,fold,vent,horn,free:false,bp22:null};
- const prior=fold?lastMaze[fold]:p.fold?plainShape:null;
+ let q={...source,flare:source.flare==='rogozhin-v1'?'flat':source.flare,activePR25:pi,fold,vent,horn,free:false,bp22:null};
+ const prior=!fold&&p.fold?SwitchR2.firstBox(p):null;
  if(prior)for(let k of shapeKeys)q[k]=prior[k];
  else if(p.bp22&&!fold){q.x=q.w*.45;q.y=q.h/2;q.py=q.h*.71;q.px=Dock26.width(q)*.82;q.pl=Math.min(Dock26.length(q)-q.t-10,q.pl);if(Dock26.active(q))fitPort(q,true)}
  else if(fold){
@@ -38,6 +42,7 @@ function switchType(fold,vent=false,horn=false,pi=false,mode='single'){
  if(camera&&!p.bp22)activeScene().setCamera(camera)
 }
 function adjust(q){
+ if(q.flare==='rogozhin-v1')return RogUI.guard(q);
  if(!q.fold)return fitPort(q);if(q.free)return freeAdjust(q);
  const a=(q.d-2*q.t)/(p.d-2*p.t),b=(q.w-2*q.t)/(p.w-2*p.t);
  q.walls=p.walls.map(w=>({z:round(q.t+(w.z-p.t)*a),gap:round(w.gap*b)}));
@@ -142,12 +147,22 @@ function qwOutletControls28(){
    '<div class="qwPair28" role="group" aria-label="Стенка устья ЧВ">'+
    '<button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
    '<label class="tick"><input type="checkbox" id="qwWithHead28"> Отразить и динамик</label>'+
-   '<p id="qwState28"></p><div class="qwPair28" id="qwZones28" role="group" aria-label="Положение относительно устья" hidden>'+
+   '<p id="qwEngine3e" translate="no"></p><p id="qwState28"></p><div class="qwPair28" id="qwZones28" role="group" aria-label="Положение относительно устья" hidden>'+
    '<button type="button" data-qw-zone="before">До устья</button><button type="button" data-qw-zone="after">После устья</button></div>'+
    '<p role="alert" id="qwError28" class="warn" hidden></p>'+
    '<details><summary>Как сменить сторону</summary>'+
    '<p>При смене стороны отражаются перегородки и устье. По умолчанию динамик остаётся на месте. Флажок отражает и его центр. Слушатель остаётся на месте.</p>'+
    '<p>Для общей стенки выберите ту же боковину в разделе «Положение динамика». Координата Z отсчитывается от фасада. Устье на самом фасаде пока недоступно.</p></details></section>'
+}
+// Only on mounting and after solve. Updating from syncFree() on blur
+// moved the board picker between pointerdown and click.
+function qwFeedback3e(){
+ RogUI.sync();
+ const badge=$('qwEngine3e');
+ if(!badge||p.fold!=='qw')return;
+ const text=waveNote3e(result)||(document.documentElement.lang==='en'?
+  'No QW result. Check the path and inputs.':'Нет расчёта ЧВ. Проверьте путь и параметры.');
+ if(badge.textContent!==text)badge.textContent=text
 }
 function qwOutletSync28(){
  if(!$('qwOutlet28'))return;
@@ -226,7 +241,9 @@ function qwSync26(){
  const a=qwLayout26(p);
  all('#qwRuns26 button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.runs===a?.n&&(a.n!==2||!!a.L))));
  const label=!a?'Свой план':a.L?'Г-образный ход':a.n===1?'Прямой канал':a.n+' ход'+(a.n>=5?'ов':a.n===2?'а · возврат':'а');
- $('qwInfo26').textContent=label+' · глубина '+fmt(p.d,1)+' мм';
+ const en=document.documentElement.lang==='en';
+ const name=!a?'Custom path':a.L?'L-shaped path':a.n===1?'Straight duct':a.n+' runs'+(a.n===2?' · return':'');
+ $('qwInfo26').textContent=en?name+' · depth '+p.d.toFixed(1)+' mm':label+' · глубина '+fmt(p.d,1)+' мм';
  if($('qwBoards26'))$('qwBoards26').hidden=!p.boards.length
 }
 function qwPick26(n){
@@ -253,16 +270,18 @@ function qwPick26(n){
 }
 function qwBind26(){
  if(p.fold!=='qw'||!$('pane10_line'))return;
+ if(Rogozhin3e.has(p)){RogUI.launch();return}
  $('pane10_line').insertAdjacentHTML('afterbegin','<section class="group" id="qwBox26"><h3>Число ходов ЧВ</h3>'+
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
- '<p id="qwInfo26"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
+ '<p id="qwInfo26" translate="no"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
  '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>'+qwOutletControls28());
- qwOutletBind28();
+ RogUI.launch();qwOutletBind28();qwFeedback3e();
  all('#qwRuns26 button').forEach(b=>b.onclick=()=>qwPick26(+b.dataset.runs));
  qwSync26()
 }
 
 function mazeFields(){
+ if(Rogozhin3e.has(p))return RogUI.fields();
  return '<div class="row"><button id="freePlan" class="full primary">Свободный план</button>'+(p.boards.length?'<button id="myPlan" class="full outline">Мой план</button>':'')+'</div><div class="group" id="wallEditor"></div>'+group('Расчёт канала',grid('goal ratio')+
  (p.fold==='qw'?'<select id="flare" class="full"><option value="flat">Прямой · постоянное сечение</option><option value="wide">Расширение · 1 → 2</option><option value="narrow">Сужение · 2 → 1</option></select>':'<p>Задняя камера и ступенчатое раскрытие от ½ до 2 базовых сечений.</p>')+
  '<p id="estimate"></p><button class="outline full" id="design">Построить по цели</button><button class="full" id="peakFit">Подстроить пик по ширине</button>')+

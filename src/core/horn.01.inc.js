@@ -7,6 +7,10 @@
 */
 function simulateHorn(p) {
   'use strict';
+  const reason=TaperProject.exclusion(p);
+  if(!reason)return TaperProject.project(p);
+  // Flex's old differential probe and the separate lab keep their own
+  // load/geometry contracts. Never retry failed SI inputs with this path.
   const pi = Math.PI, tau = 2*pi, c = p.speed ?? 343, rho = p.tsData?.bulk?p.tsData.bulk/(c*c):1.204, sqrt2 = Math.SQRT2;
   const {w,h,d,t,fs,qes,qms,vas,re,vtc=0,profile='con'} = p;
   const {rs=0,le=0,dist=1,volts=2.83,angle=0,disp=0,brace=0} = p;
@@ -32,7 +36,7 @@ function simulateHorn(p) {
   const slope=Math.log(a/b)/L;
   const g1=exp?slope:(a-b)/(L*b), g2=exp?slope:(a-b)/(L*a);
   const hornCutoff=exp?slope*c/tau:null;
-  const hornLitres=1000*L*(exp?(A2===A1?A1:(A2-A1)/Math.log(A2/A1)):(A1+A2+pi*a*b)/3);
+  const hornLitres=1000*TaperGeometrySI.volume(exp?'exponential':'cone',A1,A2,L);
   const limitHz=Math.min(c*500/(Math.max(w,h,d)-2*t),1.84118*c/(tau*a));
   const ref = rho*S*bl/(tau*dist*M*(re+rs));
   const dB = v => 20*Math.log10(Math.max(1e-12,v));
@@ -165,7 +169,7 @@ function simulateHorn(p) {
     const slope=(lo*b+hi*a+2*(rows[i].f-rows[j].f)*(hi-lo))/(a+b);
     rows[i].gd = -slope*1000/tau;
   }
-  return {gross,net,portLitres:0,eqD:0,leff:0,fb:null,fc,qtc,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
+  return {taper:{engine:'legacy',reason},gross,net,portLitres:0,eqD:0,leff:0,fb:null,fc,qtc,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
           limitHz,rDriver:dist,rPort:null,refSpl,hornLitres,compression:S/A1,hornCutoff,
           throatDiam:2000*b,mouthDiam:2000*a,frontMass:airM*1000};
 }

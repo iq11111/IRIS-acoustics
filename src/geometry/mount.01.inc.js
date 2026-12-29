@@ -407,6 +407,14 @@ function boxDrawing(p,g) {
         .map(a=>r(xx(Math.min(w+12,Math.max(-12,a.x))))+','+r(z(num(a.z))));
       if(path.length>1)draw('<polyline points="'+path.join(' ')+'" fill="none" stroke="'+red+'" stroke-width="1.85" stroke-dasharray="7 3"/>');
     }
+    if(g?.rog){
+      for(const points of g.rog.mitres){
+        draw('<polygon data-rog-mitre="45" points="'+points.map(v=>r(xx(v.x))+','+r(z(v.z))).join(' ')+'" fill="url(#risPanelHatch)" stroke="'+ink+'" stroke-width=".95"/>');
+      }
+      const tap=g.tap29;
+      line(xx(tap.x),z(t),xx(tap.x),z(tap.z),blue,1.25,'4 2');
+      circle(xx(tap.x),z(tap.z),3.8,blue,wht,.9)
+    }
     walls.forEach(({z:Z,gap},i)=>{
       const start=i%2?t+gap:t, end=i%2?w-t:w-t-gap;
       panel(xx(start),z(Z)-T/2,k*(end-start),T);
@@ -510,6 +518,10 @@ function boxDrawing(p,g) {
     }
   }
   if(folded){
+    if(g?.rog)for(const a of [t,d-t-g.rog.leg]){
+      const u=zx(a),v=zx(a+g.rog.leg);
+      rect(Math.min(u,v),U+T,Math.abs(u-v),H-2*T,'none',gray,.9,'4 3')
+    }
     for(const {z:Z} of walls)rect(zx(Z)-T/2,U+T,T,H-2*T,'none',gray,.9,'4 3');
     for(const {z1,z2,nz,len} of boards){
       if(!len)continue;
@@ -532,7 +544,7 @@ function boxDrawing(p,g) {
   if(!rib)note(21,2,'X от левого края, Y от верхнего');
   if(folded){
     note(349,0,'Перегородки   '+(free?boards:walls).length+' шт.   ·   t '+f(t),true);
-    note(349,1,free?'Номера соответствуют списку деталей':'Нумерация от фасада к задней стенке');
+    note(349,1,g?.rog?'2 × 45° · L '+f(g.length)+' · x '+f(g.tap):free?'Номера соответствуют списку деталей':'Нумерация от фасада к задней стенке');
     note(349,2,hasPath?'Пунктирная линия — ось канала':'Ось канала не задана',false,red);
     note(681,0,'Выход '+(left?'слева':'справа')+'   '+f(mouthEnd-mouth)+' × '+f(h-2*t),true);
     note(681,1,free?'Центр от фасада   Z '+f(num(p.exitZ)):'Начало от фасада   Z '+f(mouth));

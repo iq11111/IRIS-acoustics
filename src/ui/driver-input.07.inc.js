@@ -1283,7 +1283,7 @@ function buildBoxPanel10(){
  '<button id="box10_'+k+'" type="button" data-section="'+k+'" aria-controls="pane10_'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'+label+'</button>').join('')+'</nav>'+
  items.map(([k])=>'<section data-box="'+k+'" id="pane10_'+k+'"></section>').join('')+'</div>');
  for(const el of els){
-  const key=el.querySelector('#v_w,#v_x')?'size':el.querySelector('#tube')?'port':'line';
+  const key=el.hasAttribute('data-rog-size')||el.querySelector('#v_w,#v_x')?'size':el.querySelector('#tube')?'port':'line';
   $('pane10_'+key).append(el)
  }
  if(p.vent){

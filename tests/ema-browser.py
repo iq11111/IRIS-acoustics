@@ -5,7 +5,6 @@ from importlib import import_module
 from playwright.sync_api import sync_playwright,expect
 from browser import download
 from stage2_browser import launch
-ed=import_module('editions-ui')
 shape=import_module('driver-shape')
 tick=shape.tick
 root=Path(__file__).resolve().parents[1]
@@ -55,7 +54,10 @@ def snap(p,key):
     report=p.locator('#ema29')
     if not report.evaluate('e=>e.open'):report.locator('summary').click()
     expect(p.locator('#emaFile29')).to_be_enabled()
-    raw=ed.grab(p.locator('#emaFile29'))
+    # This entry also runs against an isolated Full HTML without a release site.
+    with p.expect_download() as pending:
+        p.locator('#emaFile29').click(delay=125)
+    raw=pending.value.path().read_bytes()
     if key not in refs:worker(p,raw)
     a=json.loads(raw)
     assert a['schema']=='iris.ema.response/1'
@@ -82,7 +84,10 @@ def snap(p,key):
     return a,proj
 
 def load(p,raw):
-    ed.choose(p,raw,True)
+    p.click('[data-menu="0"]')
+    with p.expect_file_chooser() as job:
+        p.click('#menu20 [data-do="open"]')
+    job.value.set_files(dict(name='iris.json',mimeType='application/json',buffer=raw))
     expect(p.locator('#toast')).to_contain_text('Проект открыт')
     tick(p)
     p.click('#go20_box')
@@ -101,6 +106,7 @@ def language(p):
     expect(p.locator('#ema29 summary')).to_contain_text('По головкам')
 
 def history(p,saved):
+    ed=import_module('editions-ui')
     journal=import_module('journal')
     p.click('#backup21')
     journal.wait_history(p)
@@ -163,6 +169,7 @@ def matrix(p):
     print('PASS Full interactive wiring choices',count,flush=True)
 
 def test(p,name,engine):
+    ed=import_module('editions-ui')
     assert '3B' in p.title()
     ed.desk(p)
     template=shape.demonstration(json.loads(download(p)))
@@ -228,7 +235,25 @@ def test(p,name,engine):
     p.set_viewport_size(ed.VIEW)
     p.click('#go20_box')
     p.select_option('#driverWire29','sp2');tick(p)
+    ten=json.loads(download(p))
+    assert ten['workspaceR2']['stored']['vented']['params']==loaded['params']
     p.click('#vented');tick(p)
+    # R2 recalls the saved, valid four-head alignment instead of overwriting it.
+    expect(p.locator('#driverCount29')).to_have_value('4')
+    _,recalled=snap(p,'case-four-vented')
+    back=json.loads(recalled)
+    assert back['params']==loaded['params']
+    assert back['workspaceR2']['stored']['sealed']['params']==ten['params']
+    # A legacy single-alignment file has no stored vented variant. Its first
+    # switch must still exercise the original ten-head basket/port collision.
+    del ten['workspaceR2']
+    load(p,json.dumps(ten).encode())
+    expect(p.locator('#driverCount29')).to_have_value('10')
+    if not p.locator('#ema29').evaluate('e=>e.open'):p.locator('#ema29 summary').click()
+    expect(p.locator('#ema29 [data-driver]')).to_have_count(10)
+    expect(p.locator('#emaFile29')).to_be_enabled()
+    p.click('#vented');tick(p)
+    expect(p.locator('#driverCount29')).to_have_value('10')
     # Sealed placement can put a basket where the old round port used to be.
     # A failed design must never leave the last good SI download available.
     if not p.locator('#ema29').evaluate('e=>e.open'):p.locator('#ema29 summary').click()
@@ -251,6 +276,7 @@ def test(p,name,engine):
     print('PASS desktop, wiring, CSV, 393 px, unknown version, undo, RU/EN',name,engine,flush=True)
     return data
 def run(engine):
+    ed=import_module('editions-ui')
     refs.clear()
     with sync_playwright() as pw:
         br=launch(pw,engine)

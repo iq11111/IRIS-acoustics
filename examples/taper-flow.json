@@ -1,0 +1,55 @@
+{
+  "schema": "iris.taper.si/1",
+  "model": "waveguide.smooth/1",
+  "air": {
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2
+  },
+  "geometry": {
+    "origin_m": [
+      0,
+      0,
+      0
+    ],
+    "mouth_m": [
+      2,
+      0,
+      0
+    ],
+    "profile": "cone",
+    "inlet_m2": 0.007853981633974483,
+    "outlet_m2": 0.031415926535897934,
+    "tap_m": 0
+  },
+  "boundary": {
+    "kind": "rigid"
+  },
+  "end": {
+    "kind": "pressure-release",
+    "extension_m": 0
+  },
+  "loss": {
+    "kind": "lossless"
+  },
+  "source": {
+    "kind": "flow",
+    "flow_m3_s": [
+      0.001,
+      0
+    ]
+  },
+  "driver": null,
+  "listener": null,
+  "frequencies_Hz": [
+    15,
+    30,
+    50,
+    80,
+    100
+  ],
+  "stations_m": [
+    0,
+    1,
+    2
+  ]
+}

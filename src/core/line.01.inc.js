@@ -1,5 +1,9 @@
 function simulateLine(p,g) {
   'use strict';
+  // The car trunk optimizer is a separate historical worker. It does not
+  // receive the prepared v29 project or the main solver graph.
+  const reason=typeof qwTrunkOnly3e!=='undefined'&&qwTrunkOnly3e?'TRUNK_SEARCH':WaveProject.exclusion(p,g);
+  if(!reason)return WaveProject.project(p,g);
   const pi = Math.PI, tau = 2*pi, c = p.speed ?? 343, rho = p.tsData?.bulk?p.tsData.bulk/(c*c):1.204, sqrt2 = Math.SQRT2;
   const {w,h,fs,qes,qms,vas,re,loss=0} = p;
   const {rs=0,le=0,dist=1,volts=2.83,angle=0} = p;
@@ -39,54 +43,7 @@ function simulateLine(p,g) {
   // on the side; mirror its pattern to both sides, without cabinet shadowing.
   const mx=w/2000+dist*Math.sin(angle*pi/180), my=h/2000;
   const mz=-dist*Math.cos(angle*pi/180);
-  function piston(A2,lateral,z) {
-    const a=Math.sqrt(A2/pi), range0=Math.hypot(lateral,z);
-    // Composite Gauss-Legendre on [0,1] for the radiation integrals only.
-    const nodes=[.033765242898424,.169395306766868,.380690406958402,
-                 .619309593041598,.830604693233132,.966234757101576];
-    const weights=[.085662246189585,.180380786524069,.233956967286346,
-                   .233956967286346,.180380786524069,.085662246189585];
-    const panels=Math.min(96,4+Math.ceil(1000*a/c));
-    const rad=[], fieldPts=[];
-    for(let j=0;j<panels;j++) for(let i=0;i<6;i++) {
-      const theta=pi*(j+nodes[i])/panels;
-      const weight=weights[i]/panels;
-      // R+jX = 1-J1(2ka)/ka + j H1(2ka)/ka via integral forms.
-      rad.push([2*a*Math.sin(theta/2),2*weight*Math.cos(theta/2)**2]);
-      // Rayleigh kernel over circular rings centred on the microphone's
-      // projection onto the mouth. Each ring subtends angle 2*alpha.
-      if(lateral>0) {
-        const alpha=Math.atan2(a*Math.sin(theta),lateral-a*Math.cos(theta));
-        const range=Math.sqrt(range0*range0+a*a-2*lateral*a*Math.cos(theta));
-        fieldPts.push([range-dist,2*weight*alpha*lateral*Math.sin(theta)/(a*range)]);
-      }
-    }
-    const inner=Math.max(a-lateral,0), axial=Math.abs(z);
-    const span=inner>0?inner*inner/(Math.hypot(axial,inner)+axial):0;
-    function radiation(k) {
-      let rr=0,xx=0;
-      for(let n=0;n<rad.length;n++) {
-        const phase=k*rad[n][0];
-        rr+=rad[n][1]*2*Math.sin(phase/2)**2;
-        xx+=rad[n][1]*Math.sin(phase);
-      }
-      return [rho*c*rr/A2,rho*c*xx/A2];
-    }
-    function pressureKernel(k) {
-      // All rings inside the aperture, including the on-axis case: analytic.
-      const u=k*span/2, level=2*span/(a*a)*(u?Math.sin(u)/u:1);
-      const phase=k*(axial-dist)+u;
-      let x=level*Math.cos(phase), y=-level*Math.sin(phase);
-      for(let n=0;n<fieldPts.length;n++) {
-        const phase=k*fieldPts[n][0];
-        x+=fieldPts[n][1]*Math.cos(phase);
-        y-=fieldPts[n][1]*Math.sin(phase);
-      }
-      return [x,y];
-    }
-  
-    return {radiation,pressureKernel,r:range0};
-  }
+  const piston=(a,b,z)=>WaveCellSI.piston(a,b,z,dist,rho,c);
   const side=p.fold==='qw'&&p.free&&(p.driverWall29==='right'||p.driverWall29==='left');
   const front=side?piston(S,Math.hypot(mz-p.x/1000,my-p.y/1000),mx-(p.driverWall29==='right'?w/1000:0)):
     piston(S,Math.hypot(mx-p.x/1000,my-p.y/1000),mz);
@@ -103,27 +60,8 @@ function simulateLine(p,g) {
     const x = f/cut;
     return div([high ? -x*x : 1,0],[1-x*x,sqrt2*x]);
   }
-  // [P,U] at a segment input = [cosh, Z sinh; sinh/Z, cosh] [P,U]out.
-  // Loss is a user-specified empirical one-way attenuation; no dispersion.
   function propagate(list,P,U,alpha,k,means) {
-    for(let i=0;i<list.length;i++) {
-      const [l,Z]=list[i], ch=Math.cosh(alpha*l), sh=Math.sinh(alpha*l);
-      const co=Math.cos(k*l), si=Math.sin(k*l);
-      const A=[ch*co,sh*si], B=[sh*co,ch*si];
-      if(means) {
-        // Exact mean of p(s)=P*cosh(λs)+Z*U*sinh(λs). Integrate each side
-        // of a split segment separately; its weight is its length fraction.
-        const j=list[i][2], q=[alpha*l,k*l], meanA=div(B,q);
-        const meanB=Math.abs(q[0])+Math.abs(q[1])<1e-5?
-          mul([.5,0],q):div([A[0]-1,A[1]],q);
-        const avg=sum(mul(meanA,P),mul(mul([Z,0],meanB),U));
-        means.push([j,mul([1000*l/segments[j].len,0],avg)]);
-      }
-      const next=sum(mul(A,P),mul([Z*B[0],Z*B[1]],U));
-      U=sum(mul(A,U),mul([B[0]/Z,B[1]/Z],P));
-      P=next;
-    }
-    return [P,U];
+    return WaveCellSI.propagate(list,P,U,alpha,k,{mul,div,sum},null,means?{segments,means}:null);
   }
   function load(f,record=false) {
     const k=tau*f/c, alpha=loss*Math.log(10)/20*Math.sqrt(f/100);
@@ -222,7 +160,7 @@ function simulateLine(p,g) {
       break;
     }
   }
-  return {gross,net,portLitres:0,eqD:2000*Math.sqrt(A2/pi),leff:lengthMm,fb:null,fc:null,
+  return {wave:{engine:'legacy',reason},gross,net,portLitres:0,eqD:2000*Math.sqrt(A2/pi),leff:lengthMm,fb:null,fc:null,
           qtc:null,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
           limitHz,rDriver:front.r,rPort:out.r,refSpl,lineHz,quarter,lengthMm};
 }

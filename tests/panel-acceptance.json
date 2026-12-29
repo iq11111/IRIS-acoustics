@@ -1,0 +1,48 @@
+{
+  "contract": "IRIS panel maps 1",
+  "base": "cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c",
+  "units": {
+    "frequency": "Hz",
+    "pressure": "peak Pa",
+    "response": "peak um per peak Pa",
+    "length": "m",
+    "mass": "kg"
+  },
+  "Navier": {
+    "D_Nm": 1602.197802,
+    "frequencies_Hz": [
+      154.486993,
+      297.09037,
+      475.344593
+    ],
+    "mass_kg": 0.81,
+    "uniform_11_N": 0.097268336,
+    "tolerance_printed": 5.1e-7,
+    "zero_N": 1e-14
+  },
+  "reference": {
+    "rectangle_frequency_rel": 0.015,
+    "rectangle_static_rel": 0.025,
+    "rectangle_dynamic_80Hz_rel": 0.035,
+    "triangle_frequency_rel": 0.025,
+    "circle_static_rel": 0.05,
+    "mesh_refinement_frequency_rel": 0.03,
+    "mesh_refinement_static_rel": 0.06,
+    "hole_area_relative_to_hole": 0.004,
+    "patch_test_rel": 1e-8,
+    "pressure_linearity_rel": 1e-9,
+    "rotation_rel": 1e-8,
+    "area_rel": 1e-8,
+    "linear_residual_rel": 1e-7
+  },
+  "unchanged": {
+    "saved_parameters": "exact equality",
+    "CSV": "exact same input",
+    "shapes": 34,
+    "enclosures": [
+      "sealed",
+      "vented"
+    ],
+    "fail_on_unexplained_missing_plane": true
+  }
+}

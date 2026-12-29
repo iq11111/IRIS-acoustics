@@ -226,6 +226,7 @@ const shape29=(()=>{
      for(const v of a.cells){
        const face=add(v.pts,v.n,v.under);
        face.mountId=v.key;
+       if(!v.key){face.panelId=v.panelId;face.panelName=v.panelName}
        verts.push(...face.pts);
        if(v.key==='front')front=face;
        if(v.key==='back')back=face
@@ -1179,7 +1180,8 @@ const shape29=(()=>{
      if(outer.length<3||segmentArea(outer)<A-1e-4)throw Error('Слишком мала грань.');
      const xyz=([x,y],offset)=>n.map((c,i)=>q.t+(h+offset)*c+u[i]*x+b[i]*y);
      const under=poly.map(p=>xyz(p,0)),pts=outer.map(p=>xyz(p,q.t));
-     faces.push({pts,under,n,key});
+     const panelId='segment-'+(q.shape29.segments||12)+'-'+planes.indexOf(f);
+     faces.push({pts,under,n,key,panelId,panelName:f.name});
      const base=v.length;
      for(const [x,y,z] of under)v.push([x-q.t,a.H+q.t-y,z-q.t]);
      for(let j=2;j<poly.length;j++)triangles.push([base,base+j-1,base+j])
@@ -3541,7 +3543,7 @@ function rearHorn18(p) {
   const slope=Math.log(a/b)/L;
   const g1=exp?slope:(a-b)/(L*b), g2=exp?slope:(a-b)/(L*a);
   const hornCutoff=exp?slope*c/tau:null;
-  const hornLitres=1000*L*(exp?(A2===A1?A1:(A2-A1)/Math.log(A2/A1)):(A1+A2+pi*a*b)/3);
+  const hornLitres=1000*TaperGeometrySI.volume(exp?'exponential':'cone',A1,A2,L);
   const limitHz=Math.min(c*500/(Math.max(w,h,d)-2*t),1.84118*c/(tau*a));
   const ref = rho*S*bl/(tau*dist*M*(re+rs));
   const dB = v => 20*Math.log10(Math.max(1e-12,v));
@@ -3693,9 +3695,9 @@ function geometryHorn18(s){
  const s1=s.gap*s.height/100,vtc=rear?0:s.width*s.height*s.depth/1e6;
  if(s.gap>s.width)throw Error('Проём шире рамы. Уменьшите его или раздвиньте боковые стенки.');
  if(s.s2<s1)throw Error('Устье S₂ должно быть не меньше горла S₁ ('+n18(s1)+' см²).');
- const ratio=s.s2/s1;
- const mean=s.profile==='exp'?(ratio===1?s1:(s.s2-s1)/Math.log(ratio)):(s1+Math.sqrt(s1*s.s2)+s.s2)/3;
- const volume=mean*s.len/1000;
+ // Same area integral for inventory and display. This does not convert
+ // the rectangular shutter or the rear radiation path to a front horn.
+ const volume=1000*TaperGeometrySI.volume(s.profile==='exp'?'exponential':'cone',s1/1e4,s.s2/1e4,s.len/100);
  return {rear,inside,s1,vtc,volume,sub:(inside?volume+vtc:0)+s.extra}
 }
 function defaultsHorn18(q){
@@ -3728,7 +3730,7 @@ function openHorn18(){
  let s=p.horn18?cleanHorn18(p.horn18):defaultsHorn18(q),before={...s},A,B;
  const edit=labels=>edit18(defs,s,labels);
  const dlg=lab18('Рупор и экспо','Передняя и задняя нагрузка · один динамик · расчётная модель',
- '<div id="hornExp18"><div class="i18ctrl">'+edit({side:'Нагрузка',profile:'Профиль',placement:'Размещение'})+
+ '<div id="hornExp18"><p id="hrLegacy18" class="i18note" translate="no"></p><div class="i18ctrl">'+edit({side:'Нагрузка',profile:'Профиль',placement:'Размещение'})+
  '<button id="hrPin">Принять за «До»</button><button id="hrReset">Вернуть «До»</button><button id="hrOther">Сравнить обе стороны</button></div>'+
  '<div class="i18grid"><div class="i18card"><h2 id="hrTitle">Проём и канал</h2>'+
  '<div id="hrSection"></div>'+
@@ -3752,6 +3754,8 @@ function openHorn18(){
  '<div class="i18footer"><span id="hrStatus" role="status">Измерений нет. Перед изготовлением проверьте геометрию в САПР и сопоставьте АЧХ и импеданс с измерением прототипа.</span><button class="i18primary" id="hrSave">Сохранить опыт в проект</button></div></div>');
  const $=id=>dlg.querySelector('#hr'+id),ctrl=k=>dlg.querySelector('[data-n18="'+k+'"]');
  const txt=(id,str)=>$(id).textContent=str;
+ txt('Legacy18',document.documentElement.lang==='en'?'Legacy model · rectangular throat, equivalent circular mouth.':
+  'Прежняя модель · прямоугольное горло и эквивалентное круглое устье.');
  const n=n18,label=r=>(r.rear?'Задний':'Передний')+' · '+(r.settings.profile==='exp'?'экспо':'конус');
  const units={spl:'дБ SPL',exc:'мм, пик',z:'Ом',throatAir:'м/с, пик',air:'м/с, пик',phase:'°'};
  const graph=graph18(dlg,$('Graph'),(pts,hz)=>{
@@ -3819,7 +3823,7 @@ function openHorn18(){
    if(!A){try{A=solveHorn18(q,before)}catch{before={...s};A=B}}
    $('Save').disabled=$('Pin').disabled=$('Other').disabled=false;
    $('Curves').hidden=false;
-   const fields=[['Горло S₁, см²',r=>n(r.s1,2)],['Передняя камера Vtc, л',r=>r.rear?'—':n(r.vtc,3)],['Канал, л',r=>n(r.hornLitres,2)],['Задняя камера Vrc, л',r=>n(r.net,2)],['Отсечка экспо, Гц',r=>r.hornCutoff==null?'—':n(r.hornCutoff)],['Ориентир до, Гц',r=>n(r.limit,0)]];
+   const fields=[['Горло S₁, см²',r=>n(r.s1,2)],['Передняя камера Vtc, л',r=>r.rear?'—':n(r.vtc,3)],['Канал, л',r=>n(r.hornLitres,2)],['Задняя камера Vrc, л',r=>n(r.net,2)],['Отсечка экспо, Гц',r=>r.hornCutoff==null?'—':n(r.hornCutoff,2)],['Ориентир до, Гц',r=>n(r.limit,0)]];
    $('Data').innerHTML='<table><tr><th>Расчёт</th><th>До</th><th>После</th></tr>'+fields.map(([name,fn])=>'<tr><td>'+name+'</td><td>'+fn(A)+'</td><td>'+fn(B)+'</td></tr>').join('')+'</table>';
    const warn=['Оценка до '+n(Math.min(A.limit,B.limit),0)+' Гц для этой пары. За границей применимость не подтверждена.'];
    if(!B.rear&&Math.min(s.height,s.width)<Math.sqrt(q.sd*400/Math.PI))warn.push('Рама уже эквивалентного диаметра поршня. Проверьте посадку.');

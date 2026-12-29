@@ -521,6 +521,7 @@ function prPages25(){
   }
  }
  if(p.activePR25)prPages25();
+ if(geometry?.rog&&p.flare==='rogozhin-v1')RogUI.page(p,geometry,{add,para,row,text,section,setY:v=>{y=v}});
  if(DW29.side(p))linePlan29(p,geometry,{add,para,row,text,setY:v=>{y=v}});
 
  if(isElbow(p)){

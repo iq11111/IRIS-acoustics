@@ -201,7 +201,7 @@ function matrix(mesh,p,opt){
     K[mount*N+mount]=opt.mountK*1000;
    }
    mass+=driver.stationary;
-  }else if(driver.stationary>0)throw RangeError('Окружность крепления не попадает на фасад.');
+  }else if(driver.stationary>0)throw RangeError('Окружность крепления выходит за контур стенки установки.');
  }
 
  // Four equal normal point springs at 10% inset from the bottom panel

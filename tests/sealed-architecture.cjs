@@ -6,7 +6,9 @@ const versions={acorn:require('acorn/package.json').version,scope:require('eslin
 assert.deepEqual(versions,{acorn:'8.15.0',scope:'8.4.0'});
 const core=require('./independence.cjs');
 const extras=[
+ ['plate-dkt','PlateDKT29',[]],
  ['../geometry/hardware-order','HardwareOrder29',[]],
+ ['../geometry/rogozhin','Rogozhin3e',[]],
  ['../room/frequency','RoomFrequencySI',[]],
  ['../modules/registry','ModuleAPI3',['NetworkSI']],
  ['../modules/kit','ModuleKit3',['ModuleAPI3','TransducerSI']],
@@ -14,7 +16,8 @@ const extras=[
  ['../modules/box-vented','VentedModule3',['ModuleKit3','VentedSI']],
  ['../modules/box-ema','ArrayModule3B',['ModuleAPI3','ModuleKit3','ArraySI']],
  ['../modules/axial','AxialModule3',['ModuleAPI3','RoomFrequencySI']],
- ['../ui/curve3a','CurveView3',[]]
+ ['../ui/curve3a','CurveView3',[]],
+ ['../ui/variants-r2','VariantsR2',[]]
 ];
 const names=[...core.names,...extras.map(e=>e[0])],links=[...core.links,...extras.map(e=>e[1])];
 const deps=[...core.deps,...extras.map(e=>e[2].map(n=>links.indexOf(n)))];
@@ -28,7 +31,7 @@ const layout=JSON.parse(fs.readFileSync(path.join(__dirname,'../layout.json')));
 const seen=new Set();
 for(const [i,n] of names.entries()){
  const key=path.posix.join('src/core',n+'.cjs');
- assert.equal(layout.order.filter(x=>x===key).length,i<core.names.length?2:1,key);
+ assert.equal(layout.order.filter(x=>x===key).length,key==='src/core/wave-cell.cjs'?3:i<core.names.length?2:1,key);
  assert.ok(layout.previewOnly.includes(key),key);
  for(const d of deps[i]){
    assert.ok(d>=0&&d<i,'Not a DAG');
@@ -45,6 +48,18 @@ for(const f of ['core','geometry','room','modules','ui']){
 }
 const allow=['undefined','Infinity','Number','Array','Object','String','Math','Symbol','RangeError','Map','module','require'];
 const root=path.join(__dirname,'..','src','core');
+// R2 has a private list of alignment names and a read-only membership index.
+// Only the reviewed construction is allowed. Frozen constants must be pure
+// literal trees, including nested containers. No other module gets this rule.
+function frozenData(x){
+ if(x?.type==='Literal')return !x.regex;
+ if(x?.type!=='CallExpression'||x.callee.type!=='MemberExpression'||x.callee.computed||
+   x.callee.object.name!=='Object'||x.callee.property.name!=='freeze'||x.arguments.length!==1)return false;
+ const data=x.arguments[0];
+ if(data.type==='ArrayExpression')return data.elements.every(frozenData);
+ return data.type==='ObjectExpression'&&data.properties.every(p=>p.type==='Property'&&p.kind==='init'&&
+   !p.computed&&!p.method&&!p.shorthand&&frozenData(p.value));
+}
 function audit(src,i){
  const tree=acorn.parse(src,{ecmaVersion:2022,sourceType:'script',ranges:true});
  assert.equal(tree.body.length,2,'Only the factory and the export may be at file scope');
@@ -54,20 +69,43 @@ function audit(src,i){
  assert.equal(def.id.name,links[i]);assert.equal(def.init.type,'CallExpression');
  assert.equal(output.type,'IfStatement');
  const program=scope.analyze(tree,{ecmaVersion:2022,sourceType:'script'});
+ const variants=names[i]==='../ui/variants-r2';
  const imports=deps[i].map(j=>links[j]),unresolved=new Set(program.globalScope.through.map(r=>r.identifier.name));
- for(const k of unresolved)assert.ok(allow.includes(k)||imports.includes(k)||(names[i]==='../modules/registry'&&['JSON','Set'].includes(k))||(names[i]==='../geometry/hardware-order'&&k==='Set'),'Unknown host binding '+k);
+ for(const k of unresolved)assert.ok(allow.includes(k)||imports.includes(k)||(variants&&['Set','structuredClone'].includes(k))||(names[i]==='../modules/registry'&&['JSON','Set'].includes(k))||(names[i]==='plate-dkt'&&['Set','Float64Array','Uint8Array'].includes(k))||(names[i]==='../geometry/hardware-order'&&k==='Set'),'Unknown host binding '+k);
  // No mutable singleton in the factory. Mutability belongs to one solve()
  // call or to a clock instance explicitly created outside the solver.
+ let kindIndex;
  for(const st of def.init.callee.body.body){
    if(st.type==='VariableDeclaration'){
     assert.equal(st.kind,'const');
-    for(const {init:x} of st.declarations){
+    for(const {id,init:x} of st.declarations){
+      if(variants){
+        if(id.name==='types'){
+          assert.ok(x.type==='ArrayExpression'&&x.elements.length>0&&
+            x.elements.every(e=>e?.type==='Literal'&&typeof e.value==='string'));
+          continue;
+        }
+        if(id.name==='kinds'){
+          assert.equal(src.slice(x.start,x.end),"new Set([...types,...types.map(k=>'upper.'+k)])");
+          kindIndex=x;
+          continue;
+        }
+        if(frozenData(x))continue;
+      }
       const shape=['ArrowFunctionExpression','Literal','BinaryExpression','MemberExpression','Identifier'];
       assert.ok(shape.includes(x?.type)||(x?.type==='CallExpression'&&x.callee.name==='Symbol'),
         'Shared state or effect in the module factory');
     }
    }else if(st.type==='ExpressionStatement')assert.equal(st.directive,'use strict');
    else assert.ok(['FunctionDeclaration','ReturnStatement'].includes(st.type));
+ }
+ if(variants){
+   assert.ok(kindIndex);
+   const factory=program.acquire(def.init.callee);
+   for(const ref of factory.set.get('types').references.filter(r=>r.isRead()))
+     assert.ok(ref.identifier.start>=kindIndex.start&&ref.identifier.end<=kindIndex.end,'Private type list escaped');
+   for(const ref of factory.set.get('kinds').references.filter(r=>r.isRead()))
+     assert.ok(src.startsWith('kinds.has(',ref.identifier.start),'Mutable membership index');
  }
  const importsFound=[];
  function walk(node,parent){
@@ -100,7 +138,9 @@ let injected=0;
 for(const [i,n] of names.entries()){
  const src=fs.readFileSync(path.join(root,n+'.cjs'),'utf8');
  audit(src,i);
- for(const probe of ['return localStorage.getItem("air");','return p.vent;','return uiModel.re;',
+ const checks=n==='../ui/variants-r2'?['return kinds.add("alias");','return types.pop();',
+   'const table=Object.freeze({values:[]});','const memo=Object.freeze(new Set());']:[];
+ for(const probe of [...checks,'return localStorage.getItem("air");','return p.vent;','return uiModel.re;',
    'return Math.random();','return this.browser;','return module.require("../ui/screen.cjs");',
    'return require("../ui/screen.cjs");','return import("./plugin.cjs");','let activeProject;',
    'const state=Array();','const cache=new Map();','const history=[];','const projectCache={};',

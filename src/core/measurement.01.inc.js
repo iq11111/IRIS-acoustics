@@ -397,6 +397,8 @@ function traceMaze(p){
  }
  g.segments=segs.slice();g.tap=tap;g.net=total-occ;
  g.tap29=foot;g.clear=ventClearance(p).gap;
+ // Geometry-only witness for the feed projection. Never written to a v29 project.
+ g.feed3e={face:isSide?p.driverWall29:'front',u_mm:p.x};
  if(layout.L&&isSide)g.warnings=g.warnings.map(s=>s.replace(' Динамик принят у закрытого конца.',''));
  return g
 }

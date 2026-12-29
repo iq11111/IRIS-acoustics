@@ -1,0 +1,52 @@
+[
+  {
+    "commit": "0d57feb3dd58f902fa10179b4773092988a9da14",
+    "sha256": "e5d7630967fe4067042d3706daaa06ef8c3978a4993107f23daa0e495ba79a6b",
+    "chromium": "158.0.8127.88",
+    "elapsed_s": 5.788,
+    "results": {
+      "YT-01": {
+        "voltage_Vrms": "10",
+        "wattsAfterClearing": "25"
+      },
+      "IR169": {
+        "text": "0,0582 м³",
+        "display_L": "0,0582",
+        "applicable": true
+      },
+      "YT-07": {
+        "prompt": false,
+        "originalLength_mm": 520,
+        "length_mm": 266,
+        "side": "left",
+        "bend": false,
+        "unchanged": false
+      }
+    }
+  },
+  {
+    "commit": "03965becd6f521d9bdb88ad53cc1c0286b4093ab",
+    "sha256": "c04634edbed195aaeaa5d679afc9a2f032ea8daefa8bed6882c8fb0ec509ddc4",
+    "chromium": "158.0.8127.88",
+    "elapsed_s": 13.208,
+    "results": {
+      "YT-01": {
+        "voltage_Vrms": "10",
+        "wattsAfterClearing": ""
+      },
+      "IR169": {
+        "text": "0,0582 м³",
+        "display_L": "58,2",
+        "applicable": true
+      },
+      "YT-07": {
+        "prompt": true,
+        "originalLength_mm": 520,
+        "length_mm": 520,
+        "side": null,
+        "bend": true,
+        "unchanged": true
+      }
+    }
+  }
+]

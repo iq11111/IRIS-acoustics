@@ -1,0 +1,118 @@
+{
+  "protocol": "iris.duct.3c.acceptance/1",
+  "base": "902e187a32f50310be4a4a413fbdbb2f006dab16",
+  "tree": "54a496c78c85a7cdfa9e01c21f2b17ab384b8a3b",
+  "parent": "03965becd6f521d9bdb88ad53cc1c0286b4093ab",
+  "html": "c04634edbed195aaeaa5d679afc9a2f032ea8daefa8bed6882c8fb0ec509ddc4",
+  "modules": [
+    "geometry/rect-duct",
+    "core/duct-load",
+    "core/duct-project",
+    "core/ema-graph",
+    "core/ema",
+    "core/response",
+    "geometry/elbow",
+    "core/box",
+    "core/port",
+    "ui/driver-bank",
+    "modules/box-ema",
+    "contracts",
+    "layout"
+  ],
+  "scope": "one unbranched straight rectangular slot or single full-span L duct with uniform bore; concentric series sections in a solid rectangular sleeve via SI only; identical heads, shared rectangular rear chamber. Compact unchanged.",
+  "risk": [
+    "port air subtracted twice",
+    "blocked and restricted mouth",
+    "end corrections inserted twice",
+    "wrong radiation window, face, phase or edge",
+    "worker data, CSV and cuts diverge",
+    "unmarked legacy path",
+    "contract or graph dependencies missing"
+  ],
+  "tolerances": {
+    "SI": "tests/ema-acceptance.json comparison.SI",
+    "criterion": "abs <= atol + rtol * max(|expected|,|observed|); complex magnitude, angles mod 2pi; exact null convention",
+    "roundedRoot_Hz": 0.000001,
+    "volume_m3": 1e-14,
+    "dimension_m": 1e-10,
+    "powerResidual_W": 1e-8,
+    "apertureIndependent": {
+      "field_Pa_abs": 2e-9,
+      "field_Pa_relative": 0.000003,
+      "range": "10-200 Hz, far from aperture, converged independent spatial quadrature"
+    },
+    "legacy": {
+      "fb_Hz": 1e-8,
+      "f3_Hz": 0.000001,
+      "net_L": 1e-9,
+      "db": 0.000002,
+      "phase_deg": 0.00002,
+      "peak_m_s": 1e-7,
+      "impedance_ohm": 1e-8
+    },
+    "round": "bit identical Q0 case outputs at same Node.js version"
+  },
+  "reference": {
+    "physical": "lossless uniform-pressure cavity, no piston, rigid channel, exterior pressure release. Lengths ordered from cavity to exit here.",
+    "volume_m3": 0.05,
+    "rho_kg_m3": 1.2,
+    "c_m_s": 343,
+    "sections_m": [
+      0.3,
+      0.3
+    ],
+    "bore_m2": [
+      [
+        0.01,
+        0.01
+      ],
+      [
+        0.005,
+        0.015
+      ],
+      [
+        0.015,
+        0.005
+      ]
+    ],
+    "channel_m3": 0.006,
+    "compact_Hz": [
+      31.517635,
+      27.295073,
+      27.295073
+    ],
+    "distributedNotProduction_Hz": [
+      30.900964,
+      27.09174,
+      26.319767
+    ]
+  },
+  "futureFlareOnly": {
+    "status": "fixture only, not a 3C model",
+    "throat_m": 0.05,
+    "internalRadius_m": 0.015,
+    "mouth_m": 0.08,
+    "length_m": 0.2,
+    "baffle_m": 0.018,
+    "gap_m": 0.015,
+    "collar_m": 0.003,
+    "peak_m3_s": 0.01,
+    "rho_kg_m3": 1.204,
+    "extraCorrection_m": 0,
+    "throatSpeed_m_s": 5.092958,
+    "mouthSpeed_m_s": 1.989437,
+    "gapSpeed_m_s": 2.652582,
+    "Leff_m": 0.197210781,
+    "M_kg_m4": 120.928106,
+    "airBehind_m3": 0.0003659573,
+    "displaced_m3": 0.0004984545,
+    "material_m3": 0.0001324972
+  },
+  "gates": [
+    "no topology substitution or hidden clamp",
+    "compact inversion and sign, passivity, straight and rotated L, different lengths and widths, blocked/gap, all faces, 1–10 balanced networks",
+    "3B tests and old Q0 hashes",
+    "one Full build, targeted Chromium including worker, physical coordinates, 3D/export, JSON, CSV",
+    "independent PC run pending; uncached RELEASE is separate"
+  ]
+}

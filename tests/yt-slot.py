@@ -7,6 +7,10 @@ import sys
 import xml.etree.ElementTree as ET
 from browser import local_app, download, params, reopen
 from playwright.sync_api import expect, sync_playwright
+from q1_history import historical, open_elbow, left_without_consent
+
+if __name__ == "__main__":
+    historical("YT-07")
 
 
 def numbers(page, q):
@@ -77,10 +81,7 @@ def check_conversion(page, raw):
     q = params(raw)
     expect(page.locator("#elbowWall29")).to_have_value("front")
     expect(page.locator("#elbowEdge29")).to_have_value("bottom")
-    page.click("#sideLeft22")
-    expect(page.locator("#modalContent")).to_contain_text("левой стенки")
-    page.click("#keepElbow29")
-    assert params(download(page)) == q
+    left_without_consent(page, raw)
     page.click("#sideRight22")
     expect(page.locator("#modalContent")).to_contain_text("правой стенки")
     rows = page.locator("#slotCompare29 tbody tr").evaluate_all(
@@ -125,12 +126,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
         with local_app(b,folder) as page:
-            page.click("#iwProject")
-            page.click("#iwClose")
-            page.click("#vented")
-            page.get_by_role("button",name="Порт",exact=True).first.click()
-            page.click("#elbow")
-            raw=download(page)
+            raw=open_elbow(page)
             dims=check_physics(page,params(raw))
             check_conversion(page,raw)
             label=page.locator("#keyNow").inner_text()

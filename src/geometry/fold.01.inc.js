@@ -9,7 +9,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
   let [az,el]=initial,zoom=1,panX=0,panY=0,raf=0,P,current,geometry={},view={};
   let ca,sa,ce,se,scale,X,Y,W,H,A,B,C,offset,handles=[],drag=null,hover='',driver,lidRight,lidRise;
   let boxHud=null,orbit;
-  const canSize=()=>typeof onBoxResize==='function'&&typeof RISSceneSolids!=='undefined'&&typeof RISSceneSolids.boxHandles==='function';
+  const canSize=()=>!geometry.rog&&typeof onBoxResize==='function'&&typeof RISSceneSolids!=='undefined'&&typeof RISSceneSolids.boxHandles==='function';
   const grain=document.createElement('canvas');
   grain.width=grain.height=144;
   const context=grain.getContext('2d'), pixels=context.createImageData(144,144);
@@ -227,6 +227,30 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     surface([x-across*uz,y,z+across*ux],U,B,w,h,'z','x','y');
     surface([x,y,z],U,V,w,d,'y','x','z');
   }
+  // Trapezoidal footprint, long edge on the air side. Project the exact
+  // sawn ends into every view including the still export, not an XZ decal.
+  function mitre(corners,y,height){
+    const below=corners.map(({x,z})=>P(x,y+height,z));
+    const above=corners.map(({x,z})=>P(x,y,z));
+    const sign=Math.sign(corners.reduce((s,a,i)=>{
+      const b=corners[(i+1)%4];return s+a.x*b.z-b.x*a.z
+    },0));
+    const dark=view.material==='dark',edge=dark?'#11181e':'#765235';
+    g.save();
+    if(view.wire)g.globalAlpha*=.32;
+    const skin=dark?['#576571','#273341']:view.material==='mdf'?['#ceaa8a','#966649']:['#eed2a6','#ae805d'];
+    const fill=linear(...above[0],...below[0],...skin);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4,a=corners[i],b=corners[j];
+      if(sign*((b.z-a.z)*sa+(b.x-a.x)*ca)<=0)continue;
+      const face=[above[i],above[j],below[j],below[i]];
+      poly(face,fill,edge,.9);poly(face,veneer)
+    }
+    const cap=se>=0?above:below;
+    poly(cap,dark?'#79838e':view.material==='mdf'?'#dab897':'#f9daa4',edge,1);
+    poly(cap,veneer);
+    g.restore();
+  }
   function airPath(y){
     const points=geometry.path;
     if(!view.path||!Array.isArray(points)||points.length<2)return;
@@ -238,7 +262,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
       const [x,y]=path[j],next=path[j+1],before=path[j-1];
       const dist=([a,b])=>Math.hypot(x-a,y-b);
       const radius=Math.min(13,.3*dist(next),.3*dist(before));
-      g.arcTo(x,y,...next,radius);
+      if(geometry.rog)g.lineTo(x,y);else g.arcTo(x,y,...next,radius);
     }
     g.lineTo(...path[path.length-1]);
     g.strokeStyle='#fff7e7b0';g.lineWidth=4.5;g.stroke();
@@ -591,13 +615,17 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
       for(let j=0;j<walls.length;j++){
         const i=ca>=0?walls.length-j-1:j;
         const {z,gap}=walls[i];
-        board(i%2?t+gap:t,partitionY,z-t/2,w-2*t-gap,h-2*t,t,'z',true,view.selected===i);
+        board(i%2?t+gap:t,partitionY,z-t/2,w-2*t-gap,h-2*t,t,'z',true,!geometry.rog&&view.selected===i);
       }
     };
     if(ca>=0)rear();else front();
     side(sa>=0);
     showRibs(false);
-    if(free)planks(partitionY);
+    if(geometry.rog){
+      const bevel=i=>mitre(geometry.rog.mitres[i],partitionY,h-2*t);
+      const frontParts=()=>{if(sa<0)bevel(0);driverBasket();if(sa>=0)bevel(0)};
+      if(ca>=0){bevel(1);partitions();frontParts()}else{frontParts();partitions();bevel(1)}
+    }else if(free)planks(partitionY);
     else if(ca>=0){partitions();driverBasket()}else{driverBasket();partitions()}
     showRibs(true);
     side(sa<0);
@@ -635,7 +663,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     }
     if(!showSize){
       ventilation(long);
-      if(editable()){if(free)freeHandles(partitionY);else controls(partitionY)}
+      if(editable()&&!geometry.rog){if(free)freeHandles(partitionY);else controls(partitionY)}
       ventilation(long,true);
     }
     if(drag&&drag.key==='driver'){
@@ -674,6 +702,10 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
           const u=Math.min(1,Math.max(0,(geometry.tap||0)/(Math.hypot(dx,dz)||1)));
           data.inner=geometry.tap29?P(geometry.tap29.x,partitionY,geometry.tap29.z):P(a.x+dx*u,partitionY,a.z+dz*u);
         }
+      }
+      if(geometry.rog){
+        data.rogMitres=geometry.rog.mitres.map(c=>c.map(v=>P(v.x,partitionY,v.z)));
+        data.rogPath=path.map(v=>P(v.x,partitionY,v.z));
       }
       if(free)boards.forEach(({x1,x2,z1,z2},i)=>{
         data.boards[i]=P((x1+x2)/2,partitionY,(z1+z2)/2);
@@ -737,7 +769,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     return [u,((y-b)/scale-se*sa*u)/ce];
   }
   function pick(q){
-    if(!P||!current)return null;
+    if(!P||!current||geometry.rog)return null;
     if(view.resize===true&&canSize())return boxHud?.pick(q)||null;
     if(current.free&&editable()&&view.draw){
       const [x,z]=editPlane(q);

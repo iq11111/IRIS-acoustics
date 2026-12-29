@@ -414,16 +414,35 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
   function heat(f){
     if(images.has(f.id))return images.get(f.id);
     const {cols,rows,map}=f.response||{};
+    let mask=f.response?.mask;
     if(!(map&&cols>=1&&rows>=1))return null;
     const c=document.createElement('canvas'),aspect=f.width/f.height;
-    const width=c.width=Math.round(clamp(336*aspect,96,336));
-    const height=c.height=Math.round(clamp(336/aspect,96,336));
+    c.dataset.plate=f.id;
+    // Cap texture memory on a cut shell. This only changes the canvas
+    // oversampling, never the element mesh or the 81 x 81 displacement data.
+    const count=opts.surface?.cache.panels.length||1;
+    const side=clamp(Math.floor(Math.sqrt(24*1024*1024/(4*count))),96,336);
+    const width=c.width=Math.round(clamp(side*aspect,96,side));
+    const height=c.height=Math.round(clamp(side/aspect,96,side));
     const ctx=c.getContext('2d'),img=ctx.createImageData(width,height);
     const nodes=new Float32Array(cols*rows);
     const nested=Array.isArray(map[0])||ArrayBuffer.isView(map[0]);
     for(let i=0;i<nodes.length;i++){
       const n=nested?map[Math.floor(i/cols)]?.[i%cols]:map[i];
-      nodes[i]=Number.isFinite(n)?Math.abs(n)/range:0;
+      nodes[i]=!opts.zero&&Number.isFinite(n)?Math.abs(n)/range:0;
+    }
+    if(!mask&&f.holes?.length){
+      // The rectangular solver stores zero at cutout nodes for legacy
+      // callers. Do not interpolate those placeholders into the material.
+      mask=new Uint8Array(nodes.length);
+      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+        const x=f.width*i/(cols-1),y=f.height*j/(rows-1);
+        const hole=f.holes.some(q=>q.outline?Frame29.within(q,x,y):q.r?
+          ((x-q.x)/q.r)**2+((y-q.y)/(q.ry??q.r))**2<=1+1e-12:
+          Math.abs(x-q.x)<=q.w/2&&Math.abs(y-q.y)<=q.h/2);
+        if(hole)nodes[j*cols+i]=0;
+        else mask[j*cols+i]=1
+      }
     }
     const xStep=(cols-1)/(width-1),yStep=(rows-1)/(height-1);
     for(let y=0;y<height;y++){
@@ -433,7 +452,9 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
         const ux=x*(cols-1)/(width-1),i=Math.floor(ux),u=ux-i,i2=Math.min(i+1,cols-1);
         const a=mix(nodes[rowA+i],nodes[rowA+i2],u);
         const b=mix(nodes[rowB+i],nodes[rowB+i2],u);
-        const value=Math.min(1,mix(a,b,v)),level=Math.round(value*10);
+        // At a free hole edge a missing neighbour is not zero displacement.
+        const z=mask?mix(mix(mask[rowA+i],mask[rowA+i2],u),mix(mask[rowB+i],mask[rowB+i2],u),v):1;
+        const value=z>1e-10?Math.min(1,mix(a,b,v)/z):0,level=Math.round(value*10);
         const color=lut[Math.round(1023*value)];
         // Antialias isolines using the local bilinear gradient.
         const du=mix(nodes[rowA+i2]-nodes[rowA+i],nodes[rowB+i2]-nodes[rowB+i],v)*xStep;
@@ -496,7 +517,12 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
       const edge=linear(x,y-dy,x,y+dy,'#0e2032','#425363','#dae1e0');
       const inside=linear(x,y-dy,x,y+dy,'#060d18','#142133','#233044');
       const thick=clamp(2/scale,1,dy*.16);
-      if(r>0){
+      if(q.outline){
+        const profile=new Path2D(Frame29.path(q.outline));
+        g.save();g.translate(x,y);g.rotate(q.angle*Math.PI/180);
+        g.fillStyle=inside;g.strokeStyle=edge;g.lineWidth=thick;
+        g.fill(profile);g.stroke(profile);g.restore()
+      }else if(r>0){
         g.save();g.translate(x,y);g.scale(1,dy/r);
         circle(0,0,r,inside,edge,thick);
         circle(0,0,r*.94,null,'#03071199',thick*.48);g.restore();
@@ -548,9 +574,9 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
       }
     }
     const r=f.response;
-    const cutout=r&&(f.holes||[]).some(q=>q.r>0?((r.x-q.x)/q.r)**2+((r.y-q.y)/(q.ry??q.r))**2<1:
+    const cutout=r&&(f.holes||[]).some(q=>q.outline?Frame29.within(q,r.x,r.y):q.r>0?((r.x-q.x)/q.r)**2+((r.y-q.y)/(q.ry??q.r))**2<1:
       Math.abs(r.x-q.x)<q.w*.5&&Math.abs(r.y-q.y)<q.h*.5);
-    if(!cutout&&r?.peak>0&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&m.facing>.12){
+    if(!opts.zero&&!cutout&&r?.peak>0&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&m.facing>.12){
       const [x,y]=m.project(r.x,r.y);
       circle(x,y,5.1,'#00132642','#07172591',2.6);
       circle(x,y,5.1,null,'#fff',1.25);
@@ -877,9 +903,11 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
   }
   return {
     update(box,panels,settings){
+      const keep=opts.surface&&settings.surface&&opts.surface.cache.panels===settings.surface.cache.panels&&
+        opts.scale===settings.scale&&opts.zero===settings.zero;
       p=box;faces=panels||[];opts={showRibs:true,selected:-1,...settings};
       range=opts.scale>0?opts.scale:Math.max(1e-12,...faces.map(f=>f.response?.peak||0));
-      images.clear();cursor();render();
+      if(!keep)images.clear();cursor();render();
     },
     setCamera(camera){
       if(drag||!camera)return;

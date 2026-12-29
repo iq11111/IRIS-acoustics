@@ -6,10 +6,13 @@
   "scripts": {
     "test": "node --test tests/sealed.cjs tests/hardware-order.cjs",
     "test:ema": "node --test tests/ema.cjs",
-    "test:architecture": "node tests/sealed-architecture.cjs"
+    "test:architecture": "node tests/sealed-architecture.cjs",
+    "q1:types": "node node_modules/typescript/bin/tsc --project tools/q1/tsconfig.json --noEmit --pretty false",
+    "q1:test": "node --test --test-concurrency=1 tests/q1-contract.cjs"
   },
   "devDependencies": {
     "acorn": "8.15.0",
-    "eslint-scope": "8.4.0"
+    "eslint-scope": "8.4.0",
+    "typescript": "5.9.3"
   }
 }

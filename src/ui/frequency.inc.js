@@ -53,11 +53,14 @@ const Analysis29=(()=>{
   if(s.locked)probe29=null;
   expandRange()
  }
+ // Only the locked Webster profile reads two digits. This is presentation
+ // precision, independent of the manual slider increment and the SI value.
+ const digits=()=>result?.taper?.engine==='horn.front/1'&&state(p,result).locked?2:1;
  function paint(){
   const s=state(p,result),button=$('analysisLock29'),sel=$('analysisTarget29'),field=$('freq'),slider=$('slider');
   const label=$('analysisLabel29'),tag=$('analysisTag29'),unit=say('Гц','Hz');
   const format=(f,n)=>f.toFixed(n).replace('.',en()?'.':',');
-  const display=f=>format(f,1)+' '+unit;
+  const places=digits(),display=f=>format(f,places)+' '+unit;
   const choose=s.key==='bp6'?say('Камера','Chamber'):say('Настройка','Target');
   const why=!s.picked&&s.key?say('Выберите частоту в списке.','Select a target from the list.'):
    Number.isFinite(s.hz)?say('Частота вне диапазона 10–1000 Гц.','Target outside the 10–1000 Hz range.'):
@@ -91,7 +94,7 @@ const Analysis29=(()=>{
    sel.setAttribute('aria-label',say('Опорная частота анализа','Analysis target'))
   }
   const precision=format(freq,6)+' '+unit;
-  $('freqRead29').textContent=format(freq,1);
+  $('freqRead29').textContent=format(freq,places);
   slider.value=Math.log10(freq/10)*500;
   slider.style.setProperty('--pc',slider.value/10+'%');
   slider.setAttribute('aria-valuetext',display(freq)+' · '+(s.locked?s.label:say('вручную','manual')));
@@ -99,7 +102,7 @@ const Analysis29=(()=>{
   field.title=precision+' · '+say('Ввод числа отключает привязку','Enter a value for manual mode');
   field.dataset.hz=String(freq);
   Bank29.paintNetwork();
-  if(s.locked||document.activeElement!==field)field.value=+freq.toFixed(1)
+  if(s.locked||document.activeElement!==field)field.value=+freq.toFixed(digits())
  }
  function change(patch,commit=true){
   const next=clean({...p.analysis29,...patch});
@@ -141,8 +144,8 @@ const Analysis29=(()=>{
    change({[s.key]:v,manual:null});refresh()
   };
   field.oninput=e=>{const f=e.target.valueAsNumber;if(validHz(f))manual(f,true,false)};
-  field.onchange=()=>{finish();field.value=+freq.toFixed(1)};
-  field.onblur=()=>{if(mark22)finish();field.value=+freq.toFixed(1)};
+  field.onchange=()=>{finish();field.value=+freq.toFixed(digits())};
+  field.onblur=()=>{if(mark22)finish();field.value=+freq.toFixed(digits())};
   slider.oninput=e=>manual(10*10**(+e.target.value/500),true,false);
   slider.onchange=finish;
   const arrows=e=>{
@@ -151,15 +154,16 @@ const Analysis29=(()=>{
    if(dir==null&&!['Home','End'].includes(e.key))return;
    e.preventDefault();
    const v=e.key==='Home'?10:e.key==='End'?1000:freq+dir*(e.shiftKey?1:.1);
-   manual(v);field.value=+freq.toFixed(1)
+   manual(v);field.value=+freq.toFixed(digits())
   };
   field.onkeydown=arrows;slider.onkeydown=arrows;
   $('band').onchange=()=>{
    probe29=null;
+   if(ChartR2.changeEnd())return;
    if(state(p,result).locked)expandRange();
    draw()
   };
   new MutationObserver(()=>{if(!p.ortho27)paint()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
  }
- return {init,state,clean,sync,paint,change,finish,manual}
+ return {init,state,clean,sync,paint,change,finish,manual,digits}
 })();

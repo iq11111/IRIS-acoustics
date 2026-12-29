@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Data-only incidence, version 1. No solver, I/O, or user-selectable code here.
 // A power port names a conjugate effort and flow, not a scene coordinate.
-const EMAGraphSI=((net,base,sealed,vented)=>{
+const EMAGraphSI=((net,base,sealed,vented,duct,ops)=>{
   'use strict';
   const schema='iris.ema.si/1';
   const {record,number,fail}=base;
@@ -13,27 +13,7 @@ const EMAGraphSI=((net,base,sealed,vented)=>{
     if(typeof x!=='string'||!/^[a-z][a-z0-9_.-]{0,63}$/.test(x))fail('IDENTIFIER',path);
     return x;
   }
-  // Reject accessors and host objects without invoking supplied functions.
-  // Input and result snapshots are disjoint, also for arrays of RL branches.
-  function copy(v,path='input',depth=0){
-    if(depth>18)fail('DATA_DEPTH',path);
-    if(v===null||typeof v==='boolean'||typeof v==='string'||Number.isFinite(v))return v;
-    if(!v||typeof v!=='object')fail('DATA_ONLY',path);
-    const array=Array.isArray(v),proto=Object.getPrototypeOf(v);
-    if(!array&&proto!==null&&Object.getPrototypeOf(proto)!==null)fail('DATA_ONLY',path);
-    if(Object.getOwnPropertySymbols(v).length)fail('DATA_ONLY',path);
-    const keys=Object.getOwnPropertyNames(v);
-    if(array?(v.length>100000||keys.length!==v.length+1):keys.length>100)fail('DATA_SIZE',path);
-    const result=array?[]:{};
-    for(const k of keys){
-      if(array&&k==='length')continue;
-      const desc=Object.getOwnPropertyDescriptor(v,k);
-      if(!desc.enumerable||!Object.hasOwn(desc,'value')||k==='__proto__'||k==='constructor'||k==='prototype'||
-        array&&k!==String(result.length))fail('DATA_ONLY',path+'.'+k);
-      result[k]=copy(desc.value,path+'.'+k,depth+1);
-    }
-    return result;
-  }
+  const {copy}=ops;
   function divisor(n,k){
     if(!Number.isInteger(n)||n<1||n>10)fail('HEAD_COUNT','heads');
     if(!Number.isInteger(k)||k<1||n%k!==0)fail('UNBALANCED_STRINGS','wiring');
@@ -170,8 +150,9 @@ const EMAGraphSI=((net,base,sealed,vented)=>{
     const eq={...single,geometry:{...single.geometry,driver_m3:n*g.driver_m3},
       driver:{...ts,vas_m3:n*ts.vas_m3,sd_m2:n*ts.sd_m2,re_ohm:scale*ts.re_ohm,le_H:scale*ts.le_H,
         blocked_RL:ts.blocked_RL&&ts.blocked_RL.map(b=>({r_ohm:b.r_ohm*scale,l_H:b.l_H*scale}))}};
-    (opened?vented:sealed).validate(eq);
-    return {s,paths,pathOf,wiring,single,eq,opened};
+    const channel=opened&&single.port?.kind==='rect-duct'?duct.validate(eq,s.heads.map(h=>h.mount)):null;
+    if(!channel)(opened?vented:sealed).validate(eq);
+    return {s,paths,pathOf,wiring,single,eq,opened,channel};
   }
   // Conversion from a *single-head* SI description. The first position
   // must be explicit as well. No impedance or capacity comes from the UI.
@@ -203,9 +184,11 @@ const EMAGraphSI=((net,base,sealed,vented)=>{
       ducts,air:t.air,radiation:{field:'piston-2pi',frontLoad:'in-mms',leak:'shared-at-heads'},
       listener:t.listener,frequencies_Hz:t.frequencies_Hz};
   }
-  return Object.freeze({schema,divisor,build,inspect});
+  return Object.freeze({schema,divisor,build,inspect,copy});
 })(typeof module!=='undefined'&&module.exports?require('./network.cjs'):NetworkSI,
    typeof module!=='undefined'&&module.exports?require('./piston.cjs'):PistonSI,
    typeof module!=='undefined'&&module.exports?require('./sealed.cjs'):SealedSI,
-   typeof module!=='undefined'&&module.exports?require('./vented.cjs'):VentedSI);
+   typeof module!=='undefined'&&module.exports?require('./vented.cjs'):VentedSI,
+   typeof module!=='undefined'&&module.exports?require('./duct-load.cjs'):DuctLoadSI,
+   typeof module!=='undefined'&&module.exports?require('./acoustic-ops.cjs'):AcousticOpsSI);
 if(typeof module!=='undefined'&&module.exports)module.exports=EMAGraphSI;

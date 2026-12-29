@@ -10,10 +10,15 @@ function computeAt(hz){
  const {Qr,Qi,U,V,total,shell,adjusted,...metrics}=a;
  const face=model.mesh.plates.findIndex(a=>a.face==='front');
  metrics.frontUm=fields[face].peak;
+ // Keep frontUm for older consumers. The mount need not be on that face.
+ const mount=model.mesh.plates.findIndex(a=>a.holes?.some(h=>h.role==='driver'));
+ if(mount>=0){metrics.mountFace=model.mesh.plates[mount].face;metrics.plateUm=fields[mount].peak}
  if(reference){
   const ref=Flex13.response(reference,hz,s,true);
   compare14(metrics,ref);
-  metrics.frontRef=Flex13.fields(reference,ref)[face].peak;
+  const fieldRef=Flex13.fields(reference,ref);
+  metrics.frontRef=fieldRef[face].peak;
+  if(mount>=0)metrics.plateRef=fieldRef[mount].peak;
  }
  let largest=0,index=0;fields.forEach((v,i)=>{if(v.peak>largest){largest=v.peak;index=i}});
  postMessage({ticket,type:'point',metrics,fields,index,largest});
@@ -22,6 +27,30 @@ self.onmessage=e=>{
  const {ticket,job,options,hz,compare,type}=e.data||{};
  try{
   if(!WorkerRevision2.valid(ticket))throw new RangeError('Missing project revision');
+  if(type==='taper-si/1'){
+   state=null;
+   try{
+    return postMessage({type:'taper-response/1',ticket,result:TaperSI.solve(e.data.input)});
+   }catch(err){
+    return postMessage({type:'taper-error/1',ticket,code:err.code||'INVALID_TAPER',path:err.path||'input'});
+   }
+  }
+  if(type==='waveguide-si/1'){
+   state=null;
+   try{
+    return postMessage({type:'waveguide-response/1',ticket,result:WaveguideSI.solve(e.data.input)});
+   }catch(err){
+    return postMessage({type:'waveguide-error/1',ticket,code:err.code||'INVALID_GUIDE',path:err.path||'input'});
+   }
+  }
+  if(type==='chambers-si/1'){
+   state=null;
+   try{
+    return postMessage({type:'chambers-response/1',ticket,result:ChambersSI.solve(e.data.input)});
+   }catch(err){
+    return postMessage({type:'chambers-error/1',ticket,code:err.code||'INVALID_NETWORK',path:err.path||'input'});
+   }
+  }
   if(type==='ema-si/1'){
    state=null;
    try{

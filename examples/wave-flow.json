@@ -1,0 +1,59 @@
+{
+  "schema": "iris.waveguide.si/1",
+  "model": "waveguide.qw/1",
+  "air": {
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2
+  },
+  "geometry": {
+    "origin_m": [
+      0,
+      0,
+      0
+    ],
+    "segments": [
+      {
+        "end_m": [
+          3,
+          0,
+          0
+        ],
+        "section": {
+          "kind": "rect",
+          "width_m": 0.2,
+          "height_m": 0.2
+        }
+      }
+    ],
+    "tap_m": 1,
+    "cabinet": null
+  },
+  "closed": "rigid",
+  "end": {
+    "kind": "pressure-release",
+    "extension_m": 0
+  },
+  "loss": {
+    "kind": "lossless"
+  },
+  "source": {
+    "kind": "flow",
+    "flow_m3_s": [
+      0.001,
+      0
+    ]
+  },
+  "driver": null,
+  "listener": null,
+  "frequencies_Hz": [
+    20,
+    28.583333333333332,
+    40,
+    80,
+    85.75,
+    90,
+    120,
+    142.91666666666666
+  ],
+  "profile": true
+}

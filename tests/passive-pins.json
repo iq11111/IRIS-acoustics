@@ -1,0 +1,90 @@
+{
+  "revision": "1fcd67ed561552de9519e54fc4bbba382b2843e9",
+  "receipt": "29a340a4792fe715e34d87acf5b7a35ac452b94650b1114fbc6b88bce53f97c0",
+  "jobs": {
+    "quick-bp4": {
+      "inputSHA256": "a03a394d266336fe5515678f504b54d1f9be9917bbb339d29e262e7b29d466e9",
+      "outputSHA256": "5192dc9b9182ae0a8890f4746873a2a326b9d945238237544ba6eec3b90ec74a",
+      "status": "pass",
+      "batch": "smoke"
+    },
+    "quick-bp6-parallel": {
+      "inputSHA256": "6607ea4b3c971c4a0633782d66c03c59798acacad031f3346304f0c212d9c484",
+      "outputSHA256": "a0488b9fe117f99861996e86a232ee559f12ed2828621dc56767d1b966170fb9",
+      "status": "pass",
+      "batch": "smoke"
+    },
+    "quick-bp6-series": {
+      "inputSHA256": "793d007c7db007cada0c40bb1edd772901e274ae421503ce88eb544cb2baaf09",
+      "outputSHA256": "26724493e6a5482c6c9e75fa96509daeccde229efb21e938bd2e84cdaa61234f",
+      "status": "pass",
+      "batch": "smoke"
+    },
+    "quick-iso-sealed": {
+      "inputSHA256": "0be0951181402f70b46cc6670e13242b581f063b56cfad86c7e1968e3e3b62f4",
+      "outputSHA256": "fec36a6e33d59e54d820e1c0683ed43c86495d8668d4a90505bd1ec60434d0b6",
+      "status": "pass",
+      "batch": "smoke"
+    },
+    "bp4-g0-q2-d2": {
+      "inputSHA256": "e5ecbf31103f04d63c84566d3325b495f51fa8192e5ee5dd949d0a77a87f78e1",
+      "outputSHA256": "09204c7c319df1fe09df14ac074c24078d22964e5474a0898c8d907856cf7ab4",
+      "status": "pass",
+      "batch": "band"
+    },
+    "bp4-g2-q3-d2": {
+      "inputSHA256": "6f1c7f70d2a0cd53070e10388f998c815675291cb33614aff93a552fc1e4eec9",
+      "outputSHA256": "dc2698901b24af3b6928c58d95ed12bafecff49e8044dc55c336f892690e5680",
+      "status": "pass",
+      "batch": "band"
+    },
+    "bp6-parallel-g0-q1-d2": {
+      "inputSHA256": "4212e9f1a1cd4e3ba7d58490bfe6a329dcb298affebf46054dff2e59a5a47115",
+      "outputSHA256": "701ee1d4f5161a35b0f7c690fe97796a6f8718c7a7a26e021f5199ead3774f21",
+      "status": "pass",
+      "batch": "band"
+    },
+    "bp6-parallel-g2-q3-d2": {
+      "inputSHA256": "815cdf97affc9372ee5240be178a2c5e6f65d7dd317c3e5bd9827b4b807d7466",
+      "outputSHA256": "af8728b11334fab0178fb7f2d9f411756cfda909031a6c97723b6576197c0ac4",
+      "status": "pass",
+      "batch": "band"
+    },
+    "bp6-series-g0-q1-d1": {
+      "inputSHA256": "534a664c8036517dbc03ed60c36ef8b214c50e22760a78d74d4c1da18a0c3466",
+      "outputSHA256": "ac3a719581ab174f07eef2104fb9360625528edcb63f6fa38aa7722a9174323c",
+      "status": "pass",
+      "batch": "band"
+    },
+    "bp6-series-g2-q3-d2": {
+      "inputSHA256": "fd6cea2238bbeff062ff01ceb98da71ae63b941b63a4c80832208fcc59299fde",
+      "outputSHA256": "b34df41aa3cc0128a396fe1f76f3ade26aca1418c218104c3ed206a068ec1292",
+      "status": "pass",
+      "batch": "band"
+    },
+    "pair-face-series-v0-d0": {
+      "inputSHA256": "2fa417656c3072ed0f849c69a6b3b5fdfab2fd6a1add39e53c8a21631840b64d",
+      "outputSHA256": "9f76c337847597d6e5e076933c4c80abb1f85f1eabfba2a09782e817d4b256c6",
+      "status": "pass",
+      "batch": "pair"
+    },
+    "pair-face-parallel-v2-d2": {
+      "inputSHA256": "f7d383694ca66d23b48d236c43b3ee39b9fd49ac53f10f4837bf8ace1879642b",
+      "outputSHA256": "24c5c4345861e61f2e7a5aa6650896b5e38b21eb59c3bdedbe7cb4501124d42d",
+      "status": "pass",
+      "batch": "pair"
+    },
+    "pair-back-parallel-v2-d0": {
+      "inputSHA256": "9529e4d4136d30aa6242c19210536552bd3f06bac3a8af1016cceb03a670d65d",
+      "outputSHA256": "69f2a45c2d9490c0c0882aff511db04880c3cded9c9262caa7a316beea162001",
+      "status": "pass",
+      "batch": "pair"
+    },
+    "pair-tandem-parallel-v2-d2": {
+      "inputSHA256": "97412c5e4169b8239564fe0a0fd5e8cfcf5b69c77fc50dadb95e4afb7e40d11a",
+      "outputSHA256": "cc5481a9e067370f1be352867e51d7e479c4963f719deacc94c252cbf0949e5a",
+      "status": "pass",
+      "batch": "pair"
+    }
+  }
+}

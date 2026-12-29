@@ -129,7 +129,8 @@ const helpOrtho27='<p>Основа — рис. 1 у В. Носова, «Ради
  '<p>Давление в дальней зоне получено сложением комплексных расходов с учётом разности внешних путей. Прямой и тыльный расходы исходно противоположны. Угол между осями 90° не определяет сдвиг фаз. Предел графика выбран с запасом по поперечному размеру и ka ≤ 0,5 для устья. Затухание в канале, дифракция, взаимное влияние излучателей, точная нагрузка устья и вытеснение корзины не учтены. Пики могут быть завышены. Валидации для вашей конструкции нет. Перед изготовлением проверьте импеданс и АЧХ опытного образца.</p>'+
  '<p><a href="https://ivk-audio.ru/static/doc/0000/0000/0137/137026.ebp071q0y3.pdf#page=19" rel="noopener noreferrer" target="_blank">В. Носов · перепечатка ↗</a> · <a href="https://patentimages.storage.googleapis.com/f0/7a/86/2deafd0a9ce0d3/RU2237981C2.pdf#page=9" rel="noopener noreferrer" target="_blank">Патент RU2237981C2 · рис. 4–5 ↗</a> · <a href="https://doc.comsol.com/6.3/doc/com.comsol.help.aco/aco_ug_pressure.05.174.html" rel="noopener noreferrer" target="_blank">Импеданс устья ↗</a></p>';
 let oDesk27=null;
-function openNosov26(){
+function openNosov26(){return SwitchR2.choose('ortho',firstNosovR2)}
+function firstNosovR2(){
  if(p.ortho27)return;
  let source;
  try{source=Isobaric29.single(p)}catch(e){return notify(e.message)}
@@ -138,7 +139,8 @@ function openNosov26(){
  const original={...a,height:Math.max(95,Math.min(3000,a.height??round(a.ratio*p.diam)))};
  const geom=noGeo26(source,original);
  const fitted=(!geom.mounted||!p.nosov26&&geom.issues.length)?NosovFit29.fit(source,original):null;
- remember();p={...source,ortho27:true,nosov26:fitted||original};
+ const next=SwitchR2.stage({...source,ortho27:true,nosov26:fitted||original});
+ remember();p=next;
  render();window.scrollTo(0,0);
  if(fitted)notify(NosovFit29.notice(original,fitted))
 }

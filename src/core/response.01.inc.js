@@ -103,8 +103,20 @@ function simulate(p) {
   p=ProjectInputs2.withShape(p,!shaped?null:fromEditor?
     globalThis.irisShape29?.solverSnapshot?.(p):legacyLayout29(p));
   // This is the effective-input seam. Raw projects enter through working().
+  if(DuctProject.accepts(p)){
+    try{return DuctProject.legacy(p)}
+    catch(e){
+      // Keep the exact machine-readable cause through the host boundary.
+      if(!e.code||!e.path)throw e;
+      const overlap=['BASKET_OUTSIDE','MOUTH_OVERLAP','BASKET_OVERLAP','DUCT_BASKET_COLLISION','BASKET_COLLISION'].includes(e.code);
+      const problem=overlap?'Проверьте габариты и зазор между корзиной, магнитом и портом. / Check basket, motor and port clearance.':
+        'Проверьте размеры, стенку и длину щели. / Check slot dimensions, wall and length.';
+      e.message=problem+' '+e.message;
+      throw e;
+    }
+  }
   if(ArrayProject.multi(p))return ArrayProject.legacy(p,p.foam20?foamGeometry20(p):null);
-  if(Drivers29.mixed(p))throw new RangeError('Смешанное соединение требует прямоугольного ЗЯ или ФИ с одной прямой круглой трубой. / Mixed wiring requires a rectangular sealed or single straight round vented cabinet.');
+  if(Drivers29.mixed(p))throw new RangeError('Смешанное соединение требует прямоугольного ЗЯ или ФИ с одной прямой трубой либо простой прямой или Г-образной щелью. / Mixed wiring requires a rectangular sealed box or one supported straight or L vent.');
   if(SealedProject.accepts(p))return SealedProject.legacy(p,p.foam20?foamGeometry20(p):null);
   if(VentedProject.accepts(p)){
     const r=VentedProject.legacy(p,p.foam20?foamGeometry20(p):null);
@@ -112,6 +124,14 @@ function simulate(p) {
     return r;
   }
   const pr=p.activePR25&&!p.fold&&!p.vent&&!p.bp22&&!p.horn?PR25.clean(p.pr25):null;
+  const prExclusion=pr?PassiveProject.exclusion(p,pr):null;
+  if(pr&&!prExclusion){
+    try{return PassiveProject.legacy(p,pr)}
+    catch(e){
+      if(e.code&&e.path)e.message='Проверьте параметры ПИ, объём и зазоры. / Check PR, volume and clearances. '+e.message;
+      throw e;
+    }
+  }
   // Common piston velocity, uniform chamber pressure, matched heads and
   // equal drive polarity. Sd and Vas add. C_total=C/N, M_total=N*M.
   // BL follows from Qes and the equivalent winding. Excursion is per cone.
@@ -213,14 +233,9 @@ function simulate(p) {
       // long sides into subintervals no wider than one wavelength at 1 kHz.
       function region(xc,yc,rw,rh,frac) {
         if (!(rw>0 && rh>0 && frac>0)) return;
-        const nx=Math.min(24,Math.ceil(rw/c)), ny=Math.min(24,Math.ceil(rh/c));
-        for (let u=0;u<nx;u++) for (let v=0;v<ny;v++) {
-          for (let i=0;i<6;i++) for (let j=0;j<6;j++) {
-            const dx=(xc-(mic?mic[0]:w/2)+rw*((nodes[i]+u)/nx-0.5))/1000-(mic?0:lateral-offset26);
-            const dy=(yc-(mic?mic[1]:h/2)+rh*((nodes[j]+v)/ny-0.5))/1000;
-            point(Math.hypot(axial,dx,dy),frac*weights[i]*weights[j]/(nx*ny));
-          }
-        }
+        const dx=(xc-(mic?mic[0]:w/2))/1000-(mic?0:lateral-offset26);
+        const dy=(yc-(mic?mic[1]:h/2))/1000;
+        DuctLoadSI.quadrature(dx,dy,axial,rw/1000,rh/1000,c,(path,v)=>point(path,frac*v));
       }
       if (!geo.windows.length) region(x,y,sw,sh,1);
       else for(const window of geo.windows){
@@ -439,7 +454,7 @@ function simulate(p) {
     }
   }
   const f3=TransducerSI.sweep(src?.frequency?[src.frequency]:TransducerSI.grid513(),sample,rows,angles,1000);
-  const answer28={...(pr?{prLitres,pr25:{fp:prModel.fp,paths:prOut.map(a=>a.r),R:prModel.R,Cab}}:{}),...(foamCalc20?{foamCalc20}:{}),gross,net,netEq,gamma,qa,portLitres,eqD,leff,fb,fc,qtc,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
+  const answer28={...(pr?{prLitres,pr25:{engine:'legacy',reason:prExclusion,fp:prModel.fp,paths:prOut.map(a=>a.r),R:prModel.R,Cab}}:{}),...(foamCalc20?{foamCalc20}:{}),gross,net,netEq,gamma,qa,portLitres,eqD,leff,fb,fc,qtc,qts,f3,rows,mms:M*1000,cms:C*1000,bl,
           ...(multi?{ports20:multi.map(({ref,shape},i)=>({...ref,r:outlets[i].r,area:shape.a,leff:shape.leff,litres:shape.dispMm3/1e6,gap:shape.topGap,
             share:Math.hypot(...atFb.shares[i]),peak:Math.max(...rows.map(z=>z.portPeaks[i])),gapPeak:Math.max(...rows.map(z=>z.gapPeaks[i]))}))}:{}),
           portR,portQ,portLoss,gap13,
@@ -449,6 +464,8 @@ function simulate(p) {
     answer28.foamCalc20={...foamCalc20,
       cutouts29:{forLayout:liningKey29(original21),frames:original21.apertures29}};
   }
+  if(original21.vent)answer28.duct3c={mode:'legacy',reason:original21.slot?
+    DuctProject.exclusion(original21):'OTHER_PORT'};
   return answer28;
 }
 if (typeof module !== 'undefined' && module.exports) {

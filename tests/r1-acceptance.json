@@ -1,0 +1,14 @@
+{
+  "schema": "iris.r1.acceptance/1",
+  "base": "68b0aa581333b39b3c593f8cd483f57207b25aab",
+  "public": "cf56b1d3e2962a3fd9eb8e60935b9ae35c00835c",
+  "scope": "Small-signal sealed and straight round vent, 1/2/4 identical drivers, homogeneous arrays. No change to equations or project formats.",
+  "oracle": "tests/ema-acceptance.json#comparison/SI",
+  "identities": {"absolute": 1e-10, "relative": 1e-10},
+  "point_difference_dB": 1e-10,
+  "far_field_disk_difference_dB": 0.001,
+  "axis_disk_relative": 0.00001,
+  "aim": "20 log10(2) = 6.020599913279624 dB for V at fixed geometry. Point-source R and half/full space ratios only at fixed volume flow. Finite on-axis piston evaluated with Rayleigh integral. SPL re 20 uPa RMS, exp(+jwt).",
+  "ui": {"CSV_6dp": 5.001e-7, "volts_2dp": 0.005001, "spl_2dp": 0.005001, "environment_1dp": 0.050001},
+  "witness": "10 V rms, Rs=0, bypass, Re=4 ohm per head, f=100 Hz, front pair. Parallel and series must both report 10.00 V on the terminals. Independent of displayed SPL. Same Chromium should have identical native CSV per case."
+}

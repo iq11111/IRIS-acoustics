@@ -82,11 +82,18 @@ function syncBoxStats10(){
 ;// Coupled enclosure audit. Local edits affect neither the design nor the
 // rigid reference until the user expressly saves the seam specifications.
 function openFlex13(start){
- if(DW29.any(p))return notify('Сначала верните динамики на фасад.');
+ if(p.flare==='rogozhin-v1')return RogUI.panelWarning();
+ const english=document.documentElement.lang==='en';
+ if(shape29.active(p))return notify(english?
+   'Coupled analysis needs a rectangular cabinet. Use Stiffness for individual face maps.':
+   'Для расчёта сборки нужен прямоугольный короб. Карты отдельных граней есть в «Жёсткости».');
+ if(DW29.any(p)&&(p.fold||Drivers29.count(p)!==1||!(p.cut>0)))return notify(english?
+   'A non-front mount requires one driver with a known cutout in a sealed or vented box.':
+   'Для расчёта сборки с головкой вне фасада нужен ЗЯ или ФИ с одной головкой и известным вырезом.');
  if((Dock26.active(p)||Elbow29.rotated(p))&&port().gap13?.blocked)return notify('Для расчёта вибраций укоротите перекрытый канал.');
  if(p.bp22)return bp22Blocked();
  if(!result||geometry?.error)return notify('Сначала исправьте геометрию и проверьте расчёт АЧХ.');
- const dark=isDark12(),g=geometry,job=structuredClone(workerJob2(p,g,cooling));
+ const dark=isDark12(),g=geometry,job=structuredClone(workerJob2(VariantsR2.bare(p),g,cooling));
  const {q}=ProjectInputs2.read(job),opened=projectClock2.token();
  let ticket=null;
  const currentProject=()=>projectClock2.current(opened);
@@ -122,7 +129,7 @@ function openFlex13(start){
  '<div id="fxReadings" aria-live="polite"></div><div id="fxNotes"></div></section>'+
  '<section class="fxCard fxHardware" id="fxHardware"><div class="fxBar fxTabs14"><button id="fxTabAssembly">Сборка</button><button id="fxTabMass">Масса и крепление</button></div>'+
  '<div class="fxSpecs">'+controls.map(control).join('')+'</div>'+
- '<p class="fxMass14">Задайте массу одной головки целиком или общую массу рам с магнитами без подвижных деталей. ЦТ рамы от середины фасада, плюс внутрь. Жёсткость всех креплений вдоль оси, 0 для жёсткой связи.</p><p class="fxMass14"><b>Четыре опоры.</b> Введите вертикальную жёсткость одной опоры. При 0 корпус свободен. Опоры отстоят на 10 % от краёв дна. Основание неподвижно. Для сравнения выберите «Со свободным корпусом».</p>'+
+ '<p class="fxMass14">Задайте массу одной головки целиком или общую массу рам с магнитами без подвижных деталей. Глубину центра тяжести рамы отсчитывайте от середины толщины стенки установки вглубь корпуса. Жёсткость всех креплений вдоль оси, 0 для жёсткой связи.</p><p class="fxMass14"><b>Четыре опоры.</b> Введите вертикальную жёсткость одной опоры. При 0 корпус свободен. Опоры отстоят на 10 % от краёв дна. Основание неподвижно. Для сравнения выберите «Со свободным корпусом».</p>'+
  '<label class="fxMass14 fxQuality">Сравнить<select id="fxCompare14"><option value="">Не сравнивать</option><option value="bare">Без массы рамы</option><option value="rigid">С жёстким креплением</option><option value="free29">Со свободным корпусом</option></select></label>'+
  '<div class="fxMass14" id="fxMassInfo"></div>'+
  '<label class="fxMass14 fxQuality">На весах в сборе, кг<input id="fxScaleKg" type="number" step="any" min="0.001" placeholder="Для сверки"></label>'+
@@ -200,8 +207,10 @@ function openFlex13(start){
   if(q.airShapeLitres29)f('Notes').textContent+=' Объём полости учтён. Для вибраций и опор использована прямоугольная оболочка по габаритам. Наклон панелей не учитывается.';
   f('Notes').classList.toggle('warn',point.f>limit||!!q.airShapeLitres29);
   const um=x=>fmt(x,x<.1?4:2);
-  let t='Фасад, пик '+um(point.frontUm)+' мкм';
-  if(info.reference)t+=' против '+um(point.frontRef)+' мкм · ΔSPL '+signed(point.spl-point.massRef)+' дБ';
+  const face=point.mountFace||'front';
+  const wall=(english?{left:'Left',right:'Right',top:'Top',bottom:'Bottom',front:'Front',back:'Rear'}:wallNames())[face];
+  let t=esc(wall)+(english?', peak ':', пик ')+um(point.plateUm??point.frontUm)+(english?' µm':' мкм');
+  if(info.reference)t+=(english?' vs ':' против ')+um(point.plateRef??point.frontRef)+(english?' µm · ΔSPL ':' мкм · ΔSPL ')+signed(point.spl-point.massRef)+(english?' dB':' дБ');
   if(point.frameUm!=null)t+='<br>Рама '+um(point.frameUm)+' · обод '+um(point.rimUm)+' · ход крепления '+um(point.mountUm)+' мкм';
   if(info.footK>0){
    const force=x=>x===0?'0 Н':x>=1?fmt(x,3)+' Н':x>=1e-3?fmt(x*1e3,3)+' мН':fmt(x*1e6,3)+' мкН';

@@ -108,6 +108,11 @@ function bp22Bounds(){return {rear:[5,3000],df:[10,600],dr:[10,600],lf:[3,3000],
 function bp22Clean(b){
  if(b==null)return null;
  if(![4,6].includes(b.order)||Array.isArray(b))throw Error('Неизвестный тип бандпасса.');
+ if(!ChamberProject.legacyTopology(b)){
+   const en=typeof document!=='undefined'&&document.documentElement.lang==='en';
+   throw Object.assign(new Error(en?'Unknown bandpass settings. The editor supports BP4 and parallel BP6 only.':
+     'Неизвестные параметры бандпасса. Редактор поддерживает БП4 и параллельный БП6.'),{edition:true,canTransfer:false});
+ }
  const out={order:b.order};
  for(const [k,[a,z]] of Object.entries(bp22Bounds())){
   if(!Number.isFinite(b[k])||b[k]<a||b[k]>z)throw Error('Проверьте поле бандпасса '+k);
@@ -133,27 +138,17 @@ function bp22Default(q,order){
  slot:false,floor:false,rib:false,bend:false,ribUp:false,stiffeners:[],foam20:null,shape29:null,solid18:null,ports20:null,fins18:null,twin21:null,...(q.side22?{side22:null}:{}),
  rated21:q.twin21?null:q.rated21,qw19:null}
 }
+function bp3dExtras(q){
+ let contour=null;
+ if(q.contour29){
+  const [l,t,r,b]=Frame29.margins({...q,t:0});
+  contour={depth_m:2*Math.max(l,r)/1000,height_m:2*Math.max(t,b)/1000,cutArea_m2:Frame29.area(q.contour29.cut)/1e6};
+ }
+ return {contour,frontRibs_L:bp29Ribs(q,true),rearRibs_L:bp29Ribs(q,false),
+   frontInset_mm:driverExtension(q)+(q.xmax||0),rearInset_mm:Math.max(0,q.depth-q.t)+q.ventMin};
+}
 function bp22Layout(q){
- const b=q.bp22,{w,h,t,d,speed:c}=q,H=h-2*t,Z=d-2*t,cut=t+b.rear,top=w-3*t-b.rear;
- const {qa,gamma}=fillParameters(q);
- // A positive extra displaces front air. A dished cone gives a negative
- // correction here. The rear volume is already net of the entered Vd.
- const build=(front,width,enabled)=>{
-  const D=enabled?(front?b.df:b.dr):0,L=enabled?(front?b.lf:b.lr):0;
-  const gross=width*Z*H/1e6,port=enabled?Math.PI*(D/2+3)**2*(L-t)/1e6:0;
-  const ribs=bp29Ribs(q,front);
-  const V=gross-port-ribs-(front?b.extra:q.disp+q.brace),leff=L+b.end*D;
-  const area=Math.PI*D*D/4e6;
-  const fb=enabled&&V>0?c/(2*Math.PI)*Math.sqrt(1e6*area/(leff*V*gamma)):0;
-  const inset=(front?driverExtension(q)+(q.xmax||0):Math.max(0,q.depth-t)+q.ventMin);
-  const x=front?w-t-(width-inset)/2:t+(width-inset)/2,y=h/2;
-  const path=Math.hypot(q.dist*Math.cos(q.angle*Math.PI/180),q.dist*Math.sin(q.angle*Math.PI/180)-(x-w/2)/1000);
-  return {D,L,width,gross,port,ribs,V,leff,fb,area,x,y,path,inset,gap:d-t-L,
-   ql:front?b.qf:b.qr,qp:front?b.pf:b.pr,free:width-inset-D-6};
- };
- const rear=build(false,b.rear,b.order===6),front=build(true,top,true);
- const panel=t*H*Z/1e6;
- return {rear,front,H,Z,cut,panel,gross:(w-2*t)*Z*H/1e6,qa,gamma,order:b.order}
+ return ChamberProject.layout(q,bp3dExtras(q));
 }
 function bp22Fault(q,g=bp22Layout(q)){
  if(q.fold||q.horn||q.vent||q.twin21||q.ports20||q.foam20)return 'Для БП нужна отдельная перегородка с одним излучателем. Снимите несовместимые элементы.';
@@ -166,95 +161,15 @@ function bp22Fault(q,g=bp22Layout(q)){
   if(a.width<=0||a.V<=0)return name+' не имеет свободного объёма. '+(front?'Увеличьте ширину короба.':'Отодвиньте перегородку вправо.');
   if(a.D&&(a.L<q.t||a.gap<=0))return name+'. Длина трубы от плоскости фасада должна быть не меньше толщины панели и не доходить до задней стенки.';
   if(a.D&&a.D+6>g.H)return name+'. Труба не помещается по высоте.';
-  if(a.width<=a.inset||a.D&&a.free<0)return name+'. Недостаточно места с учётом динамика и трубы. '+(front?'Увеличьте ширину короба или сдвиньте перегородку влево.':'Сдвиньте перегородку вправо или уменьшите Ø трубы.');
+  if(a.width<=a.inset||a.D&&a.free< -1e-8)return name+'. Недостаточно места с учётом динамика и трубы. '+(front?'Увеличьте ширину короба или сдвиньте перегородку влево.':'Сдвиньте перегородку вправо или уменьшите Ø трубы.');
  }
  return ''
 }
 function bp22Solve(q, roomHz){
- const b=q.bp22,g=bp22Layout(q),fault=bp22Fault(q,g);
+ const extras=bp3dExtras(q),g=ChamberProject.layout(q,extras),fault=bp22Fault(q,g);
  if(fault)throw new RangeError(fault);
- const {rear,front,gross,gamma,qa}=g,{fs,qms,qes,re,rs,le,volts,dist,speed:c}=q;
- const tau=2*Math.PI,rho=q.tsData?.bulk?q.tsData.bulk/(c*c):1.204,S=q.sd/1e4,ws=tau*fs;
- const C=q.vas/1000/(rho*c*c*S*S),M=1/(C*ws*ws),R=ws*M/qms,bl2=ws*M*re/qes,bl=Math.sqrt(bl2);
- const db=x=>20*Math.log10(Math.max(1e-12,x)),mag=([a,b])=>Math.hypot(a,b);
- const add=([a,b],[x,y])=>[a+x,b+y],mul=([a,b],[x,y])=>[a*x-b*y,a*y+b*x];
- const inv=([a,b])=>{const z=a*a+b*b;return [a/z,-b/z]},scale=([a,b],k)=>[a*k,b*k];
- const ref=rho*S*bl/(tau*dist*M*(re+rs)),refSpl=db(volts*ref/2e-5),peak=Math.SQRT2*volts;
- function chamber(a){
-  const Cb=a.V*.001*gamma/(rho*c*c),w0=a.fb?tau*a.fb:ws;
-  const Mp=a.D?rho*a.leff*.001/a.area:0,Rp=w0*Mp/a.qp,G=w0*Cb/a.ql,Ra=qa?1/(qa*w0*Cb):0;
-  Object.assign(a,{Cb,Mp,Rp,G,Ra});
-  return w=>{
-   const Yp=Mp?inv([Rp,w*Mp]):[0,0],Yc=inv([Ra,-1/(w*Cb)]);
-   const Z=inv(add(add(Yc,Yp),[G,0]));
-   const u=w*(a.path-dist)/c;
-   return {Z,Yp,k:[Math.cos(u)/a.path,-Math.sin(u)/a.path]}
-  }
- }
- const F=chamber(front),B=chamber(rear);
- const limitHz=Math.min(c*500/Math.max(g.H,g.Z,front.width,rear.width),c*250/Math.max(front.leff,rear.leff));
- const rows=[],angles=[];
- function sample(f){
-  const w=tau*f,fr=F(w),rr=B(w);
-  const filter=(cut,high)=>{const x=f/cut;return scale(inv([1-x*x,Math.SQRT2*x]),high?-x*x:1)};
-  const U=mul(q.hp>0?filter(q.hp,true):[1,0],q.lp>0?filter(q.lp,false):[1,0]);
-  const Zm=add([R,w*M-1/(w*C)],scale(add(fr.Z,rr.Z),S*S));
-  const Z0=q.tsData?.fit?TsBench.branch(q,w):[re,w*le/1000];
-  const Z=add(Z0,scale(inv(Zm),bl2)),I=mul(U,inv(add(Z,[rs,0]))),v=scale(mul(I,inv(Zm)),bl);
-  const Ud=scale(v,S),Pf=mul(Ud,fr.Z),Pr=scale(mul(Ud,rr.Z),-1);
-  const Uf=mul(Pf,fr.Yp),Ur=mul(Pr,rr.Yp),airF=peak*mag(Uf)/front.area,airR=rear.D?peak*mag(Ur)/rear.area:0;
-  const pf=mul([0,f*rho],mul(fr.k,Uf)),pr=mul([0,f*rho],mul(rr.k,Ur)),pa=add(pf,pr);
-  const arg=a=>Math.atan2(a[1],a[0])*360/tau;
-  const phase=arg(pa),power=(mag(I)*volts)**2*re;
-  return {f,db:db(mag(pa)/ref),spl:db(mag(pa)*volts/2e-5),z:mag(Z),zPhase:arg(Z),
-   power,exc:peak*mag(v)*1000/w,air:Math.max(airF,airR),airF,airR,airMean:Math.max(airF,airR),
-   phase,gd:0,bp29delta:peak*Math.hypot(Pf[0]-Pr[0],Pf[1]-Pr[1]),wallPa:peak*Math.max(mag(Pf),mag(Pr)),phaseF:arg(pf),phaseR:arg(pr),
-   splF:db(mag(pf)*volts/2e-5),splR:rear.D?db(mag(pr)*volts/2e-5):null,
-   state22:{I,v,Uf,Ur,Pf,Pr,pf,pr,U}}
- }
- // RMS 2π pressure referred to 1 m, exp(+jωt). The room applies
- // propagation from each mouth once. Rear polarity is already in Ur.
- // Use the largest mouth as the common scale, never a sum at a null.
- if(roomHz)return {rows:roomHz.map(f=>{
-  const {state22:{I,v,Uf,Ur},exc,spl:bpBase}=sample(f);
-  const ports=(rear.D?[[front,Uf],[rear,Ur]]:[[front,Uf]]).map(([port,flow])=>
-   ({dx:(port.x-q.w/2)/1000,p:mul([0,f*rho*volts],flow)}));
-  const amp=Math.max(1e-12,...ports.map(a=>mag(a.p)));
-  const bpPorts=ports.map(({dx,p:[x,y]})=>({dx,re:x/amp,im:y/amp}));
-  const force=scale(add(mul([R,-1/(tau*f*C)],v),scale(I,-bl)),volts);
-  return {f,bpPorts,bpBase,spl:db(amp/2e-5),phase:0,sourcePhase:0,exc,force}
- }),limitHz};
- const n=512;
- for(let i=0;i<=n;i++){
-  const row=sample(10*100**(i/n)),ph=row.phase*tau/360;
-  rows.push(row);angles.push(i?ph+tau*Math.round((angles[i-1]-ph)/tau):ph)
- }
- for(let i=0;i<=n;i++){
-  const j=Math.max(1,Math.min(n-1,i)),a=rows[j].f-rows[j-1].f,b=rows[j+1].f-rows[j].f;
-  const lo=(angles[j]-angles[j-1])/a,hi=(angles[j+1]-angles[j])/b;
-  rows[i].gd=-(lo*b+hi*a+2*(rows[i].f-rows[j].f)*(hi-lo))*1000/((a+b)*tau)
- }
- // Find the connected half-power band around the strongest in-range peak.
- const useful=rows.filter(z=>z.f<=limitHz);
- if(useful.length<2)throw new RangeError('Размеры выходят за пределы применимости модели.');
- const i=useful.reduce((m,a,j)=>a.db>useful[m].db?j:m,0),max=useful[i];
- const threshold=max.db-10*Math.log10(2);
- function edge(dir){
-  let j=i;
-  while(useful[j]&&useful[j].db>=threshold)j+=dir;
-  if(!useful[j])return null;
-  let l=useful[j].f,h=useful[j-dir].f;
-  for(let n=0;n<16;n++){const m=(l+h)/2;if(sample(m).db<threshold)l=m;else h=m}
-  return (l+h)/2
- }
- const f3=edge(-1),fHi=edge(1),net=front.V+rear.V;
- Object.assign(g,{fHi,peakHz:max.f,peakDb:max.db,threshold,openPeak:i===0||i===useful.length-1,
-  split:useful.some(x=>x.db>=threshold&&((f3&&x.f<f3)||(fHi&&x.f>fHi)))});
- return {bp22:g,gross,net,netEq:net*gamma,gamma,qa,portLitres:front.port+rear.port,eqD:front.D,
-  leff:front.leff,fb:front.fb,fc:null,qtc:null,qts:1/(1/qms+1/qes),f3,rows,mms:M*1000,cms:C*1000,bl,
-  portR:front.Rp,portQ:front.qp,limitHz,rDriver:dist,rPort:front.path,refSpl}
+ return ChamberProject.solve(q,extras,g,roomHz);
 }
-
 function bp22Switch(order){
  if(p.bp22?.order===order)return;
  if(p.twin21)return notify('Для БП выберите одну головку. Соединение двух камер с парой требует отдельного расчёта.');
@@ -278,7 +193,7 @@ function bp22Editor(){
  '<details class="bp22loss"><summary>Вытеснение, торцы и потери</summary><div class="grid">'+fieldB('extra','Спереди ±','л')+field('brace').replace('Распорки','Распорки сзади')+
  fieldB('end','Поправка','×D')+fieldB('qf','QL передней','')+fieldB('qr','QL задней','')+fieldB('pf','Qp спереди','')+(b.order===6?fieldB('pr','Qp сзади',''):'')+
  '</div><p>Корзина вычтена сзади. Спереди задайте вычет со знаком плюс или добавочный объём под конусом со знаком минус. QL задаёт потери камеры, Qp — трубы. Чем меньше Q, тем сильнее потери.</p></details>'+
- '<div id="bp22band"></div><button id="bp22about" type="button" class="outline full">Как читать результат</button>')
+ '<small id="bp3dNetwork" translate="no"></small><div id="bp22band"></div><button id="bp22about" type="button" class="outline full">Как читать результат</button>')
  function gridB(){return field('w')+field('h')+field('d')+field('t')+field('airlimit')}
 }
 function bp22Bind(){
@@ -331,6 +246,7 @@ function bp22Target(type,key){
 }
 function bp22Hz(n){return n>0?fmt(n,1)+' Гц':'—'}
 function bp22Band(r){
+ if(r?.bp22?.cancelled)return document.documentElement.lang==='en'?'Complete cancellation at the listener. No passband.':'В точке наблюдения полное гашение. Полоса не определена.';
  return !r?'—':(r.bp22.openPeak?'Пик вне диапазона':'−3 дБ от пика · '+bp22Hz(r.f3)+' — '+bp22Hz(r.bp22.fHi))
 }
 function bp22Stats(){
@@ -342,19 +258,32 @@ function bp22Stats(){
   $('bp22read'+id).textContent=(id==='f'?'Передняя':'Задняя')+' · '+(a.V>0?fmt(a.V,2)+' л':'—')+' · '+(a.D?'Fb '+bp22Hz(a.fb)+(result?' · '+fmt(valueAt(result,id==='f'?'airF':'airR'),2)+' м/с':''):'закрыта');
  }
  $('bp22band').textContent=result?.bp22?bp22Band(result):'';
+ const label=$('bp3dNetwork'),view=result?.chambers3d;
+ if(label){
+   const en=document.documentElement.lang==='en';
+   const pair=view?.topology==='bp6-parallel';
+   const title=pair?(en?'BP6 · parallel outlets':'БП6 · параллельные выходы'):(en?'BP4 · one outlet':'БП4 · один выход');
+   label.hidden=!!warn||!view;
+   label.textContent=label.hidden?'':(en?'3D · ':'3Г · ')+title+
+      (en?' · lumped model to ':' · компактная модель до ')+fmt(view.compact_Hz,1)+
+      (en?' Hz. The curve above this is extrapolated. Band search to ':' Гц. Выше этой частоты — экстраполяция. Поиск полосы до ')+
+      fmt(view.legacyWindow_Hz,1)+(en?' Hz.':' Гц.')+
+      (view.diagnostics.some(d=>d.code==='UNKNOWN_CUTOUT')?(en?' Cutout unspecified. Check the fit.':' Вырез не задан. Проверьте посадку.'):'')+
+      (view.restrictedEnd?(en?' Narrow gap. Fixed end correction only.':' Малый зазор. Учтена только заданная поправка торца.'):'');
+ }
 }
 function bp22Physics(){
  return '<p>Динамик нагружен с двух сторон. Удлинение трубы повышает инерцию воздуха и обычно снижает Fb. Положение перегородки меняет объёмы в противоположных направлениях. В БП‑6 при равных давлениях в противофазе появляется провал.</p>'+
  '<p>Линейная оценка для малых сигналов в дальней зоне портов. В каждой полости применяется схема Тиля — Смолла. Методика потерь описана в работе R. H. Small, Vented-Box Loudspeaker Systems, Part I, JAES 21, 1973. Нужны Fs, Qes, Qms, Re, Vas, Sd, размеры камер и труб. Для уточнения задайте Le, вытеснения и потери по замеру.</p>'+
  '<p>C = γV/(ρc²), M = ρ(L + kD)/S, Fb = 1/(2π√(MC)). Трубы прямые, стенка 3 мм. k — суммарная поправка торцов. Потери трубы R = ωbM/Qp, камеры G = ωbC/QL, для закрытой опорная частота Fs. Qa и γ одинаковы для двух камер. QL и Qp оценочные, потери не излучают.</p>'+
  '<p>Давление в 2π для точечных выходов пропорционально jρf Σ(Uᵢ exp(−jkΔrᵢ)/rᵢ). Uᵢ — объёмные скорости выходов с противоположными знаками возбуждения. Общая задержка исключена. Ноль АЧХ соответствует массовой полке головки. Полоса −3 дБ указана вокруг сильнейшего пика с фильтрами.</p>'+
- '<p>Граница на графике определяется первой осевой модой или четвертью волны в трубе. Достоверность падает уже при приближении к ней. Сопоставьте SPL и Z с замерами до изготовления. Не учтены распределённые моды, дифракция, взаимное излучение, шум, нелинейность и гибкость стенок. БП‑6 параллельный, один динамик. Раздельное заполнение, последовательная схема и связанная изобарическая пара в этой модели не поддерживаются. Колебания перегородки и рёбер в АЧХ не учитываются.</p>'
+ '<p>Сохраняем прежнее окно поиска полосы до первой осевой моды или четверти волны в трубе. Оценка сосредоточенной модели дополнительно ограничена условием kL ≤ 0,5 по физической длине каждой трубы. Это ориентир, экспериментальной проверки нет. Сопоставьте SPL и Z с замерами до изготовления. Не учтены распределённые моды, дифракция, взаимное излучение, шум, нелинейность и гибкость стенок. БП‑6 параллельный, один динамик. Раздельное заполнение, последовательная схема и связанная изобарическая пара в этой модели не поддерживаются. Колебания перегородки и рёбер в АЧХ не учитываются.</p>'
 }
 function bp22Report(){
  const r=result,g=r?.bp22;
  if(!g)return '<p>'+esc(bp22Fault(p)||'Проверьте проект.')+'</p>';
  const s1=(x,u=' л')=>fmt(x,2)+u;
- return '<p><b>'+bp22Name(p)+'</b> · '+bp22Band(r)+' · ориентир применимости до '+bp22Hz(r.limitHz)+'.</p>'+
+ return '<p><b>'+bp22Name(p)+'</b> · '+bp22Band(r)+' · компактная модель до '+bp22Hz(r.chambers3d.compact_Hz)+' · окно поиска полосы до '+bp22Hz(r.limitHz)+'.</p>'+
  table(['Камера','Справа · перед','Слева · тыл'],[
  ['Брутто',s1(g.front.gross),s1(g.rear.gross)],['Труба внутри',s1(g.front.port),s1(g.rear.port)],
  ['Нетто',s1(g.front.V),s1(g.rear.V)],['Fb',bp22Hz(g.front.fb),bp22Hz(g.rear.fb)],
@@ -379,7 +308,7 @@ function bp22Issues(){
  }
  if(!b.rear.D&&cooling.minGap<p.ventMin)add('Мал зазор за магнитом. Увеличьте ширину задней камеры.');
  if(b.split)add('В полосе есть провал ниже −3 дБ. Границы показаны для сильнейшего пика.');
- if(b.peakDb<=-230)add('Полное гашение. Фаза, задержка и полоса не определены. −240 дБ — численный порог отображения.');
+ if(b.cancelled)add('Полное гашение. Фаза, задержка и полоса не определены. −240 дБ — численный порог отображения.');
  else if(b.openPeak||!result.f3||!b.fHi)add('Одна из границ −3 дБ не найдена в пределах модели. Проверьте график и настройки.');
  if(!p.xmax||!p.pe)add('Не задан Xmax или Pe. Заполните паспортные ограничения.','warn','speaker');
  return out

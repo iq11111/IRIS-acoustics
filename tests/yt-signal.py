@@ -7,6 +7,10 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 from browser import download, local_app, params, reopen
+from q1_history import clear_volts, historical
+
+if __name__ == "__main__":
+    historical("YT-01")
 
 
 def numeric(page, field, value):
@@ -27,13 +31,11 @@ def wizard(page):
         fill("#iw_" + field, str(value))
     click("#iwUnit")
     expect(el("#iw_watts")).to_be_disabled()
-    fill("#iw_rated21", "4")
-    fill("#iw_watts", "25")
-    click("#iwUnit")
-    numeric(page, "#iw_volts", 10)
+    clear_volts(page)
     for raw in ["", "0", "-3", "abc", "501"]:
-        fill("#iw_volts", raw)
-        click("#iwUnit")
+        if raw:
+            fill("#iw_volts", raw)
+            click("#iwUnit")
         expect(el("#iw_watts")).to_have_value("")
         click("#iwNext")
         expect(el("#iw_watts")).to_be_focused()

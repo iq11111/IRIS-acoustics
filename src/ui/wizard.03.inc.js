@@ -308,7 +308,7 @@
    if(!proposed&&(window.irisLanguage?.source(q('Next'))??q('Next').textContent)==='Пересчитать'){calculate();return}
    if(!proposed){exit();notify('Черновик остался в мастере до закрытия вкладки. Проект не изменён.');return}
    try{
-    const proposal=validate({...proposed,duo29:null,overlays29:null});
+    const proposal=ChartR2.fromWizard(validate({...VariantsR2.bare(proposed),duo29:null,overlays29:null}),dlg);
     plainShape={...base};lastMaze={};sheet='model';tab='box';curve='db';page='report';view.selected=0;
     view.lid=false;view.cool=false;view.exploded=false;view.wire=false;xray=false;scene.xray(false);
     powerMode21=state.watts&&!!proposal.rated21;replace(proposal,true);if(p!==proposal)throw Error('Проверьте размеры и геометрию.');

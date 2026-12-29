@@ -147,7 +147,7 @@ const EMAFlowSI=((m,base)=>{
             warn('CHECK_EQUIVALENT_DISKS',{ids:[h.id,s.heads[j].id]});
         }
         const p=single.port;
-        if(p&&p.face===a.face&&Math.hypot(a.x_m-p.x_m,a.y_m-p.y_m)<r+p.bore_m/2+p.wall_m)
+        if(p?.kind==='straight-round'&&p.face===a.face&&Math.hypot(a.x_m-p.x_m,a.y_m-p.y_m)<r+p.bore_m/2+p.wall_m)
           warn('CHECK_APERTURE_OVERLAP',{id:h.id});
       }
     }

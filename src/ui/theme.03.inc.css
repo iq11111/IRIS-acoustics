@@ -52,6 +52,23 @@
 @media(max-width:660px){#qwOutlet28 button,#qwOutlet28 .tick{min-height:44px}}
 #qwOutlet28 summary{cursor:pointer;font-size:12px}
 #qwOutlet28 p{font-size:12px;line-height:1.45}
+.rog3e{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#rogLaunch{margin:0 0 9px;border-color:var(--brand,#14877f)}
+.rog3e p{font-size:12.5px;line-height:1.45;margin:8px 0}
+.rog3e button{white-space:normal;min-height:36px}
+.rogGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+.rogGrid>div{border-radius:8px;border:1px solid var(--line);background:var(--soft);display:grid;gap:2px;padding:7px 2px;text-align:center;font-size:12px}
+.rogGrid span,.rogGrid small{color:var(--muted);font-size:11px}
+.rogPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rogPair .tick{align-self:end;min-height:34px}
+.rogForm{max-width:560px;margin:auto}
+.rogForm #rogReadout:not(:empty){padding:12px 14px 5px;border-left:3px solid #259486;background:var(--soft);border-radius:7px;margin-bottom:10px}
+.rogActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+.rogActions button{min-width:110px}
+.rogActions button:disabled{opacity:.5}
+.rog3e [role=alert]{font-weight:600}
+@media(max-width:410px){.rogPair{gap:8px}.rogPair .field{font-size:12px}.rog3e .rogGrid{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}}
+#qwEngine3e{min-height:4.35em;min-height:3lh}
 #qwOutlet28 [hidden]{display:none}
 #qwOutlet28 #qwError28{border-left:3px solid currentColor;padding:4px 8px}
 #qwRuns26{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}

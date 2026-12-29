@@ -1,0 +1,139 @@
+{
+  "schema": "iris.taper.acceptance/1",
+  "base": "ef381fd5d893559602096a240179ab8e4814eab7",
+  "receiptSHA256": "a80cf3a9c29e9d062ad7e471dc8839bf8556455d2c4f512bb082195e9c760ca2",
+  "htmlSHA256": "09c754c7c8fef86d75284b4f2a0a1ad0df8da7f74f968287a6ce652fec0af96f",
+  "cone": {
+    "L_m": 2,
+    "a_m": 0.05,
+    "b_m": 0.1,
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2,
+    "Hz": [
+      15,
+      30,
+      50,
+      80,
+      100
+    ],
+    "ratio": [
+      1.10915145803555,
+      1.58117910569462,
+      7.42593683514529,
+      -2.20617013423543,
+      -1.99421275693551
+    ]
+  },
+  "comparison": {
+    "rule": "norm(a-b) <= atol + relative*max(norm(a),norm(b)), radians modulo 2pi; no reference field at silence",
+    "cone": 1e-11,
+    "dc": 1e-12,
+    "pole_Hz": 1e-9,
+    "relative": 1e-8,
+    "atol": {
+      "Hz": 1e-8,
+      "Pa": 1e-8,
+      "m": 1e-11,
+      "m2": 1e-12,
+      "m3": 1e-12,
+      "kg": 1e-12,
+      "W": 1e-9,
+      "A": 1e-10,
+      "V": 1e-9,
+      "ohm": 1e-8,
+      "m3_s": 1e-12,
+      "m_s": 1e-10,
+      "rad": 1e-7,
+      "s": 1e-8,
+      "dB": 0.000001,
+      "Pa_s_m3": 0.00001,
+      "unitless": 1e-9
+    },
+    "residual_W": 1e-8,
+    "residual_m3_s": 1e-11,
+    "legacy": {
+      "relative": 1e-8,
+      "absolute": 1e-8,
+      "degree": 0.00001,
+      "ms": 1e-7,
+      "dB": 0.000001,
+      "xArg29": 1e-7
+    },
+    "csv": 6e-7,
+    "richardson": 2e-10
+  },
+  "risks": [
+    "unit and area/radius law",
+    "velocity vs volume flow",
+    "stagnation and evanescent branch at k=m",
+    "rear air and Vtc counted once",
+    "legacy project and worker transport",
+    "physical path versus synthetic guide",
+    "single exit vs open cone",
+    "reference distance and group delay",
+    "measured accuracy unknown"
+  ],
+  "exp": {
+    "L_m": 0.78,
+    "S0_m2": 0.02,
+    "S1_m2": 0.08,
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2,
+    "volumes_l": [
+      [
+        0,
+        15.6
+      ],
+      [
+        1e-15,
+        15.6
+      ],
+      [
+        -1e-15,
+        15.6
+      ],
+      [
+        0.000001,
+        15.600007799998698
+      ],
+      [
+        -0.000001,
+        15.599992199998697
+      ],
+      [
+        3,
+        33.75906395680175
+      ]
+    ],
+    "defect": {
+      "s1_cm2": 240,
+      "s2_cm2": 240.00000000000003,
+      "L_cm": 65,
+      "old_l": 10.15625,
+      "correct_l": 15.6
+    },
+    "transition_Hz": 48.51154541817916,
+    "normalized": [
+      [
+        0.99,
+        0.310532077113,
+        1.699036558043,
+        0.68730971806
+      ],
+      [
+        1,
+        0.30685281944,
+        1.69314718056,
+        0.69314718056
+      ],
+      [
+        1.01,
+        0.303143245239,
+        1.687207418321,
+        0.698952407406
+      ]
+    ],
+    "matrixAtol": 1e-12,
+    "volumeAtol_l": 2e-12
+  }
+}

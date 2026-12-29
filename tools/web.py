@@ -95,7 +95,11 @@ def assemble():
         manifest[product] = dict(file=name, bytes=len(html), sha256=build.digest(html),
                                  features=features, modules=modules+(["box.ema"] if linked else []),
                                  modelStage="3B" if linked else "3A",
-                                 sharedChamberMaxDrivers=10 if linked else 1)
+                                 sharedChamberMaxDrivers=10 if linked else 1,
+                                 comparisonPins=3 if linked else 0,
+                                 workspaceR2=1 if linked else None,
+                                 experimentalEditorPaths=(["ducts-3C", "BP4", "BP6-parallel", "PR-single",
+                                    "QW", "Webster-horn", "Rogozhin-single"] if linked else []))
     page = launcher(manifest)
     output["index.html"] = page
     meta = dict(schema="iris.products/1", preview=VERSION, source="preview/"+BRANCH,

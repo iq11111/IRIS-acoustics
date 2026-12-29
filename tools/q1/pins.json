@@ -1,0 +1,33 @@
+{
+  "schema": "iris.q1.pins/1",
+  "parent": "a7217fd2799b54404fcb3ccfe81581ed85ae6c4f",
+  "sourceSHA256": "b7f2bc3ceb6deb09173685dc47b9fb86789df0af28f11c6a7ed96b1a1b4aa4d4",
+  "geometrySHA256": "80c2a9e940961870b15fcca90bfae1365b7cd4dacfc453e51365befcd8b3c0c0",
+  "windows3E3SHA256": "60b74a61abb123e4f0cb67b6e4ca19ee06432a47b22455cc48d85826b847f8fe",
+  "control": {
+    "jobSHA256": "c0c5cc0501c24f4c5f2517c0e87d073adc9d7c586f97e431f0481b998a92a2c6",
+    "orderedOutputSHA256": "f5916bf3b12c927ec8f37ca647e0dec5efd46328031b5349dfa4f7ede15201c9"
+  },
+  "products": {
+    "Full": {
+      "path": "IRIS-29.2.html",
+      "bytes": 5468161,
+      "sha256": "2f3e38f5bcd64a2cd8c82816165ca9ae8f0881d7aa2d075fa91ca9e4875d93a0"
+    },
+    "Car": {
+      "path": "IRIS-Car.html",
+      "bytes": 4987137,
+      "sha256": "0b0e63d7481b8fdec721d638090ad9174208c0e494fd9e40cfa53624805fa2a9"
+    },
+    "Home": {
+      "path": "IRIS-Home.html",
+      "bytes": 5271959,
+      "sha256": "e88fe47ab50dd959ac09288af34626eb45a37d6ef2224d789d980da8708fba34"
+    },
+    "Compact": {
+      "path": "IRIS-Compact.html",
+      "bytes": 107303,
+      "sha256": "70bb28cc70c5d741c50830d65ae6edd19d6aa5ef1a842b6bf6432af6daf5cf51"
+    }
+  }
+}

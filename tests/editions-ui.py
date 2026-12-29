@@ -249,7 +249,13 @@ def door(p, depth):
     for k, v in dict(up=depth+10, down=depth-5, spacer=20, front=20, trim=50, margin=10).items():
         p.fill('#door10-'+k, str(v))
     out = p.locator('#doorFit10 output')
-    assert [int(v.split(' мм')[0].split()[-1]) for v in out.inner_text().splitlines()[:3]] == [30, 15, 10]
+    # WebKit can join pre-line text in innerText and put the SVG labels on
+    # separate lines. Require the three labelled readings, not line offsets.
+    expect(out).to_be_visible()
+    expect(out).to_contain_text(
+        'Зазор при поднятом стекле 30 мм При опущенном 15 мм '
+        'Перед обшивкой 10 мм По указанным размерам запас соблюдён.',
+        use_inner_text=True)
     expect(out).to_contain_text('15 мм – 20 мм')
     p.fill('#door10-spacer', '12')
     expect(out).to_have_class('bad')

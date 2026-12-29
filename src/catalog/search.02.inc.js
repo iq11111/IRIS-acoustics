@@ -156,7 +156,7 @@ $('csv').onclick=()=>{
 };
 function clearance(q=p){
  if(shape29.active(q)&&!shape29.surfaceMode(q))return shape29.separation(q);
- if(Elbow29.on(q)||q.slot&&DW29.any(q))return Elbow29.gap(q);
+ if(Elbow29.on(q)||q.slot&&(DW29.any(q)||DuctProject.accepts(q)))return Elbow29.gap(q);
  if(Drivers29.distributed(q))return Math.min(...tubes20(q).map(v=>driverGap28(q,v)));
  if((q.contour29||Bell29.any(q))&&!q.slot)return Math.min(...tubes20(q).map(v=>driverGap28(q,v)));
  if(DW29.on(q))return Math.min(...tubes20(q).map(v=>driverGap28(q,v)));

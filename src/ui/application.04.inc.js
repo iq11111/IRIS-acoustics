@@ -120,6 +120,15 @@ function syncPr25(force=false){
  $('pi25_origin').textContent=(PR25.axis(s.face)===0?'От фасада вглубь и сверху вниз':PR25.axis(s.face)===1?'Слева направо и от фасада вглубь':'Слева направо со стороны фасада и сверху вниз')+' · '+fmt(w,0)+' × '+fmt(h,0)+' мм.';
  $('pi25_fb').textContent=fmt(r?.fb)+' Гц';
  $('pi25_path').textContent=r?'Vb '+fmt(r.net,2)+' л · Путь ПИ '+(prIndex25+1)+' до слушателя '+fmt(r.pr25.paths[prIndex25],3)+' м':'Проверьте объём и параметры.';
+ const en=document.documentElement.lang==='en',mode=$('pi25_engine');
+ if(mode){
+   const native=r?.pr25.engine==='chambers.pr/1';
+   const reason=r?.pr25.reason;
+   const detail={ARRAY:['несколько излучателей','multiple radiators'],POROUS_LAYER:['слой облицовки','liner'],
+     SPECIAL_MOUNT:['монтаж','mount'],FLEX_PROBE:['вибрация','panel response'],OTHER_TOPOLOGY:['компоновка','layout']};
+   mode.textContent=!r?'':native?(en?'3D-2 · one active driver and one PR · small signal':'3Г-2 · одна головка и один ПИ · малый сигнал'):
+     (en?'Legacy model · ':'Прежняя модель · ')+(detail[reason]?.[+en]||reason);
+ }
  $('pi25_err').textContent=bad||(!r?'Нет расчёта.':PR25.buried(p)?'Проверьте внутренний зазор до соседних деталей.':'');
  $('pi25_state').textContent=a.example?'Пример ПИ. Укажите паспортные параметры и размеры.':a.estimated?'Габариты ПИ оценочные. Проверьте перед изготовлением.':'';
  $('pi25_confirm').hidden=!(a.example||a.estimated);
@@ -134,7 +143,7 @@ function panelPR25(){
  '<div class="pi25head"><h3>Пассивный излучатель</h3><b id="pi25_fb"></b></div>'+
  '<div class="pi25mass">'+f('add','Груз на каждый','г',0,50000)+'<div>Масса с грузом<strong id="pi25_weight"></strong></div></div>'+
  massBar25('pi25_range')+'<div class="pi25links"><button id="pi25_zero">Без груза</button><button id="pi25_keep">Запомнить АЧХ</button><button id="pi25_hear">Слушать</button></div>'+
- '<p id="pi25_path"></p><p id="pi25_err" class="bad" role="status"></p>'+
+ '<p id="pi25_engine" translate="no"></p><p id="pi25_path"></p><p id="pi25_err" class="bad" role="status"></p>'+
  '<div class="pi25layout"><label class="field">Мембрана<select id="pi25_id">'+opts(a.n,'ПИ ')+'</select></label><label class="field">Стенка<select id="pi25_face">'+Object.entries(PR25.names).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select></label></div>'+
  '<div class="grid">'+prInput25('u','Координата U','мм',s.u,0,3000)+prInput25('v','Координата V','мм',s.v,0,3000)+'</div><p id="pi25_origin"></p>'+
  '<div class="pi25links"><button id="pi25_center">В центр</button><button id="pi25_camera">Показать ПИ</button><button id="pi25_motion">Ход ПИ</button></div>'+
@@ -181,7 +190,8 @@ function panelPR25(){
  el('confirm').onclick=()=>prChange25({...p.pr25,estimated:false,example:false});
  el('fit').onclick=()=>{
   const hz=el('target').valueAsNumber;if(!result?.pr25||!(hz>=1&&hz<=500))return notify('Укажите целевую частоту от 1 до 500 Гц.');
-  const mass=PR25.model(p.pr25,result.pr25.Cab).load(hz);
+  const mass=result.pr25.engine==='chambers.pr/1'?PassiveProject.massForHz(p.pr25,result.pr25.Cab,hz):
+   PR25.model(p.pr25,result.pr25.Cab).load(hz);
   if(mass<-.00001||mass>50000)return notify(mass<0?'Требуется более лёгкая мембрана или изменение объёма.':'Груз вне диапазона.');
   prChange25({...p.pr25,add:Math.max(0,+mass.toFixed(3))});notify('Уточните допустимую массу груза по паспорту ПИ.')
  };
@@ -278,7 +288,7 @@ function validate(data){
     else if((typeof base[k]==='boolean')&&typeof v==='boolean'||fields[k]&&valid(k,v))q[k]=v;
     else throw Error('Некорректное поле '+k);
   }
-  if(!['','bh','qw'].includes(q.fold)||!['flat','wide','narrow'].includes(q.flare)||q.fold&&(q.horn||q.vent))throw Error('Не поддерживается тип канала');
+  if(!['','bh','qw'].includes(q.fold)||!['flat','wide','narrow','rogozhin-v1'].includes(q.flare)||q.fold&&(q.horn||q.vent))throw Error('Не поддерживается тип канала');
   if(!['left','right'].includes(q.exitSide)||!['cold','hot','rise','pair'].includes(q.thermal)||q.free&&!q.fold||q.floor&&!q.slot||q.rib&&!q.slot)throw Error('Проверьте параметры проекта');
   if(!['radius','chamfer'].includes(q.edgeOuter)||!['radius','chamfer'].includes(q.edgeInner)||!checkMotor(q))throw Error('Проверьте профиль порта и магнитную систему.');
   if(q.thermal==='cold')q.coilTemp=q.measureTemp;
@@ -290,12 +300,15 @@ function validate(data){
   if(q.twin21&&isPair(q))throw Error('Проверьте схему подключения. Изобарик и группа на фасаде несовместимы.');
   if(q.bp22&&(q.fold||q.vent||q.horn||q.twin21||isPair(q)))throw Error('Бандпасс несовместим с выбранным оформлением.');
   if(q.activePR25&&(!q.pr25||q.bp22||q.fold||q.vent||q.horn))throw Error('ПИ требует отдельного оформления и параметров мембраны.');
-  syncDriverVolume(q);migrateEstimate9(q,data);if(q.fold&&!q.free)Maze.structure(q);
+  syncDriverVolume(q);migrateEstimate9(q,data);
+  if(q.flare==='rogozhin-v1'){
+    try{RogUI.checked(q)}catch(e){throw Error(RogUI.problem(e))}
+  }else if(q.fold&&!q.free)Maze.structure(q);
   if(q.free){if(q.boards.some(b=>lenBoard(b)<9.99||Math.min(b.x1,b.x2,b.z1,b.z2)<q.t-.01||Math.max(b.x1,b.x2)>q.w-q.t+.01||Math.max(b.z1,b.z2)>q.d-q.t+.01))throw Error('Панель вне короба');normFree(q)}
   if(q.bend&&!Elbow29.valid(q)||Elbow29.on(q)&&!Dock26.eligible(q))throw Error(Dock26.elbowWarning);
   if(!q.bend)q.portEdge29=null;
   if(!q.slot||q.floor)q.side22=null;
-  if(Drivers29.mixed(q)&&!ArrayProject.supported(q))throw Error('Для смешанной схемы выберите прямоугольный ЗЯ или ФИ с одной прямой круглой трубой. / Select a rectangular sealed or single straight round vented box for mixed wiring.');
+  if(Drivers29.mixed(q)&&!ArrayProject.supported(q)&&!DuctProject.accepts(q))throw Error('Для смешанной схемы выберите прямоугольный ЗЯ или ФИ с одним поддерживаемым круглым, прямым щелевым или Г-портом. / Select a rectangular sealed box or one supported straight or L vent for mixed wiring.');
   if(q.twin21&&[q.twin21,...(q.twin21.more||[])].some(d=>DW29.key(d)!=='front')&&(!Drivers29.active(q)||!DW29.eligible(q)))throw Error('Для головок на разных панелях нужен прямоугольный ЗЯ или ФИ без распорок.');
   if(DW29.key(q)!=='front'&&!DW29.eligible(q.ortho27?{...q,ortho27:false}:q))throw Error('Сначала верните динамик на фасад.');
   if(q.ortho27&&!q.nosov26)throw Error('Нет размеров ORTHO.');if(q.vent&&q.bend&&!portGeometry(q).fitBend)throw Error('Проверьте длину и зазор над Г-портом.');
@@ -309,5 +322,6 @@ function validate(data){
   if(Math.min(q.w,q.h,q.d)<=2*q.t)throw Error('Стенки толще короба');
   if(q.shape29&&shape29.active(q)&&!shape29.calc(q))throw Error('При этой толщине стенок у профиля нет внутреннего объёма.');
   if(Bell29.any(q)){const why=BellUI29.issue(q);if(why)throw Error(why)}
+  if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=VariantsR2.read(data.workspaceR2,Format20.migrate);
   return q
 }

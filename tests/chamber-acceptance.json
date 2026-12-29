@@ -1,0 +1,151 @@
+{
+  "schema": "iris.chamber.acceptance/1",
+  "base": "c83d6dcec877e10131788b0ded4e7938ceebb398",
+  "htmlSHA256": "bd6c4ae7682143bb6ee230fa80c306e74d5ba0c20992763da6bddea2acf8e607",
+  "receipt3cSHA256": "9181b70970e4d86a8ec5c5e82eea85fceb4ed6ca482543e125b7672c6f2ff985",
+  "topologies": {
+    "bp4": "one driver on divider, rear sealed, front to outside",
+    "bp6-parallel": "one driver on divider, two independent outlets to outside",
+    "bp6-series": "one driver on divider, rear to front duct and front outlet, SI only",
+    "iso-sealed": "two identical motors, separate electrical polarity, signed sides, measured net coupling gas, closed rear, SI only",
+    "passive": "constitutive branch test only. No PR product, no 3D or hidden routing."
+  },
+  "risks": [
+    "inverted piston or bridge reference",
+    "double counting the aperture, material or channel",
+    "unmodelled obstruction",
+    "radiating internal flow",
+    "a different implicit old solution",
+    "residual phase or energy at response nulls",
+    "units, GUI, worker and old project compatibility"
+  ],
+  "comparison": {
+    "law": "abs <= atol + rtol * max(abs(a),abs(b)), complex norm, phases modulo 2pi; exact zero phases null for new SI",
+    "units": {
+      "Hz": [
+        1e-9,
+        1e-10
+      ],
+      "m3": [
+        1e-14,
+        1e-10
+      ],
+      "m": [
+        1e-13,
+        1e-10
+      ],
+      "rad": [
+        1e-9,
+        1e-10
+      ],
+      "A": [
+        1e-11,
+        1e-10
+      ],
+      "V": [
+        1e-11,
+        1e-10
+      ],
+      "ohm": [
+        1e-10,
+        1e-10
+      ],
+      "Pa": [
+        1e-10,
+        1e-10
+      ],
+      "m_s": [
+        1e-11,
+        1e-10
+      ],
+      "m3_s": [
+        1e-13,
+        1e-10
+      ],
+      "W": [
+        1e-10,
+        1e-10
+      ],
+      "s": [
+        1e-10,
+        1e-9
+      ],
+      "dB": [
+        1e-8,
+        1e-10
+      ],
+      "Pa_s_m3": [
+        1e-8,
+        1e-10
+      ],
+      "m3_Pa": [
+        1e-17,
+        1e-10
+      ],
+      "kg_m4": [
+        1e-10,
+        1e-10
+      ],
+      "N": [
+        1e-10,
+        1e-10
+      ]
+    },
+    "legacy": {
+      "Hz": 0.000001,
+      "L": 1e-9,
+      "dB": 0.000002,
+      "phase_deg": 0.00002,
+      "gd_ms": 0.000001,
+      "ohm": 1e-8,
+      "W": 1e-7,
+      "mm": 1e-8,
+      "m_s": 1e-7,
+      "relative": 1e-9
+    },
+    "acoustic_modes_Hz": 1e-9,
+    "continuity_m3_s": 1e-12,
+    "energy_W": 1e-9,
+    "isoLimitRelative": 0.00002,
+    "csv": 6e-7
+  },
+  "fixture": {
+    "V_m3": [
+      0.04,
+      0.025
+    ],
+    "rho_kg_m3": 1.2,
+    "c_m_s": 343,
+    "compliance_m3_Pa": [
+      2.833286584104696e-7,
+      1.770804115065435e-7
+    ],
+    "inside": {
+      "length_m": 0.2,
+      "area_m2": 0.005,
+      "mass_kg_m4": 48
+    },
+    "out": {
+      "length_m": 0.25,
+      "area_m2": 0.004,
+      "mass_kg_m4": 75
+    },
+    "open_Hz": [
+      23.985853270966,
+      78.578426210266
+    ],
+    "closed_Hz": [
+      0,
+      69.58905426376
+    ]
+  },
+  "milestones": [
+    "FAST and MODULE plans report-only",
+    "two passive cavity spectra",
+    "signed topology permutations and explicit rejection",
+    "independent unreduced complex matrix, passivity and energy",
+    "legacy BP4+6 parallel and Q0/3C samples",
+    "one offline Full and focused Chromium UI, saved JSON, CSV and worker",
+    "8-worker PC kits for hands-off local acceptance. No release or measurement claims"
+  ]
+}

@@ -1,0 +1,624 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IRIS 3E-2 · one straight circular Webster guide, SI / RMS exp(+jωt)",
+  "description": "Runtime checks positive physical length, coaxial throat or aligned feed, net rear volume, passivity, area contrast, attenuation, aperture and sampling limits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "geometry",
+    "air",
+    "end",
+    "source",
+    "driver",
+    "listener",
+    "loss",
+    "frequencies_Hz",
+    "boundary",
+    "stations_m"
+  ],
+  "properties": {
+    "schema": {
+      "const": "iris.taper.si/1"
+    },
+    "model": {},
+    "geometry": {
+      "$ref": "#/$defs/geometry"
+    },
+    "air": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rho_kg_m3",
+        "c_m_s"
+      ],
+      "properties": {
+        "rho_kg_m3": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 50
+        },
+        "c_m_s": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 2000
+        }
+      }
+    },
+    "end": {},
+    "source": {},
+    "driver": {},
+    "listener": {},
+    "loss": {
+      "$ref": "#/$defs/loss"
+    },
+    "frequencies_Hz": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "number",
+        "minimum": 0.001,
+        "maximum": 20000
+      },
+      "uniqueItems": true
+    },
+    "boundary": {},
+    "stations_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 500
+      },
+      "maxItems": 64,
+      "uniqueItems": true
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "model": {
+          "const": "waveguide.smooth/1"
+        },
+        "boundary": {
+          "$ref": "#/$defs/rigid"
+        },
+        "source": {
+          "$ref": "#/$defs/feed"
+        },
+        "end": {
+          "$ref": "#/$defs/flowEnd"
+        },
+        "driver": {
+          "const": null
+        },
+        "listener": {
+          "const": null
+        }
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "const": "qw.smooth/1"
+        },
+        "boundary": {
+          "$ref": "#/$defs/rigid"
+        },
+        "source": {
+          "$ref": "#/$defs/active"
+        },
+        "end": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "baffled-disk"
+            }
+          }
+        },
+        "driver": {
+          "$ref": "#/$defs/motor"
+        },
+        "listener": {
+          "$ref": "#/$defs/listener"
+        }
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "const": "horn.front/1"
+        },
+        "boundary": {
+          "$ref": "#/$defs/horn"
+        },
+        "geometry": {
+          "properties": {
+            "tap_m": {
+              "const": 0
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/active"
+        },
+        "end": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "baffled-disk"
+            }
+          }
+        },
+        "driver": {
+          "$ref": "#/$defs/motor"
+        },
+        "listener": {
+          "$ref": "#/$defs/listener"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "vector": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": -10000,
+        "maximum": 10000
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin_m",
+        "mouth_m",
+        "profile",
+        "inlet_m2",
+        "outlet_m2",
+        "tap_m"
+      ],
+      "properties": {
+        "origin_m": {
+          "$ref": "#/$defs/vector"
+        },
+        "mouth_m": {
+          "$ref": "#/$defs/vector"
+        },
+        "profile": {
+          "enum": [
+            "cone",
+            "exponential"
+          ]
+        },
+        "inlet_m2": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 10000
+        },
+        "outlet_m2": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 10000
+        },
+        "tap_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500
+        }
+      }
+    },
+    "loss": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "lossless"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "alpha100_Np_m"
+          ],
+          "properties": {
+            "kind": {
+              "const": "one-way-sqrt"
+            },
+            "alpha100_Np_m": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          }
+        }
+      ]
+    },
+    "flowEnd": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "matched"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "extension_m"
+          ],
+          "properties": {
+            "kind": {
+              "const": "pressure-release"
+            },
+            "extension_m": {
+              "const": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "R_Pa_s_m3"
+          ],
+          "properties": {
+            "kind": {
+              "const": "resistive"
+            },
+            "R_Pa_s_m3": {
+              "type": "number",
+              "minimum": 1e-9,
+              "maximum": 100000000000000
+            }
+          }
+        }
+      ]
+    },
+    "motor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "polarity",
+        "massConvention",
+        "fs_Hz",
+        "vas_m3",
+        "qms",
+        "qes",
+        "re_ohm",
+        "le_H",
+        "sd_m2",
+        "xmax_m",
+        "blocked_RL",
+        "centre_m",
+        "normal"
+      ],
+      "properties": {
+        "count": {
+          "const": 1
+        },
+        "polarity": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "massConvention": {
+          "const": "Mms-2piston"
+        },
+        "fs_Hz": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 1000000
+        },
+        "vas_m3": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 1000000
+        },
+        "qms": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 1000000
+        },
+        "qes": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 1000000
+        },
+        "re_ohm": {
+          "type": "number",
+          "minimum": 1e-10,
+          "maximum": 1000000
+        },
+        "le_H": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sd_m2": {
+          "type": "number",
+          "minimum": 1e-8,
+          "maximum": 10
+        },
+        "xmax_m": {
+          "oneOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "number",
+              "minimum": 1e-8,
+              "maximum": 10
+            }
+          ]
+        },
+        "blocked_RL": {
+          "oneOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "r_ohm",
+                  "l_H"
+                ],
+                "properties": {
+                  "r_ohm": {
+                    "type": "number",
+                    "minimum": 1e-9,
+                    "maximum": 1000000
+                  },
+                  "l_H": {
+                    "type": "number",
+                    "minimum": 1e-12,
+                    "maximum": 100
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "centre_m": {
+          "$ref": "#/$defs/vector"
+        },
+        "normal": {
+          "$ref": "#/$defs/vector"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "blocked_RL": {
+                "type": "array"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "le_H": {
+                "const": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "active": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "voltage_Vrms",
+        "phase_rad",
+        "rs_ohm",
+        "hp_Hz",
+        "lp_Hz"
+      ],
+      "properties": {
+        "kind": {
+          "const": "voltage"
+        },
+        "voltage_Vrms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "phase_rad": {
+          "type": "number",
+          "minimum": -6.283185307179586,
+          "maximum": 6.283185307179586
+        },
+        "rs_ohm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "hp_Hz": {
+          "oneOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1000000
+            }
+          ]
+        },
+        "lp_Hz": {
+          "oneOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1000000
+            }
+          ]
+        }
+      }
+    },
+    "listener": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quadrature",
+        "position_m",
+        "referenceDistance_m"
+      ],
+      "properties": {
+        "quadrature": {
+          "enum": [
+            "edge-refined-gl6",
+            "v29-gl6"
+          ]
+        },
+        "position_m": {
+          "$ref": "#/$defs/vector"
+        },
+        "referenceDistance_m": {
+          "type": "number",
+          "minimum": 0.00001,
+          "maximum": 10000
+        }
+      }
+    },
+    "feed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "flow_m3_s"
+      ],
+      "properties": {
+        "kind": {
+          "const": "flow"
+        },
+        "flow_m3_s": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "not": {
+            "const": [
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "rigid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "rigid"
+        }
+      }
+    },
+    "horn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "vtc_m3",
+        "rear"
+      ],
+      "properties": {
+        "kind": {
+          "const": "closed-rear"
+        },
+        "vtc_m3": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rear": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "inside_m",
+            "driver_m3",
+            "braces_m3",
+            "ribs_m3"
+          ],
+          "properties": {
+            "inside_m": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number",
+                "minimum": 0.00001,
+                "maximum": 100
+              }
+            },
+            "driver_m3": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "braces_m3": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "ribs_m3": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          }
+        }
+      }
+    }
+  }
+}

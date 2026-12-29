@@ -2500,11 +2500,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   function profile(){
     const {horn,s1,s2,len,diam,vtc,profile}=current;
     if(!horn||!(s1>0&&s2>0&&len>0))return null;
-    const r1=10*Math.sqrt(s1/Math.PI),r2=10*Math.sqrt(s2/Math.PI),r0=diam*.424;
-    const chamber=3e6*Math.max(0,Number(vtc)||0)/(Math.PI*(r0*r0+r1*r1+r0*r1));
-    const length=len*10,end=-chamber-length;
-    const radius=u=>profile==='exp'?r1*Math.pow(r2/r1,u):r1+(r2-r1)*u;
-    return {r0,r1,r2,chamber,length,end,radius};
+    if(!(diam>0&&vtc>=0&&s2>=s1&&['con','exp'].includes(profile)))return null;
+    const g=TaperProject.dimensions(current),radius=u=>1000*g.radius_m(u);
+    const chamber=1000*g.spacing_m,length=1000*g.length_m;
+    return {r0:1000*g.baseRadius_m,r1:radius(0),r2:radius(1),chamber,length,end:-chamber-length,radius};
   }
   function drawHorn(horn){
     const {x,y}=current,{r0,r1,r2,chamber,length,end,radius}=horn;

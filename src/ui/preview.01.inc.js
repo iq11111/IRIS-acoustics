@@ -458,7 +458,10 @@ if(typeof MutationObserver!=='undefined'&&$('modalContent'))
 function environmentInput15(){
  const r=roomReference9(),input=r?.rows;
  if(!input?.length)throw Error('Сначала проверьте параметры короба и динамика.');
- const re=working(p,ventClearance(p)).re;
+ // power sums I²Re across coils. working() already combines an isobaric
+ // pair, but an array's Re still needs the series/parallel wiring ratio.
+ const q=working(p,ventClearance(p));
+ const re=Drivers29.active(q)?q.re*Drivers29.factor(q):q.re;
  function volts(a){return a.z*Math.sqrt(a.power/re)}
  let j=0;
  const rows=Array.from({length:2901},(_,i)=>{

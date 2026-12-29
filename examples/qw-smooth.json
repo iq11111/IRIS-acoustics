@@ -1,0 +1,90 @@
+{
+  "schema": "iris.taper.si/1",
+  "model": "qw.smooth/1",
+  "air": {
+    "c_m_s": 343,
+    "rho_kg_m3": 1.2
+  },
+  "geometry": {
+    "origin_m": [
+      0,
+      0,
+      0
+    ],
+    "mouth_m": [
+      0.78,
+      0,
+      0
+    ],
+    "profile": "exponential",
+    "inlet_m2": 0.02,
+    "outlet_m2": 0.08,
+    "tap_m": 0.26
+  },
+  "boundary": {
+    "kind": "rigid"
+  },
+  "end": {
+    "kind": "baffled-disk"
+  },
+  "loss": {
+    "kind": "lossless"
+  },
+  "source": {
+    "kind": "voltage",
+    "voltage_Vrms": 2.83,
+    "phase_rad": 0.2,
+    "hp_Hz": 19,
+    "lp_Hz": 215,
+    "rs_ohm": 0.15
+  },
+  "driver": {
+    "count": 1,
+    "polarity": 1,
+    "massConvention": "Mms-2piston",
+    "fs_Hz": 34.4,
+    "qes": 0.49,
+    "qms": 5.5,
+    "vas_m3": 0.0431,
+    "re_ohm": 3.6,
+    "le_H": 0.00081,
+    "sd_m2": 0.032,
+    "blocked_RL": null,
+    "centre_m": [
+      0.26,
+      0.10052715535416559,
+      0
+    ],
+    "normal": [
+      0,
+      1,
+      0
+    ],
+    "xmax_m": 0.007
+  },
+  "listener": {
+    "position_m": [
+      1.8,
+      1.4,
+      0
+    ],
+    "referenceDistance_m": 1,
+    "quadrature": "edge-refined-gl6"
+  },
+  "frequencies_Hz": [
+    15,
+    30,
+    48.51154541817916,
+    50,
+    80,
+    100,
+    150,
+    220
+  ],
+  "stations_m": [
+    0,
+    0.26,
+    0.39,
+    0.78
+  ]
+}

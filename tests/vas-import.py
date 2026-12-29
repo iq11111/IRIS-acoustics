@@ -8,13 +8,17 @@ from pathlib import Path
 
 from browser import HTML, PREVIEW, local_app, download, params
 from playwright.sync_api import sync_playwright, expect
+from q1_history import HEADER, VAS, historical, paste, check_volume
+
+if __name__ == "__main__":
+ historical("IR169")
 
 root = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
 if out and out.exists(): raise FileExistsError(out)
 PIN = hashlib.sha256((root/"dist"/HTML).read_bytes()).hexdigest()
 label = f"{PREVIEW['release']} Preview №{PREVIEW['build']}"
-header="TS Parameters File\nFs = 36 Hz\nQms = 5\nQes = 0.45\nRe = 3.8 ohm\nSd = 330 cm²\n"
+header=HEADER
 scans=[('58.2 L',58.2),('0,0582 m³',58.2),('0,0582 м³',58.2),('2 ft³',2*(.3048**3)*1e3),('2 vague',None),('58200 см³',58.2),
  ('0.0582м^3',58.2),('58.2',58.2),('5.82e4 мл',58.2),('58200000 mm³',58.2),('58,2 дм³',58.2),('1000 in^3',(.0254**3)*1e6),('2,5 литра',2.5),('58,2 cm²',None),('4 см³/Вт',None),('2 m³\nVas = 2L',None),
  ('0,0582 м³ Qes = 0.45',58.2),('58200 cc',58.2)]
@@ -30,11 +34,6 @@ def val(s):
  return None if not s else float(s.replace(',','.'))
 def check(w,target):
  assert math.isclose(val(w),target,rel_tol=1e-10,abs_tol=1e-10),(w,target)
-def paste(p,s):
- if p.locator('#tsPaste').is_hidden():p.click('#tsText')
- p.fill('#tsRaw',s)
- expect(p.locator('#tsApply')).to_be_disabled()
- p.click('#tsParse')
 def browsercheck(p,mode,i,s,target):
  if i==0: print('Start',mode,len(cases),flush=True)
  ok=target!=None
@@ -56,6 +55,7 @@ def browsercheck(p,mode,i,s,target):
  assert p.is_enabled('#tsApply')==ok,(shown,err,p.inner_text('#tsNotes')[:170])
  wizard=None
  if ok:
+  if mode=='paste' and s==VAS:check_volume(p)
   check(shown,target)
   assert not err
   for k,v in dict(fs=36,qms=5,qes=.45,re=3.8,sd=330).items():check(p.input_value('#ts_'+k),v)

@@ -557,13 +557,19 @@ function wallModes(){
  const faces=Object.keys(wallNames()).map(id=>{
   const [width,height]=wallSize(p,id),holes=wallHoles(id),ribs=p.stiffeners.map((r,index)=>({...r,index})).filter(r=>r.face===id);
   const contacts=supports[id]||[],active=ribs.concat(contacts);
-  const a=wallResponse(width,height,p.t,p,[],freq,holes),b=active.length?wallResponse(width,height,p.t,p,active,freq,holes):a;
-  return {id,width,height,ribs,contacts,holes,a,b}
+  const missing=!p.bp22&&!p.cut&&Drivers29.onFace(p,id).length>0;
+  const a=missing?null:wallResponse(width,height,p.t,p,[],freq,holes);
+  const b=a&&active.length?wallResponse(width,height,p.t,p,active,freq,holes):a;
+  return {id,width,height,ribs,contacts,holes,a,b,missing}
  });
  const scale=Math.max(1e-14,...faces.flatMap(o=>[o.a?.peak||0,o.b?.peak||0]));
  return st.cache={faces,scale,solids,q:p,freq}
 }
-function displayAmp(a){return !Number.isFinite(a)?'—':fmt(a,a>=100?1:a>=1?2:4)}
+function displayAmp(a){
+ if(!Number.isFinite(a))return '—';
+ if(a>0&&a<.00005)return a.toExponential(1).replace('.',',');
+ return fmt(a,a>=100?1:a>=1?2:4)
+}
 function updateWallPanel(){
  const st=wallState;
  const entry=(id,text)=>'<label class="field">'+text+'<div class="entry"><input type="number" step="any" min="0" max="3000" id="wr_'+id+'"> мм</div></label>';
@@ -576,7 +582,7 @@ function updateWallPanel(){
  '<div class="row wallActions"><button class="outline" id="wallCenter">По центру</button><button class="outline" id="wallRotate">↻ 90°</button><button class="outline" id="wallDelete">Убрать</button></div><button id="wallEven" class="outline full" style="margin-top:7px">Равные просветы</button></div>'+
  '<p id="wallNumbers"></p><p id="wallError" class="bad"></p></div>'+
  '<div class="wallSection"><h3>Материал и нагрузка</h3><div class="grid">'+['elastic','density','eta','nu'].map(k=>field(k,p[k],'wm_')).join('')+'</div>'+
- '<label class="tick"><input type="checkbox" id="wallAuto">Давление по сигналу</label><label class="field">Пиковое давление<div class="entry"><input id="wallPa" min=".01" max="100000" type="number" step="any"> Па</div></label><p id="wallCaution"></p></div>';
+ '<label class="tick"><input type="checkbox" id="wallAuto">Давление по сигналу</label><label class="field">Пиковое давление<div class="entry"><input id="wallPa" min="0" max="100000" type="number" step="any"> Па</div></label><p id="wallCaution"></p></div>';
  all('[data-wall]').forEach(el=>el.onclick=()=>{
   const id=el.dataset.wall;st.draw=false;st.face=id;st.selected=p.stiffeners.findIndex(a=>a.face===id);refreshWalls();wallView.focus(id)
  });
@@ -614,7 +620,7 @@ function updateWallPanel(){
   el.onblur=()=>el.value=p[k]
  }
  $('wallAuto').onchange=e=>{st.auto=e.target.checked;refreshWalls()};
- $('wallPa').oninput=e=>{if(e.target.validity.valid&&e.target.valueAsNumber>0){st.pa=e.target.valueAsNumber;refreshWalls()}};
+ $('wallPa').oninput=e=>{if(e.target.validity.valid&&e.target.valueAsNumber>=0){st.pa=e.target.valueAsNumber;refreshWalls()}};
  $('wallPa').onblur=()=>refreshWalls()
 }
 function centerWallRib(rotate){
@@ -625,6 +631,7 @@ function centerWallRib(rotate){
  if(cand)wallChange(r.face,i,cand,'end',true)
 }
 function wallChange(face,i,coords,phase,exact=false){
+ if(DW29.any(p)||shape29.active(p))return;
  const st=wallState,newRib=i<0;
  if(newRib&&p.stiffeners.length>=48)return notify('В проекте уже 48 рёбер.');
  if(phase==='start'){st.dragFrom=p.stiffeners[i];st.dragSaved=false;return}

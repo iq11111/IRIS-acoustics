@@ -1,0 +1,69 @@
+{
+  "schema": "iris.rogozhin.acceptance/1",
+  "base": "0266759f5e4d872190d9efcc2ac34c1007ce4996",
+  "baseTree": "2b4676ee553cc8b2f0789fe3cb6dc83624dcdcbc",
+  "baseHTML": "76d13503d3dbf4dd366829690d382c4ceec836b2fe0790ccbdbf2c7ba73c10c2",
+  "windowsReceipt3E2P": "36a4f03542c0005a0631b298d3d28409992906c66fefee73baa85f444b4c6c7a",
+  "source": "https://www.vegalab.ru/img/akust/rogozhin/labirint.pdf",
+  "articleSHA256": "d2cb9c59aaa5ca798dac81f5bd263eb3581c40e69490135860f543f4de8337ac",
+  "parentDemo": {
+    "beforeL3_mm": 752.1916666666667,
+    "oldTap_mm": 447.87,
+    "oldCsvSHA256": "dbf437137883fe4869dce44e80f7f49c5064deba3582bfd59acad5fb33270d24"
+  },
+  "comparison": {
+    "axis_mm": 1e-8,
+    "area_cm2": 1e-8,
+    "volume_L": 1e-9,
+    "ratio": 1e-10,
+    "frequency_Hz": 1e-8,
+    "active": "tests/wave-acceptance.json",
+    "csv": 6e-7,
+    "legacyExact": 51
+  },
+  "fixture": "tests/wave-acceptance.json#uniform",
+  "removableLimit": -0.3333333333333333,
+  "designs": [
+    {
+      "L": 3000,
+      "S": 400,
+      "h": 236,
+      "t": 18,
+      "tap": 1000
+    },
+    {
+      "L": 2250.721,
+      "S": 512.2,
+      "h": 320,
+      "t": 16,
+      "tap": 666.613
+    },
+    {
+      "L": 3417.3373,
+      "S": 748.025,
+      "h": 410,
+      "t": 18,
+      "tap": 1139.1124333333332
+    },
+    {
+      "L": 4060,
+      "S": 1140,
+      "h": 460,
+      "t": 20,
+      "tap": 909.6415
+    }
+  ],
+  "risks": [
+    "tap clipped to first leg",
+    "invalid nominal or clearance",
+    "miter span vs perpendicular gap",
+    "wedge wood vs sealed pockets",
+    "wall counted twice",
+    "driver intrusion and effective area",
+    "stale 3D or SI path",
+    "unknown version",
+    "slot lost across import",
+    "ideal pole interpreted as SPL",
+    "loss of portable verification"
+  ]
+}

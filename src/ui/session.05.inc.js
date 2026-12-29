@@ -137,7 +137,7 @@
   try{
    const restored=validate(copy(params));check(restored,data);
    hiddenMarkers15.clear();lastMaze={};plainShape={...base};view.selected=0;view.lid=false;view.wire=false;view.exploded=false;
-   sheet='model';tab='box';xray=false;page='report';replace(restored);if(p!==restored)throw Error('Не удалось применить вариант.');
+   sheet='model';tab='box';xray=false;page='report';replace(restored,true);if(p!==restored)throw Error('Не удалось применить вариант.');
    appliedRev19=source==='agent'?draftRev:source==='editor'?appliedRev19:-1;
    activeScene().reset();showPage('report');d.close();notify('ЧВ открыт. После правок нажмите «ЧВ для авто → Проверить открытый ЧВ».')
   }catch(err){reply(err.message,true)}

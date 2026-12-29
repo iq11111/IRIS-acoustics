@@ -1,0 +1,42 @@
+#enclosure button[data-saved-r2]::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--teal20);vertical-align:middle;margin-left:5px}
+#band29 #limitR2{gap:4px;align-items:center}
+:is(#iw20,#dialog) .r2-keep{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0;padding:9px;background:var(--sel20);color:var(--ink);border-radius:7px}
+:is(#iw20,#dialog) .r2-keep #keepR2{width:17px;height:17px;flex:none;accent-color:var(--teal20);margin:0}
+:is(#limitR2[aria-pressed=true],#manageR2.on){background:var(--sel20)!important;color:var(--teal20)!important;border-color:var(--teal20)!important}
+#zDb31:disabled{opacity:.4}
+#morePinsR2:not([hidden]){display:contents}
+.app20 .plot .legend .r2-pin{font-size:12px;line-height:1.5;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.app20 .plot .legend .r2-pin:before{content:"";display:inline-block;width:19px;border-top:2px dashed var(--curve-r2);vertical-align:middle;margin-right:6px}
+.app20 .plot .legend .r2-pin[data-pin=B]:before{border-top-style:dotted}
+.app20 .plot .legend .r2-pin[data-pin=C]:before{border:none;height:2px;background:linear-gradient(to right,var(--curve-r2) 55%,transparent 55% 70%,var(--curve-r2) 70% 83%,transparent 83%)}
+#conditionsR2{background:transparent;color:var(--teal20);font-size:12px;text-align:left;line-height:1.4;min-height:24px;padding:0 3px;white-space:normal;border:0}
+#conditionsR2:hover{text-decoration:underline}
+#outsideR2,#warningR2{color:var(--warn);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+#deskR2{width:min(560px,95vw);max-height:90vh;max-height:90dvh;box-sizing:border-box;padding:0;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink);text-align:left;line-height:1.42}
+#deskR2 .r2-head,#deskR2 .r2-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#deskR2>.r2-head{position:sticky;top:0;z-index:1;padding:14px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+#deskR2 h2{font-size:17px;margin:0}
+#deskR2 button{min-height:36px;padding:6px 12px;font-size:13px;white-space:normal}
+#deskR2 :focus-visible,#manageR2:focus-visible,#limitR2:focus-visible,#conditionsR2:focus-visible{outline:2px solid var(--teal20);outline-offset:2px}
+#bodyR2{padding:14px 18px}
+#warningR2:not(:empty){margin:12px 18px 0}
+#deskR2 .r2-row{border-inline-start:3px solid var(--curve-r2);padding:0 0 0 11px;margin:0 0 12px;overflow-wrap:anywhere}
+#deskR2 .r2-row .r2-head button{flex:none;min-height:28px;font-size:12px}
+#deskR2 .r2-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#deskR2 label{display:block;min-width:0;font-weight:600;font-size:13px}
+#deskR2 :is(input:not([hidden]),select){box-sizing:border-box;display:block;width:100%;height:39px;margin:5px 0 12px;font-size:15px;min-width:0}
+#deskR2 .r2-actions button{flex:1}
+#deskR2 small,#deskR2 p{font-size:12px;line-height:1.5;color:var(--mute20)}
+#deskR2 p{margin:10px 0 0}
+#rulesR2{margin:12px 0 0;font-size:13px}
+#rulesR2 summary{cursor:pointer;color:var(--teal20);padding-block:4px;font-weight:600}
+@media(max-width:520px){
+ #head29 #manageR2,#band29 #limitR2{min-height:34px;padding-inline:7px}
+ #head29 :is(#compare,#manageR2,#flex13){font-size:11px;min-height:34px;padding-inline:5px}
+ #head29{gap:4px}
+ #head29 #flex13{margin-left:0;margin-right:auto}
+ #deskR2>.r2-head,#bodyR2{padding:12px}
+ #deskR2 button,#deskR2 .r2-row .r2-head button{min-height:38px;padding:5px 8px}
+ #deskR2 :is(input:not([hidden]),select){font-size:16px}
+ #conditionsR2{min-height:32px}
+}

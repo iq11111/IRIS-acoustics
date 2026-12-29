@@ -1,0 +1,801 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IRIS Wavecraft 3D and 3D-2, signed chamber network, SI / RMS",
+  "description": "The authoritative runtime also checks unique IDs, phase conventions, matched pair polarity, increasing frequency, geometry and positive net volumes. One measured driver type, count per template. Positive local motion injects Sd*v at positive and withdraws it from negative.",
+  "type": "object",
+  "required": [
+    "schema",
+    "topology",
+    "driver",
+    "air",
+    "source",
+    "listener",
+    "frequencies_Hz",
+    "connection",
+    "geometry",
+    "chambers",
+    "heads",
+    "ducts"
+  ],
+  "properties": {
+    "schema": {"const":"iris.chambers.si/1"},
+    "topology": {"enum":["bp4","bp6-parallel","bp6-series","iso-sealed","pr-single"]},
+    "driver": {"$ref":"#/$defs/driver"},
+    "air": {
+      "type": "object",
+      "required": ["c_m_s","rho_kg_m3"],
+      "properties": {"c_m_s":{"type":"number","exclusiveMinimum":0},"rho_kg_m3":{"type":"number","exclusiveMinimum":0}},
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["voltage_Vrms","phase_rad","rs_ohm","hp_Hz","lp_Hz"],
+      "properties": {
+        "voltage_Vrms": {"type":"number","minimum":0},
+        "phase_rad": {"type":"number","minimum":-3.141592653589793,"maximum":3.141592653589793},
+        "rs_ohm": {"type":"number","minimum":0},
+        "hp_Hz": {"type":"number","minimum":0},
+        "lp_Hz": {"type":"number","minimum":0}
+      },
+      "additionalProperties": false
+    },
+    "listener": {
+      "type": "object",
+      "required": ["distance_m","angle_rad"],
+      "properties": {
+        "distance_m": {"type":"number","exclusiveMinimum":0},
+        "angle_rad": {"type":"number","minimum":-3.141592653589793,"maximum":3.141592653589793}
+      },
+      "additionalProperties": false
+    },
+    "frequencies_Hz": {"type":"array","items":{"type":"number","exclusiveMinimum":0},"minItems":1,"maxItems":20000},
+    "connection": {"enum":["single","series","parallel"]},
+    "geometry": {},
+    "chambers": {},
+    "heads": {},
+    "ducts": {},
+    "radiator": {}
+  },
+  "additionalProperties": false,
+  "if": {"properties":{"topology":{"const":"pr-single"}}},
+  "else": {"not":{"required":["radiator"]}},
+  "oneOf": [
+    {
+      "required": [
+        "radiator"
+      ],
+      "properties": {
+        "topology": {
+          "const": "pr-single"
+        },
+        "connection": {
+          "const": "single"
+        },
+        "geometry": {
+          "$ref": "#/$defs/prBox"
+        },
+        "heads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "positive",
+              "negative",
+              "polarity",
+              "xmax_m"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                "not": {
+                  "enum": [
+                    "rear",
+                    "front",
+                    "link",
+                    "outside"
+                  ]
+                }
+              },
+              "positive": {
+                "const": "outside"
+              },
+              "negative": {
+                "const": "rear"
+              },
+              "polarity": {
+                "enum": [
+                  1,
+                  -1
+                ]
+              },
+              "xmax_m": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "chambers": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/cell"
+              },
+              {
+                "properties": {
+                  "id": {
+                    "const": "rear"
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "ducts": {
+          "const": []
+        },
+        "radiator": {
+          "$ref": "#/$defs/prMechanical"
+        }
+      }
+    },
+    {
+      "properties": {
+        "topology": {"const":"bp4"},
+        "connection": {"const":"single"},
+        "geometry": {"$ref":"#/$defs/mount"},
+        "chambers": {"$ref":"#/$defs/airPair"},
+        "heads": {"$ref":"#/$defs/bandHeads"},
+        "ducts": {"type":"array","items":{"$ref":"#/$defs/front"},"minItems":1,"maxItems":1}
+      }
+    },
+    {
+      "properties": {
+        "topology": {"const":"bp6-parallel"},
+        "connection": {"const":"single"},
+        "geometry": {"$ref":"#/$defs/mount"},
+        "chambers": {"$ref":"#/$defs/airPair"},
+        "heads": {"$ref":"#/$defs/bandHeads"},
+        "ducts": {
+          "oneOf": [
+            {"type":"array","prefixItems":[{"$ref":"#/$defs/front"},{"$ref":"#/$defs/rear"}],"minItems":2,"maxItems":2},
+            {"type":"array","prefixItems":[{"$ref":"#/$defs/rear"},{"$ref":"#/$defs/front"}],"minItems":2,"maxItems":2}
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "topology": {"const":"bp6-series"},
+        "connection": {"const":"single"},
+        "geometry": {"allOf":[{"$ref":"#/$defs/round"},{"properties":{"cut_m":{"type":"number","exclusiveMinimum":0}}}]},
+        "chambers": {"$ref":"#/$defs/airPair"},
+        "heads": {"$ref":"#/$defs/bandHeads"},
+        "ducts": {
+          "oneOf": [
+            {
+              "type": "array",
+              "prefixItems": [{"$ref":"#/$defs/front"},{"$ref":"#/$defs/bridge"}],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "array",
+              "prefixItems": [{"$ref":"#/$defs/bridge"},{"$ref":"#/$defs/front"}],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "topology": {"const":"iso-sealed"},
+        "chambers": {
+          "type": "array",
+          "prefixItems": [
+            {"allOf":[{"$ref":"#/$defs/cell"},{"properties":{"id":{"const":"rear"}}}]},
+            {
+              "type": "object",
+              "required": ["id","gamma","qa","ql"],
+              "properties": {"id":{"const":"link"},"gamma":{"const":1},"qa":{"type":"null"},"ql":{"type":"null"}},
+              "additionalProperties": false
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "connection": {"enum":["series","parallel"]},
+        "ducts": {"const":[]},
+        "geometry": {"$ref":"#/$defs/measured"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "geometry": {"properties":{"layout":{"const":"face"}}},
+            "heads": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"link"},
+                    "negative": {"const":"rear"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"link"},
+                    "negative": {"const":"outside"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "properties": {
+            "geometry": {"properties":{"layout":{"const":"back"}}},
+            "heads": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"rear"},
+                    "negative": {"const":"link"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"outside"},
+                    "negative": {"const":"link"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "properties": {
+            "geometry": {"properties":{"layout":{"const":"tandem"}}},
+            "heads": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"link"},
+                    "negative": {"const":"rear"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["id","positive","negative","polarity"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+                      "not": {"enum":["rear","front","link","outside"]}
+                    },
+                    "positive": {"const":"outside"},
+                    "negative": {"const":"link"},
+                    "polarity": {"enum":[1,-1]}
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "$defs": {
+    "prMount": {
+      "type": "object",
+      "required": [
+        "face",
+        "u_m",
+        "v_m",
+        "frame_m",
+        "cut_m",
+        "depth_m",
+        "displaced_m3"
+      ],
+      "properties": {
+        "face": {
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "u_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "v_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frame_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cut_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "displaced_m3": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "prBox": {
+      "type": "object",
+      "required": [
+        "kind",
+        "outer_m",
+        "wall_m",
+        "active",
+        "passive",
+        "brace_m3",
+        "ribs_m3"
+      ],
+      "properties": {
+        "kind": {
+          "const": "pr-rect"
+        },
+        "outer_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "wall_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "active": {
+          "$ref": "#/$defs/prMount"
+        },
+        "passive": {
+          "$ref": "#/$defs/prMount"
+        },
+        "brace_m3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ribs_m3": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "prMechanical": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to",
+        "state",
+        "sd_m2",
+        "mms_kg",
+        "addedMass_kg",
+        "compliance_m_N",
+        "resistance_Ns_m",
+        "xmax_m"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,23}$",
+          "not": {
+            "enum": [
+              "rear",
+              "front",
+              "link",
+              "outside"
+            ]
+          }
+        },
+        "from": {
+          "const": "rear"
+        },
+        "to": {
+          "const": "outside"
+        },
+        "state": {
+          "enum": [
+            "free",
+            "locked"
+          ]
+        },
+        "sd_m2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mms_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "addedMass_kg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "compliance_m_N": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "resistance_Ns_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xmax_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "driver": {
+      "type": "object",
+      "required": ["count","fs_Hz","vas_m3","re_ohm","sd_m2","qes","qms","le_H","blocked_RL"],
+      "properties": {
+        "count": {"const":1},
+        "fs_Hz": {"type":"number","exclusiveMinimum":0},
+        "vas_m3": {"type":"number","exclusiveMinimum":0},
+        "re_ohm": {"type":"number","exclusiveMinimum":0},
+        "sd_m2": {"type":"number","exclusiveMinimum":0},
+        "qes": {"type":"number","exclusiveMinimum":0},
+        "qms": {"type":"number","exclusiveMinimum":0},
+        "le_H": {"type":"number","minimum":0},
+        "blocked_RL": {
+          "anyOf": [
+            {"type":"null"},
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["r_ohm","l_H"],
+                "properties": {"r_ohm":{"type":"number","exclusiveMinimum":0},"l_H":{"type":"number","exclusiveMinimum":0}},
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "if": {"properties":{"blocked_RL":{"type":"array"}}},
+      "then": {"properties":{"le_H":{"const":0}}}
+    },
+    "cell": {
+      "type": "object",
+      "required": ["id","gamma","ql","qa"],
+      "properties": {
+        "id": {"enum":["rear","front"]},
+        "gamma": {"type":"number","minimum":1,"maximum":1.4},
+        "ql": {"anyOf":[{"type":"number","exclusiveMinimum":0},{"type":"null"}]},
+        "qa": {"anyOf":[{"type":"number","exclusiveMinimum":0},{"type":"null"}]}
+      },
+      "additionalProperties": false,
+      "if": {"properties":{"qa":{"type":"null"}}},
+      "then": {"properties":{"gamma":{"const":1}}}
+    },
+    "front": {
+      "allOf": [
+        {
+          "type": "object",
+          "required": ["id","from","to","geometry","loss"],
+          "properties": {
+            "id": {"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
+            "from": {"enum":["front","outside"]},
+            "to": {"enum":["front","outside"]},
+            "geometry": {
+              "type": "object",
+              "required": ["bore_m","wall_m","end_over_d","kind","length_m"],
+              "properties": {
+                "bore_m": {"type":"number","exclusiveMinimum":0},
+                "wall_m": {"type":"number","minimum":0},
+                "end_over_d": {"type":"number","minimum":0},
+                "kind": {"const":"face-round"},
+                "length_m": {"type":"number","minimum":0}
+              },
+              "additionalProperties": false
+            },
+            "loss": {"oneOf":[{"$ref":"#/$defs/resistance"},{"$ref":"#/$defs/fixedQ"}]}
+          },
+          "additionalProperties": false
+        },
+        {
+          "oneOf": [
+            {"properties":{"from":{"const":"front"},"to":{"const":"outside"}}},
+            {"properties":{"from":{"const":"outside"},"to":{"const":"front"}}}
+          ]
+        }
+      ]
+    },
+    "rear": {
+      "allOf": [
+        {
+          "type": "object",
+          "required": ["id","from","to","geometry","loss"],
+          "properties": {
+            "id": {"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
+            "from": {"enum":["rear","outside"]},
+            "to": {"enum":["rear","outside"]},
+            "geometry": {
+              "type": "object",
+              "required": ["bore_m","wall_m","end_over_d","kind","length_m"],
+              "properties": {
+                "bore_m": {"type":"number","exclusiveMinimum":0},
+                "wall_m": {"type":"number","minimum":0},
+                "end_over_d": {"type":"number","minimum":0},
+                "kind": {"const":"face-round"},
+                "length_m": {"type":"number","minimum":0}
+              },
+              "additionalProperties": false
+            },
+            "loss": {"oneOf":[{"$ref":"#/$defs/resistance"},{"$ref":"#/$defs/fixedQ"}]}
+          },
+          "additionalProperties": false
+        },
+        {
+          "oneOf": [
+            {"properties":{"from":{"const":"rear"},"to":{"const":"outside"}}},
+            {"properties":{"from":{"const":"outside"},"to":{"const":"rear"}}}
+          ]
+        }
+      ]
+    },
+    "bridge": {
+      "allOf": [
+        {
+          "type": "object",
+          "required": ["id","from","to","geometry","loss"],
+          "properties": {
+            "id": {"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
+            "from": {"enum":["rear","front"]},
+            "to": {"enum":["rear","front"]},
+            "geometry": {
+              "type": "object",
+              "required": ["bore_m","wall_m","end_over_d","kind","rear_m","front_m","y_m","z_m"],
+              "properties": {
+                "bore_m": {"type":"number","exclusiveMinimum":0},
+                "wall_m": {"type":"number","minimum":0},
+                "end_over_d": {"type":"number","minimum":0},
+                "kind": {"const":"divider-round"},
+                "rear_m": {"type":"number","minimum":0},
+                "front_m": {"type":"number","minimum":0},
+                "y_m": {"type":"number","minimum":0},
+                "z_m": {"type":"number","minimum":0}
+              },
+              "additionalProperties": false
+            },
+            "loss": {"$ref":"#/$defs/resistance"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "oneOf": [
+            {"properties":{"from":{"const":"rear"},"to":{"const":"front"}}},
+            {"properties":{"from":{"const":"front"},"to":{"const":"rear"}}}
+          ]
+        }
+      ]
+    },
+    "fixedQ": {
+      "type": "object",
+      "required": ["kind","q"],
+      "properties": {"kind":{"const":"fixed-Q"},"q":{"type":"number","exclusiveMinimum":0}},
+      "additionalProperties": false
+    },
+    "resistance": {
+      "type": "object",
+      "required": ["kind","resistance_Pa_s_m3"],
+      "properties": {"kind":{"const":"specified"},"resistance_Pa_s_m3":{"type":"number","minimum":0}},
+      "additionalProperties": false
+    },
+    "round": {
+      "type": "object",
+      "required": [
+        "kind",
+        "outer_m",
+        "wall_m",
+        "divider_m",
+        "rearWidth_m",
+        "rearDepth_m",
+        "frontDepth_m",
+        "rearDriver_m3",
+        "frontDriver_m3",
+        "rearObjects_m3",
+        "frontObjects_m3",
+        "frame_m",
+        "cut_m"
+      ],
+      "properties": {
+        "kind": {"const":"split-rect"},
+        "outer_m": {"type":"array","items":{"type":"number","exclusiveMinimum":0},"minItems":3,"maxItems":3},
+        "wall_m": {"type":"number","exclusiveMinimum":0},
+        "divider_m": {"type":"number","exclusiveMinimum":0},
+        "rearWidth_m": {"type":"number","exclusiveMinimum":0},
+        "rearDepth_m": {"type":"number","minimum":0},
+        "frontDepth_m": {"type":"number","minimum":0},
+        "rearDriver_m3": {"type":"number"},
+        "frontDriver_m3": {"type":"number"},
+        "rearObjects_m3": {"type":"number","minimum":0},
+        "frontObjects_m3": {"type":"number","minimum":0},
+        "frame_m": {"type":"number","exclusiveMinimum":0},
+        "cut_m": {"anyOf":[{"type":"number","exclusiveMinimum":0},{"type":"null"}]}
+      },
+      "additionalProperties": false
+    },
+    "contour": {
+      "type": "object",
+      "required": [
+        "kind",
+        "outer_m",
+        "wall_m",
+        "divider_m",
+        "rearWidth_m",
+        "rearDepth_m",
+        "frontDepth_m",
+        "rearDriver_m3",
+        "frontDriver_m3",
+        "rearObjects_m3",
+        "frontObjects_m3",
+        "contour"
+      ],
+      "properties": {
+        "kind": {"const":"split-rect"},
+        "outer_m": {"type":"array","items":{"type":"number","exclusiveMinimum":0},"minItems":3,"maxItems":3},
+        "wall_m": {"type":"number","exclusiveMinimum":0},
+        "divider_m": {"type":"number","exclusiveMinimum":0},
+        "rearWidth_m": {"type":"number","exclusiveMinimum":0},
+        "rearDepth_m": {"type":"number","minimum":0},
+        "frontDepth_m": {"type":"number","minimum":0},
+        "rearDriver_m3": {"type":"number"},
+        "frontDriver_m3": {"type":"number"},
+        "rearObjects_m3": {"type":"number","minimum":0},
+        "frontObjects_m3": {"type":"number","minimum":0},
+        "contour": {
+          "type": "object",
+          "required": ["height_m","depth_m","cutArea_m2"],
+          "properties": {
+            "height_m": {"type":"number","exclusiveMinimum":0},
+            "depth_m": {"type":"number","exclusiveMinimum":0},
+            "cutArea_m2": {"type":"number","exclusiveMinimum":0}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "mount": {"oneOf":[{"$ref":"#/$defs/round"},{"$ref":"#/$defs/contour"}]},
+    "bandHeads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id","positive","negative","polarity"],
+        "properties": {
+          "id": {"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
+          "positive": {"const":"front"},
+          "negative": {"const":"rear"},
+          "polarity": {"enum":[1,-1]}
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "airPair": {
+      "type": "array",
+      "prefixItems": [
+        {"allOf":[{"$ref":"#/$defs/cell"},{"properties":{"id":{"const":"rear"}}}]},
+        {"allOf":[{"$ref":"#/$defs/cell"},{"properties":{"id":{"const":"front"}}}]}
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "measured": {
+      "type": "object",
+      "required": ["kind","layout","rearNet_m3","linkNet_m3","rearMax_m","linkMax_m"],
+      "properties": {
+        "kind": {"const":"measured-pair"},
+        "layout": {"enum":["face","back","tandem"]},
+        "rearNet_m3": {"type":"number","exclusiveMinimum":0},
+        "linkNet_m3": {"type":"number","exclusiveMinimum":0},
+        "rearMax_m": {"type":"number","exclusiveMinimum":0},
+        "linkMax_m": {"type":"number","exclusiveMinimum":0}
+      },
+      "additionalProperties": false
+    }
+  }
+}

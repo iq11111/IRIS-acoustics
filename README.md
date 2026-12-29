@@ -1,8 +1,10 @@
-# IRIS Wavecraft · 29.2 Preview №11
+# IRIS Wavecraft · 29.2 Preview №12
+
+**[Что нового в №12 · What’s new](docs/PREVIEW12.md)**. В Full, Автозвуке и Домашней акустике можно вернуться к сохранённому оформлению, наложить на один график до трёх снимков и закрепить диапазон каждой шкалы. [Инструкция и пример R2](docs/R2.md). Сохраните копию JSON до перехода. Ранее выпущенные программы могут потерять новые поля при повторном сохранении.
 
 **В Full, Автозвуке и Домашней акустике** [ядро 3Б](docs/STAGE3B.md) рассчитывает от 1 до 10 одинаковых головок в общей прямоугольной камере. Поддерживаются закрытый ящик и базовый фазоинвертор с одной прямой круглой трубой постоянного сечения. **Compact** рассчитывает одну головку. Все четыре редакции работают без сети.
 
-[Выбрать редакцию](https://iq11111.github.io/IRIS-acoustics/) · [Скачать файлы Preview №11](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.11) · [Сборка](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
+[Выбрать редакцию](https://iq11111.github.io/IRIS-acoustics/) · [Скачать файлы Preview №12](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.12) · [Сборка](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
 
 IRIS помогает спроектировать акустический корпус, увидеть вклад динамика и порта в отклик и проверить, что можно изготовить по чертежу. Выберите редакцию на сайте. Кнопка **Открыть** запускает её в браузере, **Скачать** сохраняет автономный HTML. Внутри программы вернуться к выбору можно через **Все редакции**.
 
@@ -21,27 +23,27 @@ IRIS помогает спроектировать акустический ко
 
 **Перед переходом сохраните JSON.** Истории отдельных редакций разделены. Для переноса из конструктора в Compact откройте **Файл → Модули 3A → Снимок редактора → Копия для Compact**. Снимок доступен для поддерживаемой схемы. Сложную форму или неподдерживаемую среду программа не заменяет примером. В случае несовместимости сохраните исходный файл и откройте его в подходящей редакции. [Совместимость, состав и ограничения](docs/EDITIONS.md).
 
-**Натурная проверка не завершена.** Математическая проверка и регрессии позволяют сравнивать вычисления. Для оценки конкретной системы нужны измерения. В 3А и 3Б принят малосигнальный режим. Мощность на клеммах и нагрев катушки различаются. ЧВ, рупоры, бандпассы, ПИ, сложные порты, фигурные корпуса и другие специальные случаи используют экспериментальные модели предыдущего поколения. Отдельный расчёт акустики двери и пассивных кроссоверов в эту сборку не входит.
+**Натурная проверка не завершена.** Математическая проверка и регрессии позволяют сравнивать вычисления. Для оценки конкретной системы нужны измерения. В 3А и 3Б принят малосигнальный режим. Мощность на клеммах и нагрев катушки различаются. Для поддерживаемой геометрии добавлены экспериментальные [щели и Г-каналы](docs/STAGE3C.md), [связанные камеры](docs/STAGE3D.md), [ПИ](docs/STAGE3D2.md), [волновод](docs/STAGE3E.md), [профили рупора](docs/STAGE3E2.md), [пресет Рогожина](docs/STAGE3E3.md) и [карты прогиба панелей](docs/PANELS.md). Ограничения каждого пути и случаи, для которых сохранены прежние модели, описаны в [редакциях](docs/EDITIONS.md). Отдельный расчёт акустики двери и пассивных кроссоверов в эту сборку не входит.
 
 ### English quick start
 
 [Choose an edition](https://iq11111.github.io/IRIS-acoustics/#en) and select **Open** or **Download**. Each file works offline. Use Full for existing desktop projects. Use **File → Modules 3A → Editor snapshot → Copy for Compact** for an eligible single-driver box. Keep the original project. Compact has no 3D editor or room model. Unsupported projects are preserved for a compatible edition. Numerical comparisons cover shared small-signal models. Physical validation remains incomplete.
 
-The main editors in **Full, Car and Home** support 1–10 identical drivers sharing a rectangular sealed box or a basic vented box with one straight, constant-bore round port. Choose the wiring in **Box** and inspect **Per driver** at the analysis frequency. **Compact** supports one driver. Driver and port contributions are complex quantities. Terminal power and coil heating differ. Complex ports, bandpass, passive radiators, isobaric systems, shaped boxes, horns and transmission lines still use earlier experimental models. This release also corrects the lower F3 diagnostic outside the frequency grid and mirrored side outlets of the quarter-wave line. No physical measurements validate this release.
+The main editors in **Full, Car and Home** support 1–10 identical drivers sharing a rectangular sealed box or a basic vented box with one straight, constant-bore round port. Choose the wiring in **Box** and inspect **Per driver** at the analysis frequency. **Compact** supports one driver. Driver and port contributions are complex quantities. Terminal power and coil heating differ. In the three editors you can keep independent enclosure setups, compare the active curve with up to three snapshots and lock scales per graph. [Scope and limitations in English](docs/PREVIEW12.md#english). Keep a backup of the complete JSON before using an earlier version.
 
 ### Для разработчиков
 
 `python3 tools/web.py` собирает сайт и четыре продукта в `dist/site`. Для группы из четырёх головок выполните `node examples/solve.cjs examples/ema-four.json`. Для одной головки без браузера запустите `node examples/solve.cjs examples/vented.json` или `node examples/solve.cjs examples/sealed.json`. Имена Sealed и Vented относятся к отдельным техническим тестам сборщика.
 
-[Общая камера и электрическая сеть 3Б](docs/STAGE3B.md) · [Формулы и единицы](docs/STAGE3A.md) · [Контракты 3A](docs/MODULES-3A.md) · [Сравнение моделей](docs/REFERENCE-3A.md) · [Критерии ФИ](docs/VENTED-ACCEPTANCE.md) · [Критерии ЗЯ](docs/SEALED-ACCEPTANCE.md) · [Открытый код](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-11)
+[Общая камера и электрическая сеть 3Б](docs/STAGE3B.md) · [Формулы и единицы](docs/STAGE3A.md) · [Контракты 3A](docs/MODULES-3A.md) · [Сравнение моделей](docs/REFERENCE-3A.md) · [Критерии ФИ](docs/VENTED-ACCEPTANCE.md) · [Критерии ЗЯ](docs/SEALED-ACCEPTANCE.md) · [Открытый код](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-12)
 
 ## Совместимость с предыдущими версиями
 
 **Сверьте Vas в старых проектах с паспортом.** Раньше при текстовом импорте запись `0,0582 м³` с русской «м» могла стать `0,0582 л`. Правильный результат — **58,2 л**. Из числа в старом JSON невозможно восстановить исходную единицу. Проверьте поле вручную и сохраните исправленный проект под новым именем.
 
-[Запустить в браузере](https://iq11111.github.io/IRIS-acoustics/) · [Исходный код публичного выпуска](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-11) · [Сборка и проверки](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
+[Запустить в браузере](https://iq11111.github.io/IRIS-acoustics/) · [Исходный код публичного выпуска](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-12) · [Сборка и проверки](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
 
-Это **тестовая версия** бесплатной программы расчёта акустических оформлений. Стабильная версия по обозначению владельца — **1.9**. Сохранены [Preview №10](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.10), [релиз v28](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28) и [инженерная ветка 29.1](https://github.com/iq11111/IRIS-acoustics/tree/engineering/baseline-29-1). Страница на GitHub Pages может со временем перейти на новую Preview. При проверке сравните номера в заголовке программы и в [layout.json](layout.json).
+Это **тестовая версия** бесплатной программы расчёта акустических оформлений. Стабильная версия по обозначению владельца — **1.9**. Сохранены [Preview №11](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.11), [Preview №10](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.10), [релиз v28](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28) и [инженерная ветка 29.1](https://github.com/iq11111/IRIS-acoustics/tree/engineering/baseline-29-1). Страница на GitHub Pages может со временем перейти на новую Preview. При проверке сравните номера в заголовке программы и в [layout.json](layout.json).
 
 На карточке нужной редакции нажмите **«Скачать»** и откройте скачанный файл в браузере. Для обычной работы сеть не нужна. Сканер OCR в публичные редакции не входит. На той же странице можно скачать соответствующий архив исходного кода. Ссылки на справочные материалы и GitHub требуют сети.
 

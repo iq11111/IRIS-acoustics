@@ -41,6 +41,10 @@ jobs:
           node --test tests/sealed.cjs tests/hardware-order.cjs tests/vented.cjs tests/modules.cjs tests/ema.cjs tests/cutoff.cjs
           npm ci --no-fund --no-audit --ignore-scripts
           node tests/sealed-architecture.cjs
+          npm run q1:types
+          node --test --test-concurrency=1 tests/r1-spl.cjs tests/r1-transport.cjs tests/r2-variants.cjs tests/r2-transport.cjs tests/q1-contract.cjs
+          python3 -B tests/q1-selection.py
+          python3 -B tools/q0/select-tests.py selftest
       - name: Chromium regression on local files
         run: |
           python3 -m venv "$RUNNER_TEMP/iris-env"
@@ -98,3 +102,5 @@ jobs:
           python3 -B tests/ema-browser.py chromium
           python3 -B tests/cutoff-ui.py chromium
           python3 -B tests/qw-mouth.py chromium
+          python3 -B tests/r1-spl-browser.py dist "$RUNNER_TEMP/spl-r1"
+          python3 -B tests/r2-browser.py --case all

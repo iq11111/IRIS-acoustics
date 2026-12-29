@@ -17,7 +17,7 @@ function cancelSkin31(){
 function computeSkin31(){
  cancelSkin31();
  if(!skinEnabled31||!p.panel31||!result||p.ortho27)return;
- if(p.bp22||DW29.on(p)||p.activePR25||p.duo29||p.shape29||p.twin21||p.ports20?.length>1||p.vent&&port()?.gap13?.blocked){
+ if(p.flare==='rogozhin-v1'||p.bp22||DW29.on(p)||p.activePR25||p.duo29||p.shape29||p.twin21||p.ports20?.length>1||p.vent&&port()?.gap13?.blocked){
   skinStatus31='Показана базовая АЧХ. Вклад панелей для этой конфигурации не рассчитан.';return
  }
  const id=skinRun31,source=result,name=stockName31(p),ticket=projectClock2.token();
@@ -28,7 +28,7 @@ function computeSkin31(){
    const fail=t=>{if(!current())return;cancelSkin31();skinStatus31='Вклад стенок не рассчитан. '+t;draw()};
    try{
     if(!skinUrl31)skinUrl31=URL.createObjectURL(new Blob([$('flexCode13').textContent,'\nself.onmessage=(',solveAssembly18.toString(),');'],{type:'text/javascript'}));
-    const job=workerJob2(p,projectLine(p),cooling);
+    const job=workerJob2(VariantsR2.bare(p),projectLine(p),cooling);
     const task=skinTask31=new Worker(skinUrl31);
     task.onerror=e=>{e.preventDefault();if(skinTask31!==task)return;fail(e.message||'Проверьте параметры сборки.')};
     task.onmessage=e=>{
@@ -110,7 +110,11 @@ function basicParts(only=false){if(shape29.active(p))return shape29.panels(p,onl
  if(p.fold){
  const side=p.walls.length%2?'Левая':'Правая';
  rows.push([side==='Левая'?'Правая':'Левая',1,D,H],[side+' · до устья',1,p.walls.at(-1).z-t/2,H]);
- p.walls.forEach((v,i)=>rows.push(['Перегородка '+(i+1),1,W-v.gap,H]))
+ p.walls.forEach((v,i)=>rows.push(['Перегородка '+(i+1),1,W-v.gap,H]));
+ if(p.flare==='rogozhin-v1'){
+   const a=Rogozhin3e.geometry(p).rog;
+   rows.push([RogUI.cutName(a),2,a.span,H])
+ }
  }else if(isElbow(p)){
    // An edge opening can shorten just one blank or leave a separate strip.
    const g=port();
@@ -135,7 +139,7 @@ function basicParts(only=false){if(shape29.active(p))return shape29.panels(p,onl
  (multi20(p)||Bell29.any(p)||Dock26.active(p)&&!p.slot?tubeCuts20(p):'')+
  (p.vent&&p.slot?portCutNotes(p,port()):'')+plateNote29(p)+
  (p.vent&&p.side22?'<p>Щель '+(p.side22==='left'?'слева':'справа')+' во всю внутреннюю высоту. Перегородка стоит между дном и крышкой на расстоянии '+fmt(p.sw,1)+' мм от внутренней грани боковины до ближней поверхности. Начало за фасадом.</p>':p.vent&&p.floor&&!isElbow(p)?'<p>Нижний канал использует дно и обе боковины корпуса. Вырежьте проём в фасаде по чертежу. Полка ставится встык изнутри.</p>':'')+
- (p.fold?'<p>Перегородки через одну от левой и правой стенки. Последняя входит в торец укороченной боковины. Боковое устье без дополнительной панели.</p>':'')
+ (p.flare==='rogozhin-v1'?'<p translate="no">'+RogUI.cutNote(p)+'</p>':p.fold?'<p>Перегородки через одну от левой и правой стенки. Последняя входит в торец укороченной боковины. Боковое устье без дополнительной панели.</p>':'')
 }
 // Cabinet overlay shares complete grid solutions with the two-ended laboratory.
 // The key includes physical inputs and mesh. No previous field during a drag.
@@ -355,11 +359,28 @@ $('topCam').onclick=()=>activeScene().top();
 $('front').onclick=()=>activeScene().front();
 $('resetCam').onclick=()=>activeScene().reset();
 $('xray').onclick=()=>{riskOpenedCut17=false;if(p.fold)view.lid=!view.lid;else{xray=!xray;scene.xray(xray)}display()};
+function waveNote3e(r){
+ const en=document.documentElement.lang==='en';
+ const w=r?.wave;
+ if(!w)return '';
+ if(w.engine==='legacy'){
+  const reason={UNPROVEN_PATH:['произвольный путь','custom path'],OTHER_TOPOLOGY:['другая схема','other topology'],
+   ARRAY:['несколько головок','multiple drivers'],OTHER_WALL:['установка','mount'],SPECIAL_MOUNT:['установка','mount'],
+   EXCESS_ATTENUATION:['сильное затухание','excess attenuation'],POROUS_LAYER:['облицовка','lining'],MISSING_AXIS:['нет оси','missing axis'],TAP_APPROXIMATION:['позиция у края','end position']};
+  return (en?'Legacy model · ':'Прежняя модель · ')+(reason[w.reason]?.[+en]||w.reason);
+ }
+ const axis=w.axis==='traced'?(en?' · sampled path':' · ось по сетке'):'';
+ const value=n=>en?n.toFixed(2):fmt(n,2);
+ const cut=value(r.limitHz),tap=value(1000*w.tap_m);
+ return en?'3E-1 · 1D line'+axis+'. Driver at '+tap+' mm from the closed end. Extrapolation from '+cut+' Hz.':
+  '3Д-1 · одномерный канал'+axis+'. Динамик в '+tap+' мм от закрытого конца. От '+cut+' Гц — экстраполяция.';
+}
 function foldPage(errors){
  const r=result,g=geometry,bh=p.fold==='bh',a=Maze.target(p);
+ if(g?.rog&&r&&['report','port','modes'].includes(page))return RogUI.report(p,g,r,page);
  if(page==='layout')return parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
  if(!g||!r)return errors||'<p>Проверьте параметры линии.</p>';
- if(page==='report')return (g.axis26?'<p>По оси прямых участков · поворот '+fmt(g.bendDeg,0)+'° · изолировано '+fmt(g.isolated,2)+' л. Оценка по одномерной модели с нагрузкой устья. Местные потери в повороте не заданы.</p>':p.free?'<p>Трассировка основного прохода · сумма углов '+fmt(g.bendDeg,1)+'° · изолировано '+fmt(g.isolated,2)+' л. Путь сглажен, поэтому расчёт может отличаться от прямоугольной оси шаблона.</p>':'')+(errors||'<p class="good">Проверки геометрии и заданных пределов пройдены.</p>')+
+ if(page==='report')return '<p translate="no">'+waveNote3e(r)+'</p>'+(g.axis26?'<p>По оси прямых участков · поворот '+fmt(g.bendDeg,0)+'° · изолировано '+fmt(g.isolated,2)+' л. Оценка по одномерной модели с нагрузкой устья. Местные потери в повороте не заданы.</p>':p.free?'<p>Трассировка основного прохода · сумма углов '+fmt(g.bendDeg,1)+'° · изолировано '+fmt(g.isolated,2)+' л. Путь сглажен, поэтому расчёт может отличаться от прямоугольной оси шаблона.</p>':'')+(errors||'<p class="good">Проверки геометрии и заданных пределов пройдены.</p>')+
  '<p>Внутренний объём '+fmt(g.gross,2)+' л. Перегородки занимают '+fmt(g.wood,2)+' л, динамик и распорки '+fmt(p.disp+p.brace,2)+' л. Осталось <b>'+fmt(g.net,2)+' л</b>. Зазор за магнитом '+fmt(cooling.minGap)+' мм.</p><p>Длина канала '+fmt(g.length/1000,3)+' м · c/4L = '+fmt(r.quarter,2)+' Гц · первый пик акустического импеданса '+fmt(r.lineHz,2)+' Гц. Последнее значение рассчитано с нагрузкой устья и сечениями ходов.</p>';
  if(page==='layout')return parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
  if(page==='port')return (g.axis26?'<p>Сечения и длины по прямолинейным участкам. Внутренний объём угловой полости из расчёта исключён. Длина линии ':p.free?'<p>Углы по сглаженной оси. Трасса с наибольшим свободным проходом. Местные потери в поворотах не оценены.</p>':'<p>Цель '+fmt(p.goal)+' Гц · стартовая длина '+fmt(a.length/1000,3)+' м · фактически ')+fmt(g.length/1000,3)+' м. '+(bh?'Камера '+fmt(g.chamber,2)+' л.':'Точка подключения '+fmt(g.tap)+' мм от глухого конца.')+'</p>'+
@@ -742,7 +763,7 @@ function slotControls(){
   const labels={ribX:'Центр '+axis+(two?'₁':''),ribX2:'Центр '+axis+'₂',ribH:'Вылет'};
   return '<div class="grid">'+keys.map(k=>labels[k]?field(k).replace('>'+fields[k][0]+'<','>'+labels[k]+'<'):field(k)).join('')+'</div>'
  };
- return group('Порт фазоинвертора',(shape29.active(p)?facetSelection(p,true):'')+'<nav class="seg portKinds portTypes" aria-label="Расположение порта" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px"><button id="tube" class="'+(!p.slot?'active':'')+'">Труба</button><button id="slot" class="'+(p.slot&&!p.floor&&!p.side22?'active':'')+'">Щель</button><button id="floor" class="'+(p.floor&&!p.bend?'active':'')+'">По дну</button><button id="elbow" class="'+(p.bend?'active':'')+'" title="Канал с поворотом на 90°">Г-порт</button>'+btn('sideLeft22',p.bend?'Прямая слева':'Слева',p.side22==='left')+btn('sideRight22',p.bend?'Прямая справа':'Справа',p.side22==='right')+'</nav>'+(p.side22?'<p>Вертикальная щель вдоль '+(p.side22==='left'?'левой':'правой')+' стенки. Канал прямой. Для канала с поворотом выберите Г-порт.</p>':'')+elbowControls(p)+volumeButton()+(p.slot?bevelControls():'')+
+ return group('Порт фазоинвертора',(shape29.active(p)?facetSelection(p,true):'')+'<nav class="seg portKinds portTypes" aria-label="Расположение порта" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px"><button id="tube" class="'+(!p.slot?'active':'')+'">Труба</button><button id="slot" class="'+(p.slot&&!p.floor&&!p.side22?'active':'')+'">Щель</button><button id="floor" class="'+(p.floor&&!p.bend?'active':'')+'">По дну</button><button id="elbow" class="'+(p.bend?'active':'')+'" title="Канал с поворотом на 90°">Г-порт</button>'+btn('sideLeft22',p.bend?'Прямая слева':'Слева',p.side22==='left')+btn('sideRight22',p.bend?'Прямая справа':'Справа',p.side22==='right')+'</nav><p id="ductScope3c" translate="no" hidden></p>'+(p.side22?'<p>Вертикальная щель вдоль '+(p.side22==='left'?'левой':'правой')+' стенки. Канал прямой. Для канала с поворотом выберите Г-порт.</p>':'')+elbowControls(p)+volumeButton()+(p.slot?bevelControls():'')+
  (p.slot?'<div id="ribCard"></div>'+plateEditor29.card()+'<div class="row"><button id="ribBtn" class="full '+(p.rib?'on':'outline')+'">'+(p.rib?(two?'− Убрать рёбра':'− Убрать ребро'):'+ Ребро жёсткости')+'</button><button class="full outline" id="stiffBtn">Прогиб</button></div>'+
  (p.rib?'<div class="ribBox">'+mode+upChoice()+fieldsRib()+'<button class="full outline" id="centerRib">'+(two?'Равные просветы':'По центру')+'</button>'+
  (p.bend?'<p id="ribFit29" aria-live="polite"></p>':'')+

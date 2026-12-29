@@ -175,12 +175,27 @@ const Bank29=(()=>{
  }
  const sharedBox=ArrayModule3B.setup();
  function point29(grid){
-   if(!result||!ArrayProject.supported(p)||pendingSignal21())throw Error(T('Проверьте проект и сигнал.','Check the project and signal.'));
+   if(!result||(!ArrayProject.supported(p)&&!DuctProject.accepts(p))||pendingSignal21())throw Error(T('Проверьте проект и сигнал.','Check the project and signal.'));
    const q=working(p,cooling);
-   const input=ArrayProject.fromEffective(q,{grid,layout:q.foam20?foamGeometry20(q):null});
+   const input=(DuctProject.accepts(q)?DuctProject:ArrayProject).fromEffective(q,{grid,layout:q.foam20?foamGeometry20(q):null});
    return sharedBox.solve(input)
  }
+ function modeText(duct){
+   return duct?.mode==='legacy'?
+      T('Прежняя модель порта · вне области 3В','Legacy port model · outside 3C scope'):
+      duct?.mode==='compact'?(duct.blocked?T('3В · выход перекрыт, расход равен нулю','3C · outlet blocked, zero flow'):
+        T('3В · инерционная модель до ','3C · lumped model to ')+fmt(duct.limit_Hz,1)+
+        T(' Гц (kL ≤ 0,5). Выше — экстраполяция.',' Hz (kL ≤ 0.5). Higher frequencies are extrapolated.')):'';
+ }
+ function paintDuct(){
+   const label=$('ductScope3c');
+   if(!label)return;
+   const message=modeText(result?.duct3c);
+   label.hidden=!message;
+   if(label.textContent!==message)label.textContent=message;
+ }
  function paintNetwork(){
+   paintDuct();
    const section=$('ema29');
    if(!section?.open)return;
    const table=$('emaValues29'),save=$('emaFile29');
@@ -223,6 +238,7 @@ const Bank29=(()=>{
    if(section.open)paintNetwork()
  }
  function sync(panel,force=false){
+   paintDuct();
    const plus=panel.querySelector('[data-do="twin"]');
    if(!plus)return;
    const anchor=plus.closest('.i20item');
@@ -235,8 +251,9 @@ const Bank29=(()=>{
    if(proposal&&(proposal.base!==p||proposal.state!==JSON.stringify(p)))reset();
    const pts=positions(p),wire=p.twin21?.wire;
    if(selected>=n)selected=-1;
-   const hasNet=ArrayProject.supported(p),blockedWire=!hasNet&&Drivers29.mixed(p);
-   const key=JSON.stringify([pts,wire,hasNet,DW29.eligible(p),p.rated21,p.sd,p.re,p.volts,p.disp,notice,selected,document.documentElement.lang]);
+   const isSlot3c=DuctProject.accepts(p),duct=result?.duct3c;
+   const hasNet=ArrayProject.supported(p)||isSlot3c,blockedWire=!hasNet&&Drivers29.mixed(p);
+   const key=JSON.stringify([pts,wire,hasNet,isSlot3c,duct,DW29.eligible(p),p.rated21,p.sd,p.re,p.volts,p.disp,notice,selected,document.documentElement.lang]);
    if(!force&&zone.dataset.key===key)return;
    zone.dataset.key=key;
    const driver=T('Динамик','Driver'),mm=T('мм','mm'),ohm=T('Ом','Ω');
@@ -254,17 +271,19 @@ const Bank29=(()=>{
    const load=p.rated21||p.re*Drivers29.factor(p);
    const openNet=zone.querySelector('#ema29')?.open;
    const report=hasNet?'<details id="ema29" translate="no"'+(openNet?' open':'')+'><summary>'+
-      T('По головкам','Per driver')+' · 3B</summary><div id="emaValues29"></div>'+
+      T('По головкам','Per driver')+(isSlot3c?' · 3C':' · 3B')+'</summary><div id="emaValues29"></div>'+
       '<button type="button" id="emaFile29" class="outline full" disabled>'+T('Скачать расчёт в СИ','Download SI response')+' · JSON</button></details>':'';
 
+   const mode=modeText(duct);
    zone.innerHTML=(n>1?lines:'')+
      '<div class="bankOpts29"><label>'+T('Всего','Total')+'<select id="driverCount29">'+Array.from({length:10},(_,i)=>'<option '+(i+1===n?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label>'+
      (n>1?'<label>'+T('Подключение','Wiring')+'<select id="driverWire29"><option value="parallel">'+T('Параллельно','Parallel')+'</option><option value="series">'+T('Последовательно','Series')+'</option>'+(blockedWire?'<option disabled value="'+esc(wire)+'">'+esc(Drivers29.description(p))+'</option>':seriesOptions(n,hasNet))+'</select></label>':'')+'</div>'+
      (n>1?'<small>'+T('Суммарно','Total')+' · Re '+fmt(p.re*Drivers29.factor(p),3)+' '+ohm+(p.rated21?' · Znom '+fmt(p.rated21,3)+' '+ohm:'')+' · Sd '+fmt(n*p.sd,1)+' '+T('см²','cm²')+'</small>'+
       (load<2?'<small class="bankWarn29">'+T('Низкое сопротивление. Проверьте допустимую нагрузку усилителя.','Low impedance. Check the amplifier load rating.')+'</small>':''):'')+
      (Drivers29.distributed(p)?'<small>'+T('У каждой головки своя стенка. Z отсчитывается от фасада. АЧХ учитывает разность путей. Экранирование и дифракция корпуса не рассчитаны.','Each driver has its own wall. Z runs from the front. Response includes path differences. No diffraction or cabinet shielding is modelled.')+'</small>':'')+
-     (blockedWire?'<small class="bankWarn29">'+T('Смешанная схема доступна для прямоугольного ЗЯ и ФИ с одной прямой круглой трубой. Верните это оформление или измените подключение.',
-       'Mixed wiring requires a rectangular sealed box or one straight round vent. Restore that enclosure or change wiring.')+'</small>':'')+
+     (blockedWire?'<small class="bankWarn29">'+T('Смешанная схема доступна для прямоугольного ЗЯ и ФИ с одним поддерживаемым круглым, прямым щелевым или Г-портом. Верните это оформление или измените подключение.',
+       'Mixed wiring requires a rectangular sealed box or one supported straight or L vent. Restore that enclosure or change wiring.')+'</small>':'')+
+     (mode?'<small id="ductMode3c" translate="no">'+esc(mode)+'</small>':'')+
      report+'<div role="status" class="bankWarn29">'+esc(notice)+'</div>'+
      (proposal?'<button type="button" id="growHeads29">'+T('Увеличить до ','Resize to ')+proposal.next.w+' × '+proposal.next.h+' '+mm+T(' и разместить ',' and fit ')+proposal.n+'</button>':'');
    attachNetwork();

@@ -34,7 +34,13 @@ class Preview(unittest.TestCase):
         self.assertIn("version:29,params", contract)
         self.assertIn("from>3", contract)
         self.assertIn("schemaVersion:Drivers29.distributed(params)||params.flare29||params.ports20?.some(t=>t.flare29)?3:extended?2:revision", contract)
-        self.assertIn("return validate(q)", contract)
+        # R2 checks the validated project for a second, conflicting active
+        # setup before returning it. Require that the checked value survives.
+        migration = contract.split("function migrate(data){", 1)[1]
+        self.assertEqual(migration.count("validate(q)"), 1)
+        self.assertRegex(migration, r"const result=validate\(q\);\s*const w=result\.workspaceR2;\s*"
+                                    r"if\(w&&\(VariantsR2\.stored\(result,VariantsR2\.kind\(result\)\)"
+                                    r"[^\n]+throw Error\([^\n]+\s*return result\s*\}")
 
     def test_worker_reuse(self):
         _, orders, files = load_sources()

@@ -7,7 +7,8 @@ const ArrayModule3B=((api,kit,solver)=>{
     const meta={id,version,api:api.api,role:'model',requires:[{id:rectId,version}],
       types:['small-signal','complex-frequency'],inputs:[solver.schema],
       outputs:['iris.ema.response/1'],labels:['Общая камера','Shared chamber'],
-      features:['identical-1-10','balanced-strings','signed-heads','sealed','straight-round','per-head-pressure']};
+      features:['identical-1-10','balanced-strings','signed-heads','sealed','straight-round','per-head-pressure',
+        'rect-duct-v1','single-elbow','stepped-sleeve','compact-inertance']};
     function compute(data,deps){
       const {box}=data;
       if(!box||Object.hasOwn(box,'geometry')||Object.keys(box).some(k=>!['node','kind','losses'].includes(k)))

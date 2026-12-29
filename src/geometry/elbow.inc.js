@@ -11,33 +11,12 @@ const Elbow29=(()=>{
  const edge=q=>q.portEdge29||edges(face(q))[0];
  const rotated=q=>on(q)&&(face(q)!=='front'||edge(q)!=='bottom');
  const valid=q=>Object.hasOwn(PR25.dirs,face(q))&&edges(face(q)).includes(edge(q));
- const unit=i=>[0,1,2].map(j=>+(i===j));
- const pair=(a,b)=>[...a.map((x,j)=>Math.min(x,b[j])),...a.map((x,j)=>Math.max(x,b[j]))];
  function frame(q){
-  const k=face(q),s=edge(q),m=[q.w,q.h,q.d],{t,sh,pl}=q;
   if(!valid(q))throw new RangeError('Для Г-порта выберите две соседние стенки.');
-  const z=PR25.axis(k),v=PR25.axis(s),u=3-z-v;
-  const U=unit(u),V=PR25.dirs[s],N=PR25.dirs[k].map(a=>-a);
-  const W=m[u],H=m[v],D=m[z],sw=W-2*t,up=pl-D;
-  const px=W/2,py=H-t-sh/2,top=H-2*t-sh,end=D-t-sh,exit=top-up;
-  const point=(x,y,n=0)=>{
-   const a=[];a[u]=x;a[v]=V[v]>0?y:H-y;a[z]=N[z]>0?n:D-n;return a
-  };
-  const uvn=a=>[a[u],V[v]>0?a[v]:H-a[v],N[z]>0?a[z]:D-a[z]];
-  const box=(x,y,n,X,Y,Z)=>pair(point(x,y,n),point(X,Y,Z));
-  const beam=(x,y,n,b,h,d)=>box(x,y,n,x+b,y+h,n+d);
-  const [a,b]=DW29.axes(k),centre=point(px,py);
-  // Panel blanks: front/back overlap all edges. Top/bottom overlap the sides.
-  const du=z===0?t:0,dv=z===2?0:t;
-  const mouth={face:k,u:centre[a],v:centre[b],w:u===a?sw:sh,h:u===b?sw:sh};
-  const cut={...mouth,x:centre[a]-du,y:centre[b]-dv,pw:m[a]-2*du,ph:m[b]-2*dv,du,dv};
-  const path=[centre,point(px,py,end+sh/2),point(px,exit,end+sh/2)];
-  const shelf=beam(t,top,t,sw,t,end-t),riser=beam(t,exit,end-t,sw,up,t);
-  // Disjoint envelopes contain all wood and all air. They meet at V=top.
-  const blocks=(gap=0)=>[box(t,top,t,W-t,H-t,D-t),box(t,exit-gap,end-t,W-t,top,D-t)];
+  const f=RectDuctSI.frame([q.w,q.h,q.d],q.t,face(q),edge(q),q.sh,q.pl);
+  const {W,H,D,px,py,sw}=f;
   const local=()=>({...q,w:W,h:H,d:D,px,py,sw,portWall26:'front',portEdge29:'bottom'});
-  return {face:k,edge:s,u,v,z,U,V,N,W,H,D,sw,px,py,top,end,up,exit,point,uvn,box,beam,
-    mouth,cut,path,shelf,riser,blocks,local}
+  return {...f,local}
  }
  // Preserve the local rib coordinate convention used by the acoustic kernel.
  // Physical panel coordinates are always obtained through frame().mouth / cut.
@@ -74,6 +53,14 @@ const Elbow29=(()=>{
   return {face:k,mouth:{u:px,v:py,w:sw,h:sh},blocks:()=>[channel]}
  }
  function gap(q){
+  if(DuctProject.accepts(q)){
+   try{return DuctProject.clearance(q)}
+   catch(e){
+    // A handle can cross a wall during a drag. Keep its editable preview
+    // only for a known invalid draft. No physical result is returned.
+    if(!e.code||!e.path)throw e;
+   }
+  }
   if(Drivers29.distributed(q))return Drivers29.clearance(q,d=>gap(Drivers29.local(q,d)));
   const f=on(q)?frame(q):straight(q),k=q.driverWall29||'front',axis=PR25.axis(k),[a,b]=DW29.axes(k);
   const L=[q.w,q.h,q.d][axis],reverse=PR25.dirs[k][axis]>0,boxes=f.blocks();
