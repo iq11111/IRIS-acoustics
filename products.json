@@ -1,17 +1,17 @@
 {
   "schema": "iris.products/1",
-  "preview": "29.2 Preview №12",
-  "source": "preview/29.2-12",
+  "preview": "29.2 Preview №13",
+  "source": "preview/29.2-13",
   "channel": "preview",
   "published": true,
-  "tagRole": "release",
-  "tag": "v29.2-preview.12",
-  "chooserSHA256": "fb7c22f3a75da657b55f9d5d8edef0b60b1d497cca192792da52220abdead88f",
+  "tagRole": null,
+  "tag": null,
+  "chooserSHA256": "9073604bfc9af520446d46853f946ff4e1dc612b6d6369c54d55e3a648493b10",
   "products": {
     "Car": {
       "file": "IRIS-Car.html",
-      "bytes": 5023524,
-      "sha256": "06d0534d81d551e9e37def7253efe8d611b563958c212caa2e91918f827f425f",
+      "bytes": 5108874,
+      "sha256": "669e30e2a9dab0864b85d061a2495c2cedc9ef775f69f7430c28fb7be4d7c602",
       "features": [
         "car"
       ],
@@ -37,8 +37,8 @@
     },
     "Home": {
       "file": "IRIS-Home.html",
-      "bytes": 5308341,
-      "sha256": "8f7882529da5c47f2e5fecaec0f67bdd8fa01003423b5abc393cdfa8e2353d5c",
+      "bytes": 5393338,
+      "sha256": "8c8db17ed82c9da8d9eda221721a5cbcbe9d1ba8c310aaf0df943413e06e79f4",
       "features": [
         "room"
       ],
@@ -65,8 +65,8 @@
     },
     "Compact": {
       "file": "IRIS-Compact.html",
-      "bytes": 107303,
-      "sha256": "a2d198511a0e9a8f0b1a4d51916a7f30b9cf05a45bb8bc021e2a5d55832dbbb2",
+      "bytes": 109043,
+      "sha256": "3a9ac2b3eff81a92867cdf4c29d60ec8983beb33e12b795ca27b15f93dacffaa",
       "features": [],
       "modules": [
         "geometry.rect",
@@ -81,8 +81,8 @@
     },
     "Full": {
       "file": "IRIS-29.2.html",
-      "bytes": 5504548,
-      "sha256": "f2c0bd7fd80f1152097f0dc6e6372036ed30bedc9cfbb7b0c961cd73018c7760",
+      "bytes": 5589898,
+      "sha256": "bc05dee5a5c57159ea6a3daafad36a83ef36be962407b2ddce09c481e2840112",
       "features": [
         "car",
         "room"
@@ -108,5 +108,6 @@
         "Rogozhin-single"
       ]
     }
-  }
+  },
+  "sourceCommit": "8fa189662bd7597df5f7526ba201ff386ec7a3c0"
 }
