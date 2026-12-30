@@ -64,7 +64,7 @@ def direct(p):
  q,want=json.loads(subprocess.check_output(['node','-e',node],cwd=ROOT))
  expect(p.locator('#iwEngineering2')).to_be_visible()
  preview=json.loads((ROOT/'layout.json').read_bytes())['preview']
- title='IRIS Wavecraft · '+preview['release']+' Preview №'+str(preview['build'])+' · IRIS Full · A/B · 3C ducts · 3D BP · 3D-2 PR · 3E-1 QW · 3E-2 Webster · 3E-3 Rogozhin · panel maps · EMA 3B'
+ title='IRIS Wavecraft · '+preview['release']+' Preview №'+str(preview['build'])+' · IRIS Full · 3D DEV · 3D-2 PR · 3E-1 QW · panel maps · EMA 3B'
  expect(p).to_have_title(title)
  p.click('#iwLang29')
  expect(p.locator('#iwEngineering2')).to_have_text('IRIS Full · Core 3B')

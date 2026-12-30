@@ -137,16 +137,17 @@ if(typeof module!=='undefined')module.exports={temperatureFactor,driverOffset,se
 function waveCheck(p) {
   'use strict';
   const t=p.t, W=p.w-2*t, D=p.d-2*t, speed=p.speed??343, boards=p.boards||[];
-  const left=p.exitSide==='left', width=p.exitW, zM=p.exitZ-t;
+  const left=p.exitSide==='left',front=p.exitSide==='front',width=p.exitW,zM=(front?p.exitX:p.exitZ)-t;
   if (![W,D,t,speed,width,zM].every(Number.isFinite) || !(W>0&&D>0&&t>0&&speed>0&&width>0) ||
-      (!left&&p.exitSide!=='right') || !Array.isArray(boards))
+      (!left&&!front&&p.exitSide!=='right') || !Array.isArray(boards))
     throw new RangeError('Для расчёта 2D проверьте размеры и положение выхода.');
   const warnings=[];
   const pitch=Math.max(Math.sqrt(W*D/11664),Math.max(W,D)/300);
   const cols=Math.max(6,Math.round(W/pitch)),rows=Math.max(6,Math.round(D/pitch));
   const dx=W/cols,dz=D/rows,n=cols*rows;
   if (boards.length&&t<Math.max(dx,dz)) warnings.push('Перегородка тоньше шага сетки. Расчёт сечения приближённый.');
-  if (width<3*dz) warnings.push('Устье занимает менее трёх ячеек сетки.');
+  const pitchAlong=front?dx:dz;
+  if (width<3*pitchAlong) warnings.push('Устье занимает менее трёх ячеек сетки.');
   const solid=new Uint8Array(n), rightBlocked=new Uint8Array(n), downBlocked=new Uint8Array(n);
   for (const {x1,z1,x2,z2} of boards) {
     const length=Math.hypot(x2-x1,z2-z1);
@@ -174,10 +175,10 @@ function waveCheck(p) {
   const open=new Float64Array(n),seen=new Uint8Array(n),queue=new Int32Array(n);
   let count=0,totalWidth=0;
   function enqueue(k){if(!solid[k]&&!seen[k]){queue[count++]=k;seen[k]=1}}
-  for(let j=0;j<rows;j++){
-    const k=j*cols+(left?0:cols-1);
-    const span=Math.min(zM+width/2,(j+1)*dz)-Math.max(zM-width/2,j*dz);
-    if(span>1e-8&&!solid[k]){open[k]=span/dz;totalWidth+=span;enqueue(k)}
+  for(let j=0;j<(front?cols:rows);j++){
+    const k=front?j:j*cols+(left?0:cols-1);
+    const span=Math.min(zM+width/2,(j+1)*pitchAlong)-Math.max(zM-width/2,j*pitchAlong);
+    if(span>1e-8&&!solid[k]){open[k]=span/pitchAlong;totalWidth+=span;enqueue(k)}
   }
   if(!count)throw new RangeError('Устье перекрыто или не разрешается сеткой 2D.');
   if(totalWidth<width*.99)warnings.push('Часть выходного сечения перекрыта или вне корпуса.');
@@ -204,7 +205,7 @@ function waveCheck(p) {
   for(let i=0;i<count;i++){
     const k=original[i];
     // The outlet plane lies half a pitch from a boundary cell centre.
-    B[i*stride]+=2*open[k]*kx;
+    B[i*stride]+=2*open[k]*(front?kz:kx);
     if(k%cols<cols-1&&seen[k+1]&&!rightBlocked[k])edge(i,east[i]=id[k+1],kx);
     if(k+cols<n&&seen[k+cols]&&!downBlocked[k])edge(i,south[i]=id[k+cols],kz);
   }
@@ -280,7 +281,7 @@ function reflectQwDuct28(q){
    boards:q.boards.map(a=>({...a,x1:x(a.x1),x2:x(a.x2)}))}
 }
 function qwLayout26(q){
- if(q.fold!=='qw')return null;
+ if(q.fold!=='qw'||q.exitSide==='front')return null;
  const {t,d,w,boards:b}=q,W=w-2*t,D=d-2*t;
  if(!q.free){const lanes=Maze.structure(q).lanes;return {n:lanes.length,first:lanes[0].width,step:lanes.at(-1).width}}
  const eq=(x,y)=>Math.abs(x-y)<.02;
@@ -345,6 +346,12 @@ function qwAxis26(q){
 // the tap. Projection is restricted to unobstructed paths (no crossing
 // a divider to find a geometrically close segment on the next run).
 function traceMaze(p){
+ if(p.exitSide==='front'){
+   try{return QwFrontR3.geometry(p)}
+   catch(e){
+     return {error:e.message,invalid:[],warnings:[],path:[],segments:[],segs:[]}
+   }
+ }
  const isSide=p.fold==='qw'&&p.free&&['left','right'].includes(p.driverWall29);
  if(p.fold!=='qw'||!p.free||!Array.isArray(p.boards))return traceMazeBase29(p);
  const {t,w,h,d}=p;

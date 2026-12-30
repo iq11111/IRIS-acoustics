@@ -2,7 +2,7 @@
   "version": 1,
   "preview": {
     "release": "29.2",
-    "build": 12
+    "build": 11
   },
   "order": [
     "src/ui/head.01.inc.html",
@@ -127,6 +127,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",
@@ -194,6 +195,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",
@@ -331,6 +333,7 @@
       ]
     },
     "src/catalog/search.02.inc.js",
+    "src/ui/qw-front.inc.js",
     "src/ui/rogozhin.inc.js",
     "src/ui/view.01.inc.js",
     "src/ui/view.02.inc.js",
@@ -1279,6 +1282,7 @@
     "src/ui/variant-r2.inc.css",
     "src/geometry/hardware-order.cjs",
     "src/geometry/rogozhin.cjs",
+    "src/ui/qw-front.inc.js",
     "src/ui/rogozhin.inc.js",
     "src/core/transducer.cjs",
     "src/geometry/airbox.cjs",
@@ -1313,6 +1317,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",

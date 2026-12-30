@@ -29,7 +29,7 @@ function refreshWalls(){
  const st=wallState,{faces,scale,solids}=wallModes(),names=wallNames();
  // A manual rib invalidates DW29.eligible(). Keep pressure inspection
  // independent of rib editing, or the next save can relocate a driver.
- const off=DW29.any(p),english=document.documentElement.lang==='en';
+ const off=DW29.any(p)||QwFrontR3.has(p),english=document.documentElement.lang==='en';
  if(off)st.draw=false;
  for(const id of ['wallDraw','wallAdd','wr_b','wr_h'])$(id).disabled=off;
  $('wall3d').setAttribute('aria-label',off?(english?'Pressure deflection map. Select a wall.':'Карта прогиба от давления. Выберите стенку.'):
@@ -102,7 +102,8 @@ function refreshWalls(){
  set('wr_b',+st.b.toFixed(3));set('wr_h',+st.h.toFixed(3));
  const axes=['top','bottom'].includes(st.face)?'X / Z':['front','back'].includes(st.face)?'X / Y':'Z / Y';
  $('wallNumbers').textContent=(r?'№ '+(st.selected+1)+' · '+fmt(ribSize(r))+' мм · U/V = '+axes+' · ':'')+'Рёбра вручную · '+p.stiffeners.length+' шт. · '+fmt(ribLitres(p),3)+' л';
- if(off)$('wallNumbers').textContent=english?
+ if(QwFrontR3.has(p))$('wallNumbers').textContent=english?'Front returns do not support ribs yet.':'Фасадный возврат пока доступен без рёбер.';
+ else if(off)$('wallNumbers').textContent=english?
    'The pressure map uses the actual cutouts. Manual ribs are unavailable with drivers away from the front.':
    'Карта учитывает вырезы по месту установки. Для головок вне фасада ручные рёбра пока недоступны.';
  const conflict=issues.find(o=>o.rib!=null);
@@ -1599,7 +1600,7 @@ function stretchCabinet(src,axis,length,negative,magnet){
    const fixed=Frame29.place(q,q[width29],q[height29],q.x,q.y);
    if(fixed)Object.assign(q,fixed)
   }
-  if(DW29.on(q)&&DW29.problem(q))return null;
+  if(q.exitSide!=='front'&&DW29.on(q)&&DW29.problem(q))return null;
  }
  if(isElbow(q)&&elbowIssue29(q)&&!elbowIssue29(src))return null;
  if(q.vent&&clearance(q)<Math.min(0,clearance(src))-.01)return null;
@@ -1607,6 +1608,7 @@ function stretchCabinet(src,axis,length,negative,magnet){
  if(q.fold){
   if(q.free){
    if(D<25||W<35)return null;
+   if(src.exitSide==='front')return FrontUIR3.resize(src,q,true);
    const sx=x=>round(t+(x-t)*xFactor),sz=z=>round(t+(z-t)*zFactor);
    q.boards=src.boards.map(b=>({x1:sx(b.x1),x2:sx(b.x2),z1:sz(b.z1),z2:sz(b.z2)}));
    if(q.boards.some(b=>lenBoard(b)<10))return null;

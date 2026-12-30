@@ -158,7 +158,7 @@ def drawings(p,g,q,lang):
 
 def run(p):
     p.set_default_timeout(12000)
-    assert '3E-3 Rogozhin · panel maps' in p.title()
+    assert '3E-3 Rogozhin DEV' in p.title()
     for key in ['iwProject','iwClose','go20_box']:p.click('#'+key)
     watch(p.locator('#fold3d'))
     p.click('#qw')

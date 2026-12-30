@@ -199,7 +199,9 @@ function panelPR25(){
 }
 
 let p=freeFrom(Maze.preset({...base,fold:'qw'},3)),result,tab='box',page='report',curve='db',freq=40,ref=null,issues=[],hist=[],xray=false,frame=0,timer,dragging=false,saveTimer;
-function notify(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
+function notify(msg){
+ if(typeof msg==='string'&&msg.startsWith('QW / FRONT_'))msg=FrontUIR3.problem({message:msg});
+ $('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
 function modal(title,body){$('modalContent').oninput=null;$('modalTitle').textContent=title;$('modalContent').innerHTML=body;if(!$('dialog').open)$('dialog').showModal()}
 $('close').onclick=()=>$('dialog').close();
 $('dialog').onclick=e=>{const box=$('dialog').getBoundingClientRect();if(e.target===$('dialog')&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))$('dialog').close()};
@@ -289,7 +291,12 @@ function validate(data){
     else throw Error('Некорректное поле '+k);
   }
   if(!['','bh','qw'].includes(q.fold)||!['flat','wide','narrow','rogozhin-v1'].includes(q.flare)||q.fold&&(q.horn||q.vent))throw Error('Не поддерживается тип канала');
-  if(!['left','right'].includes(q.exitSide)||!['cold','hot','rise','pair'].includes(q.thermal)||q.free&&!q.fold||q.floor&&!q.slot||q.rib&&!q.slot)throw Error('Проверьте параметры проекта');
+  if(q.exitSide==='front'){
+    if(!Number.isFinite(data.exitX)||data.exitZ!==0||!Number.isFinite(data.exitW)||!Array.isArray(data.walls)||!Array.isArray(data.boards))
+      throw Error(FrontUIR3.problem({code:'FRONT_LAYOUT'}));
+    q.exitX=data.exitX
+  }
+  if(!['left','right','front'].includes(q.exitSide)||!['cold','hot','rise','pair'].includes(q.thermal)||q.free&&!q.fold||q.floor&&!q.slot||q.rib&&!q.slot)throw Error('Проверьте параметры проекта');
   if(!['radius','chamfer'].includes(q.edgeOuter)||!['radius','chamfer'].includes(q.edgeInner)||!checkMotor(q))throw Error('Проверьте профиль порта и магнитную систему.');
   if(q.thermal==='cold')q.coilTemp=q.measureTemp;
   if(!['none','1','2','3','4'].includes(q.fill)||q.bend&&(!q.slot||!q.floor))throw Error('Проверьте заполнение и форму порта.');
@@ -305,6 +312,10 @@ function validate(data){
     try{RogUI.checked(q)}catch(e){throw Error(RogUI.problem(e))}
   }else if(q.fold&&!q.free)Maze.structure(q);
   if(q.free){if(q.boards.some(b=>lenBoard(b)<9.99||Math.min(b.x1,b.x2,b.z1,b.z2)<q.t-.01||Math.max(b.x1,b.x2)>q.w-q.t+.01||Math.max(b.z1,b.z2)>q.d-q.t+.01))throw Error('Панель вне короба');normFree(q)}
+  if(q.exitSide==='front'){
+    const why=FrontUIR3.issue(q);
+    if(why)throw Error(why)
+  }
   if(q.bend&&!Elbow29.valid(q)||Elbow29.on(q)&&!Dock26.eligible(q))throw Error(Dock26.elbowWarning);
   if(!q.bend)q.portEdge29=null;
   if(!q.slot||q.floor)q.side22=null;
@@ -321,7 +332,7 @@ function validate(data){
   if(!['exp','con'].includes(q.profile)||q.horn&&q.vent)throw Error('Проверьте тип оформления');
   if(Math.min(q.w,q.h,q.d)<=2*q.t)throw Error('Стенки толще короба');
   if(q.shape29&&shape29.active(q)&&!shape29.calc(q))throw Error('При этой толщине стенок у профиля нет внутреннего объёма.');
-  if(Bell29.any(q)){const why=BellUI29.issue(q);if(why)throw Error(why)}
+  if(Bell29.any(q)){const why=bellIssue29(q);if(why)throw Error(why)}
   if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=VariantsR2.read(data.workspaceR2,Format20.migrate);
   return q
 }

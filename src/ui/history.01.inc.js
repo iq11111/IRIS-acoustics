@@ -49,6 +49,13 @@ function initHistory22(){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{if(group22?.tagName==='CANVAS')setTimeout(()=>{if(group22?.tagName==='CANVAS')group22=null},60)},true)
 }
 function replace(q,newProject=false){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q)}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
+ // A stored R2 variant retains its own opening. Never carry a QW-only
+ // aperture over to an unrelated alignment created from these parameters.
+ if(q.exitSide==='front'&&q.fold!=='qw'&&p.exitSide==='front'&&!newProject){
+   q.exitSide=base.exitSide;q.exitZ=base.exitZ;q.exitW=base.exitW
+ }
+ if(q.exitSide!=='front')delete q.exitX;
+ else if(!FrontUIR3.guard(q))return;
  if(q.flare==='rogozhin-v1'&&!RogUI.guard(q))return;
  const initial=q.nosov26,fitted=!newProject&&NosovFit29.replacement(p,q);
  try{SwitchR2.transfer(q,newProject)}catch(error){notify(error.message);return}

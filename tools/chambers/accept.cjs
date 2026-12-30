@@ -45,7 +45,8 @@ function compare(name,pack,target,report,profile=scope){
   return {...ok,elapsed_ms:report.elapsed_ms};
 }
 async function main(...args){
-  const profile=args[0]==='--rogozhin'?require('./rogozhin-cases.cjs'):
+  const profile=args[0]==='--front'?require('./front-cases.cjs'):
+    args[0]==='--rogozhin'?require('./rogozhin-cases.cjs'):
     args[0]==='--taper'?require('./taper-cases.cjs'):
     args[0]==='--pr'?require('./passive-cases.cjs'):
     args[0]==='--wave'?require('./wave-cases.cjs'):scope;
@@ -53,13 +54,13 @@ async function main(...args){
   const [cmd,name,file,workers,...more]=args;
   assert(!more.length,'unexpected arguments');
   const {manifest,packs,targets,verification}=shared.preflight(profile);
-  if(profile.taper&&cmd==='test'&&!name){
-    const tests=['tests/taper.cjs','tests/taper-transport.cjs','tests/wave.cjs','tests/wave-transport.cjs'];
-    if(profile.forBatch)tests.push('tests/rogozhin.cjs','tests/rogozhin-transport.cjs');
+  if((profile.pcTests||profile.taper)&&cmd==='test'&&!name){
+    const tests=profile.pcTests??['tests/taper.cjs','tests/taper-transport.cjs','tests/wave.cjs','tests/wave-transport.cjs'];
+    if(!profile.pcTests&&profile.forBatch)tests.push('tests/rogozhin.cjs','tests/rogozhin-transport.cjs');
     const data=require('node:child_process').execFileSync(process.execPath,
       ['--test','--test-concurrency=1','--test-reporter=tap',...tests],{cwd:root,encoding:'utf8'});
     const count=Number(data.match(/^# pass (\d+)/m)?.[1]);
-    assert.equal(count,profile.forBatch?37:30,'Expected 30 historical checks and 7 more for the preset kit');
+    assert.equal(count,profile.pcCount??(profile.forBatch?37:30),'Unexpected number of passing checks');
     assert(/^# fail 0$/m.test(data)&&/^# skipped 0$/m.test(data)&&/^# cancelled 0$/m.test(data));
     return {ok:true,revision:manifest.revision,tests,passed:count,failed:0,skipped:0};
   }
@@ -74,15 +75,16 @@ async function main(...args){
     const rel=path.relative(fs.realpathSync(root),dir);
     assert(rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel),'keep reports outside source/');
     const report=await require('../duct/runner.cjs').run(pack,Number(workers??8));
-    const bytes=profile.taper?profile.portable.encode(report):JSON.stringify(report)+'\n';
+    const bytes=profile.portable?profile.portable.encode(report):JSON.stringify(report)+'\n';
     fs.writeFileSync(full,bytes,{flag:'wx',mode:0o600});
   }else assert(cmd==='compare'&&!workers,'unknown command');
   const bytes=fs.readFileSync(full);
-  const data=profile.taper?profile.portable.decode(bytes):JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));
+  const data=profile.portable?profile.portable.decode(bytes):JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));
   const gate=profile.forBatch?.(name)??profile;
   const answer=compare(gate.guide&&name==='rejected'?'guards':name,pack,targets.packs[name],data,gate);
   answer.batch=name;
-  if(profile.taper)answer.fileSHA256=require('../q0/jobs.cjs').hash(bytes);
+  if(profile.pcTests&&name==='control')assert.equal(answer.orderedOutputSHA256,require('../q1/pins.json').control.orderedOutputSHA256);
+  if(profile.portable)answer.fileSHA256=require('../q0/jobs.cjs').hash(bytes);
   return answer;
 }
 if(require.main===module)main(...process.argv.slice(2)).then(

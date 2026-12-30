@@ -23,15 +23,28 @@ const inputPins={preset:'91f86604e48f25f56263dc6483d1ef81a1f4742db243637758455cd
 
 function history(revision){
   const saved=portable.reference(revision),fresh=prior.suite(revision);
-  const current=fresh.targets.geometrySHA256;
-  assert.equal(current,reviewedGeometry,'unreviewed change in the live geometry');
-  const names=q0.files(root,'src/geometry').sort().filter(k=>k!=='src/geometry/rogozhin.cjs');
-  const projection=q0.hash(names.map(k=>k+'\0'+(baseline[k]??q0.hash(fs.readFileSync(path.join(root,k))))+'\n').join(''));
+  // R3 changes only reviewed adapters. Authenticate today's complete inputs,
+  // then reconstruct BOTH previous manifests, using the pinned prior blobs
+  // only for comparison. All live packets get today's actual fingerprints.
+  const changes=require('../../tests/qw-front-pins.json');
+  const {geometrySHA256:current,sourceSHA256:live}=fresh.targets;
+  assert.equal(current,changes.geometrySHA256,'unreviewed change in the live geometry');
+  assert.equal(live,changes.sourceSHA256,'unreviewed change in the live core');
+  const old=changes.previous;
+  function project(dirs,extra={},skip=''){
+    const names=dirs.flatMap(dir=>q0.files(root,dir)).sort().filter(k=>old[k]!==null&&k!==skip);
+    return q0.hash(names.map(k=>k+'\0'+(extra[k]??old[k]??q0.hash(fs.readFileSync(path.join(root,k))))+'\n').join(''));
+  }
+  const sourceSHA256=project(['src/core','src/modules']);
+  assert.equal(sourceSHA256,saved.sourceSHA256,'D28-55 parent core');
+  assert.equal(project(['src/geometry']),reviewedGeometry,'D28-55 parent geometry');
+  const projection=project(['src/geometry'],baseline,'src/geometry/rogozhin.cjs');
   assert.equal(projection,saved.geometrySHA256,'unreviewed change to 3E-2 dependencies');
-  const archived={packs:fresh.packs,targets:{...fresh.targets,geometrySHA256:projection}};
+  const packs=Object.fromEntries(Object.entries(fresh.packs).map(([key,p])=>[key,{...p,sourceSHA256}]));
+  const archived={packs,targets:{...fresh.targets,sourceSHA256,geometrySHA256:projection}};
   const regeneration=portable.compareTargets(archived.targets,saved);
   assert.equal(saved.packs.control.jobs.filter(j=>j.status==='pass').length,precisions.legacyExact);
-  return {saved,archived,regeneration,current};
+  return {saved,archived,regeneration,current,fresh};
 }
 // Restricted to the historical transport test. New packets always bind to
 // the new full geometry hash and their actual engineering revision.
@@ -52,9 +65,9 @@ function objective({id,input,reason,path:field},index){
   return {id,inputSHA256,status:'pass',heads:n<2?0:1,axis_m,tap_m,area_m2,volume_m3,net_m3};
 }
 function suite(revision){
-  const {saved,archived,regeneration,current}=history(revision);
-  const packs={...archived.packs},sourceSHA256=saved.sourceSHA256;
-  const targets={...saved,schema:'iris.rogozhin.targets/1',geometrySHA256:current,
+  const {saved,fresh,regeneration,current}=history(revision);
+  const packs={...fresh.packs},sourceSHA256=fresh.targets.sourceSHA256;
+  const targets={...saved,schema:'iris.rogozhin.targets/1',sourceSHA256,geometrySHA256:current,
     previousGeometrySHA256:saved.geometrySHA256,packs:{...saved.packs},rogozhin:precisions,
     active:wave.comparison,ideal:wave.uniform};
   const seen=new Set();

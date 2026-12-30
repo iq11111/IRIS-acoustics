@@ -262,7 +262,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
       const [x,y]=path[j],next=path[j+1],before=path[j-1];
       const dist=([a,b])=>Math.hypot(x-a,y-b);
       const radius=Math.min(13,.3*dist(next),.3*dist(before));
-      if(geometry.rog)g.lineTo(x,y);else g.arcTo(x,y,...next,radius);
+      if(geometry.rog||geometry.frontR3)g.lineTo(x,y);else g.arcTo(x,y,...next,radius);
     }
     g.lineTo(...path[path.length-1]);
     g.strokeStyle='#fff7e7b0';g.lineWidth=4.5;g.stroke();
@@ -561,10 +561,12 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     if(cos<=.001&&driver)driver.outside(cone);
     board(0,h-t+offset,0,w,t,d,'y',true);
     const {free,boards,exitZ,exitW}=current;
+    const fascia=free&&QwFrontR3.has(current)?QwFrontR3.aperture(current):null;
     const leftExit=free?current.exitSide==='left':walls.length%2===1;
     const outletStart=free?Math.max(t,Math.min(d-t,exitZ-exitW/2)):walls.length?walls[walls.length-1].z+t/2:t;
     const outletEnd=free?Math.max(t,Math.min(d-t,exitZ+exitW/2)):d-t;
-    const sideRuns=left=>left===leftExit?[[t,outletStart],[outletEnd,d-t]]:[[t,d-t]];
+    const frontRuns=fascia?[[0,fascia.lo],[fascia.hi,w]]:[[0,w]];
+    const sideRuns=left=>!fascia&&left===leftExit?[[t,outletStart],[outletEnd,d-t]]:[[t,d-t]];
     // Ambient occlusion on the base, extending only along actual wood joints.
     if(!view.wire&&!view.exploded){
       face(0,h-t,0,A,C,()=>{
@@ -575,7 +577,8 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
           g.fillStyle=linear(x,z,x+a,z+b,'#1d1008b3','#3d241345','#43201000');
           g.fillRect(x,z,horiz?size:a,horiz?b:size);
         }
-        shade(0,t,w,true,1);shade(0,d-t,w,true,-1);
+        for(const [a,b] of frontRuns)shade(a,t,b-a,true,1);
+        shade(0,d-t,w,true,-1);
         for(const left of [true,false])for(const [a,b] of sideRuns(left)){
           if(b>a)shade(left?t:w-t,a,b-a,false,left?1:-1);
         }
@@ -603,7 +606,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
       if(lateral&&left===(wall==='left')&&cos>.001)driver?.outside(cone);
     };
     const front=()=>{
-      board(0,t,-offset,w,h-2*t,t,'z',ca<0);
+      for(const [a,b] of frontRuns)board(a,t,-offset,b-a,h-2*t,t,'z',ca<0);
       if(!lateral&&ca>.001){
         if(driver)driver.outside(cone);
         else face(x,y,-offset,A,B,cone);
@@ -663,7 +666,7 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     }
     if(!showSize){
       ventilation(long);
-      if(editable()&&!geometry.rog){if(free)freeHandles(partitionY);else controls(partitionY)}
+      if(editable()&&!geometry.rog&&!fascia){if(free)freeHandles(partitionY);else controls(partitionY)}
       ventilation(long,true);
     }
     if(drag&&drag.key==='driver'){
@@ -676,7 +679,9 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
     if(canSize()&&(showSize||!view.draw)){
       boxHud=RISSceneSolids.boxHandles(current,P,g,scale,offset,W,H,drag?drag.key:hover,view.resize===true);
     }
-    if(window.irisMotion29&&canvas.id==='fold3d'&&Number.isFinite(outletStart+outletEnd)&&outletEnd>outletStart){
+    if(window.irisMotion29&&canvas.id==='fold3d'&&fascia){
+      if(ca>0||view.wire)window.irisMotion29.arrow(g,P(fascia.x,h/2,-offset),P(fascia.x,h/2,-offset-60),window.irisMotion29.air[0])
+    }else if(window.irisMotion29&&canvas.id==='fold3d'&&Number.isFinite(outletStart+outletEnd)&&outletEnd>outletStart){
       const o=leftExit?-offset:w+offset,z=(outletStart+outletEnd)/2;
       if((leftExit?sa<0:sa>0)||view.wire)window.irisMotion29.arrow(g,P(o,h/2,z),P(o+(leftExit?-60:60),h/2,z),window.irisMotion29.air[0])
     }
@@ -688,7 +693,11 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
         data.driver=projectHead29(x,y,(mount?.paired?mount.mate:mount?.front??0)-offset);
         if(Number.isFinite(current.depth))data.motor=projectHead29(x,y,current.depth-offset);
       }
-      if(Number.isFinite(outletStart+outletEnd)&&outletEnd>outletStart)
+      if(fascia){
+        data.outer=P(fascia.x,fascia.y,-offset);
+        data.frontRunsR3=frontRuns.map(([a,b])=>[P(a,t,-offset),P(b,t,-offset)]);
+        data.axisR3=geometry.path.map(a=>P(a.x,partitionY,a.z))
+      }else if(Number.isFinite(outletStart+outletEnd)&&outletEnd>outletStart)
         data.outer=P(leftExit?-offset:w+offset,h/2,(outletStart+outletEnd)/2);
       // The inlet is the line tap, or the throat at the end of the
       // first chamber in a back-loaded horn. Align it with the drawn path.
@@ -793,9 +802,11 @@ function makeFoldScene(canvas,onMove,onWall,onEdit,onBoxResize,still){
       if(driver?RISSceneSolids.hit(current,z=>baffle(q,z)):Math.hypot(x-current.x,y-current.y)<=current.diam*.5)return {key:'driver'};
     }
     const hit=boxHud?.pick(q);
-    if(hit?.axis==='w'&&current.free&&hit.negative===(current.exitSide==='left')){
+    const frontHole=current.free&&QwFrontR3.has(current)?QwFrontR3.aperture(current):null;
+    if(current.free&&(frontHole?hit?.axis==='d'&&hit.negative:hit?.axis==='w'&&hit.negative===(current.exitSide==='left'))){
       const {t,w,exitZ,exitW}=current;
-      const a=P(hit.negative?0:w,t,exitZ-exitW/2),b=P(hit.negative?0:w,t,exitZ+exitW/2);
+      const a=frontHole?P(frontHole.lo,t,0):P(hit.negative?0:w,t,exitZ-exitW/2);
+      const b=frontHole?P(frontHole.hi,t,0):P(hit.negative?0:w,t,exitZ+exitW/2);
       const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;
       const r=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(l2||1);
       if(r>0&&r<1&&Math.hypot(q[0]-a[0]-r*dx,q[1]-a[1]-r*dy)<5+t*scale)return null

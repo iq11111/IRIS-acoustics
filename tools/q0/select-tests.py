@@ -16,11 +16,11 @@ PINS = {
     'tools/build.py':'a7364c53ccd0d3a2fc0a31cce058a49be9f81337916b5fbe335c20d81c3af230',
     'tools/products.py':'29efb3da0f2d9f2930ae0a13e7b349bc9538036c439916585352989ec0659646',
     'tools/editions.py':'91e36ee0c7837fbd6bc579921b833255d691b6f1c8b6e29242f626318d3b41bc',
-    CI:'23a3f6d6b0eb513f8be45bd748ce444de43cd9048ca36cffcd33dc0298008920',
-    'layout.json':'8cbeadd72843d43868d51cbb32560c8423db141d3843b154e38d06c8af63f1db',
+    CI:'47e315abcf956f1c97fe08dd9c31673d80141471f96a50d9138943ad7a664c19',
+    'layout.json':'8a4cde53f578ffb77b695cf613ec1f222b45d031b30f750080c7eeb7d4f0ca4b',
     'contracts/editions.json':'91896984035fec6dbd407f3989967d68bd6b2256e3f51735c3eb377bfe095c51'
 }
-GRAPH = '42f95de6c3197137242f65de5e310731d3aff0ce1c956824c3a8c29889cae7bd'
+GRAPH = 'ad2d9a495895ae36c802c7ef195c4c8d1dc95832cca9ba95edfd5a7b1dedbd44'
 MODES = ['FAST','MODULE','RELEASE']
 TRACES = {
     'YT-01': ('src/ui/wizard.01.inc.js', 'tests/yt-signal.py'),
@@ -65,6 +65,12 @@ RULES = {
                  'ui/view.01.inc.js ui/view.03.inc.js ui/history.01.inc.js ui/application.04.inc.js',
                  'rogozhin.cjs rogozhin-browser.py','rogozhin-transport.cjs wave.cjs wave-browser.py '
                  'wave-transport.cjs taper-transport.cjs journal.py qw-driver.py qw-mouth.py','3E3-PC 3E2-PC 3E-PC worker47'),
+    'qw-front': ('geometry/qw-front.cjs ui/qw-front.inc.js core/wave-project.cjs core/measurement.01.inc.js '
+                 'geometry/fold.01.inc.js geometry/drawings.01.inc.js geometry/frame-sheets.inc.js '
+                 'geometry/driver-wall.01.inc.js',
+                 'qw-front.cjs qw-front-browser.py',
+                 'qw-front-transport.cjs qw-driver.py qw-mouth.py wave.cjs wave-browser.py rogozhin-transport.cjs',
+                 'R3-PC 3E-PC 3E3-PC worker47'),
     'line': ('core/line.01.inc.js core/line-worker.04.inc.js core/flex-worker.07.inc.js core/wave-cell.cjs '
              'geometry/wave-path.cjs core/wave-plan.cjs core/waveguide.cjs core/wave-project.cjs',
              'wave.cjs wave-browser.py qw-mouth.py qw-driver.py',
@@ -77,7 +83,7 @@ SHARED = {'src/ui/wizard.05.inc.js','src/ui/plot.01.inc.js','src/ui/frequency.in
 SMOKE = {'tests/builder.py','tests/physics.cjs','tests/browser.py'}
 FULL = {'workflow:all','build+verify:all','Q1-history','Q1-types','regression50','golden52','worker47','IR169-108','sealed120',
         'vented216','analytical144','architecture','3B-independent','D28','panels-34','panel-geometry-all',
-        '3C-PC','3D-PC','3D-legacy','PR-PC','PR-legacy','3E-PC','3E-legacy','3E2-PC','3E2-legacy','3E3-PC','R1-PC','R2-PC','panel-browser-matrix','offline-4-editions','RU-EN-json-csv-history','rights-and-integrity'}
+        '3C-PC','3D-PC','3D-legacy','PR-PC','PR-legacy','3E-PC','3E-legacy','3E2-PC','3E2-legacy','3E3-PC','R1-PC','R2-PC','R3-PC','panel-browser-matrix','offline-4-editions','RU-EN-json-csv-history','rights-and-integrity'}
 BROWSERS = ['chromium','firefox','webkit']
 
 def index():
@@ -109,7 +115,7 @@ def index():
 
 def inventory():
     tests = set(re.findall(r'tests/[\w-]+\.(?:py|cjs)', (ROOT/CI).read_text(encoding='utf8')))
-    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py'.split()}
+    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py qw-front.cjs qw-front-browser.py qw-front-transport.cjs'.split()}
 
 def report(mode, files, state, fault=None):
     names = sorted({p.replace('\\','/').removeprefix('./') for p in files})
@@ -241,6 +247,12 @@ def selftest(state):
          and 'tests/taper.cjs' in wave['tests']
          and [taper['uses'][taper['paths'][0]][k] for k in ['Full','Car','Home','Compact']]==[2,2,2,0],
          'taper profiles to SI motor, host and worker')
+    front=ask('src/geometry/qw-front.cjs',mode='MODULE')
+    must('R3-PC' in front['engineeringGates'] and not front['canSkip'] and
+         'src/core/wave-project.cjs' in front['consumers'] and
+         {'tests/qw-front.cjs','tests/qw-front-browser.py','tests/qw-front-transport.cjs'}<=set(front['tests']) and
+         [front['uses'][front['paths'][0]][k] for k in ['Full','Car','Home','Compact']]==[2,2,2,0],
+         'front QW returns share geometry between main and worker, absent from Compact')
     guide=ask('src/geometry/rogozhin.cjs',mode='MODULE')
     must(guide['effective']=='MODULE' and '3E3-PC' in guide['engineeringGates']
          and {'tests/rogozhin.cjs','tests/rogozhin-browser.py','tests/rogozhin-transport.cjs',

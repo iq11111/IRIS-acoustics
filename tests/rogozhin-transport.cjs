@@ -17,7 +17,10 @@ test('two distinct geometry digests, fixed original controls, exact six-packet t
   assert.notEqual(geometrySHA256,previousGeometrySHA256);
   const saved=gate.portable.reference(revision);
   assert.equal(saved.geometrySHA256,previousGeometrySHA256);
-  assert.equal(saved.sourceSHA256,sourceSHA256);
+  assert.equal(saved.sourceSHA256,require('../tools/q1/pins.json').sourceSHA256);
+  assert.equal(sourceSHA256,q0.fingerprint(path.join(__dirname,'..')));
+  assert.notEqual(saved.sourceSHA256,sourceSHA256);
+  for(const p of Object.values(generated.packs))assert.equal(p.sourceSHA256,sourceSHA256);
   for(const [name,p] of Object.entries(saved.packs))assert.deepEqual(targets.packs[name],p);
   assert.throws(()=>gate.archived(revision));
   write(()=>generated,revision,base);

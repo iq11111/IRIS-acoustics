@@ -134,7 +134,11 @@ def public_files():
         "README.md", "CONTRIBUTING.md", "LICENSE", ".gitignore", ".gitattributes",
         "package.json", "package-lock.json",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
-        "docs/PREVIEW12.md", "docs/R2.md", "docs/R2-PC.md", "tools/r2/accept.cjs", "tools/r2/pack.py",
+        "docs/PREVIEW12.md", "docs/R3.md", "docs/R3-PC.md", "tools/r3/pack.py", "tools/chambers/front-cases.cjs",
+        "tests/qw-front.cjs", "tests/qw-front-fixture.cjs", "tests/qw-front-reference.json",
+        "tests/qw-front-pins.json", "tests/qw-front-p12.json", "tests/qw-front-browser.py",
+        "tests/qw-front-transport.cjs",
+        "docs/R2.md", "docs/R2-PC.md", "tools/r2/accept.cjs", "tools/r2/pack.py",
         "tests/r2-browser.py", "tests/r2-board.json", "tests/r2-variants.cjs", "tests/r2-transport.cjs",
         "docs/R1.md", "docs/R1-PC.md", "tools/r1/accept.cjs", "tools/r1/cases.cjs", "tools/r1/pack.py",
         "tests/r1-acceptance.json", "tests/r1-oracle.py", "tests/r1-pair.json", "tests/r1-spl-browser.py",
@@ -206,6 +210,8 @@ def public_files():
         "tests/yt-signal.py",
         "tests/yt-slot.py",
         "tests/elbow.py",
+        "tests/tube-restore.cjs", "tests/tube-restore.py", "tests/tube-restore.json",
+        "tests/slot-section.cjs", "tests/slot-section.py", "tests/slot-section.json", "docs/SLOT-SECTION.md",
         "tests/elbow-sheets.py",
         "tests/journal.py",
         "tests/elbow-ribs.py",
@@ -260,7 +266,11 @@ def public_files():
     require(html.count("<script>const catalog = ") == 1 and "const extra24=[];" in html,
             "Check new catalog data rights")
     check_catalog(html.split("<script>const catalog = ",1)[1].split(";</script>",1)[0])
-    return selected
+    artifact = "dev/IRIS-R6-Full.html"
+    published = ROOT / artifact
+    require(not published.is_symlink() and published.resolve() == published
+            and published.read_bytes() == html.encode("utf8"), "DEV Full must match audited source")
+    return sorted([*selected, artifact])
 
 
 if __name__ == "__main__":

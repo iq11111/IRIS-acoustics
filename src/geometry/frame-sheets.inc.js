@@ -27,7 +27,8 @@ const FrameSheets29=(()=>{
  }
  const marks=F.mountedMarks;
  function stock(q,a,sw,fill){
-   if(!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)||isElbow(q)||shape29.active(q))return '';
+   const mouth=QwFrontR3.has(q)&&a.name===names.front?QwFrontR3.aperture(q):null;
+   if(!mouth&&!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)||isElbow(q)||shape29.active(q))return '';
    // A tube or passive unit can be on a different blank from the
    // driven unit. Match its own board and keep its local datum when
    // the sheet optimiser turns that board by a quarter turn.
@@ -36,7 +37,8 @@ const FrameSheets29=(()=>{
      dw29Panel({...q,twin21:null,driverWall29:q.portWall26||'front',x:q.px,y:q.py}):null;
    const pipes=q.vent&&!q.slot&&!q.fold&&!q.horn&&!q.bp22?cutTubes28(q):[];
    const passive=q.activePR25?sheetPR25(q):[];
-   const u=driver||[...pipes,...passive,aperture].find(v=>v&&names[v.face]===a.name);
+   const u=driver||[...pipes,...passive,aperture].find(v=>v&&names[v.face]===a.name)||
+     (mouth?{face:'front',w:q.w,h:q.h}:null);
    if(!u)return '';
    if(Math.abs(u.w-a.x)>.001||Math.abs(u.h-a.y)>.001)return '';
    const r=Math.abs(a.w-a.x)>1e-7,pen=sw/1450,size=Math.min(sw/31,Math.min(a.x,a.y)*.54);
@@ -44,6 +46,7 @@ const FrameSheets29=(()=>{
    let svg='<g '+key+'="'+u.face+'" transform="translate('+a.left+' '+a.top+')'+(r?' translate('+a.w+' 0) rotate(90)':'')+'">'+
      '<title>№ '+a.idx+' · '+esc(a.name)+' · '+n18(u.w,2)+' × '+n18(u.h,2)+' мм</title>'+
      '<rect width="'+a.x+'" height="'+a.y+'" stroke="#eef8fa" stroke-width="'+pen+'" fill="'+fill+'"/>';
+   if(mouth)svg+='<rect data-qw-mouth-stock="front" x="'+mouth.lo+'" y="'+q.t+'" width="'+mouth.w+'" height="'+mouth.h+'" stroke="#193745" stroke-width="'+pen+'" fill="#e1e9ed"/>';
    if(u===driver)for(const [i,d] of points(q,u).entries()){
      if(q.contour29)svg+=marks(q,d.x,d.y,1,Math.min(1.6,pen),'#e1e9ed');
      else if(q.cut>0)svg+='<circle data-head-stock29="'+d.n+'" cx="'+d.x+'" cy="'+d.y+'" r="'+(q.cut/2)+'" fill="#e1e9ed" stroke="#154456" stroke-width="'+pen+'"/>';

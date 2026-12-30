@@ -49,6 +49,10 @@ const Mesh13=(()=>{
     const folded=!!p.fold,free=folded&&(!!p.free||Array.isArray(p.fold));
     const boards=!folded?[]:Array.isArray(p.fold)?p.fold:free?p.boards||[]:p.walls||[];
     const side=folded?(free?p.exitSide:boards.length%2?'left':'right'):null;
+    if(side==='front'){
+      const {x,y,w,h}=QwFrontR3.aperture(p);
+      front.holes.push({x,y,w,h,role:'port'})
+    }
     for(const face of ['left','right']){
       if(side!==face){outer(face,0,0,D,H);continue}
       const lo=clamp(free?p.exitZ-p.exitW/2:boards.length?boards.at(-1).z+t/2:t,t,d-t);

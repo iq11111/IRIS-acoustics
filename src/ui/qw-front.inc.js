@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Explicit wall changes only. No automatic reorientation of the enclosure,
+// no editing the live plan while the user tries dimensions in the dialog.
+const FrontUIR3=(()=>{
+ 'use strict';
+ const F=QwFrontR3;
+ const T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+ const num=v=>T(fmt(v,2),v.toFixed(2));
+ function problem(e){
+   const issues={
+    FRONT_QW_ONLY:['Для выхода на фасаде нужен прямоугольный ЧВ с прямым профилем в свободном плане.','Use a rectangular QW with a straight profile in the free layout.'],
+    FRONT_DRIVER:['Нужна одна круглая головка с наружным монтажом спереди, слева или справа.','Use one round surface-mounted driver on the front, left or right.'],
+    FRONT_BARE:['Фасадный возврат пока доступен без рёбер, вычета распорок и наполнителя.','Front returns require an unlined, unbraced enclosure without brace displacement.'],
+    FRONT_DIMENSIONS:['Проверьте диаметр, вырез, глубину, зазор и вытеснение головки.','Check the driver diameter, cutout, depth, clearance and displacement.'],
+    FRONT_SIZE:['Проверьте габариты корпуса и толщину стенок.','Check cabinet dimensions and wall thickness.'],
+    FRONT_INPUT:['Укажите ширину устья и зазор на развороте от 20 мм.','Enter an outlet width and a turn gap of at least 20 mm each.'],
+    FRONT_SPACE:['Не хватает места для двух ходов. Уменьшите ширину устья или зазор.','The two runs do not fit. Reduce the outlet width or turn gap.'],
+    FRONT_INNER:['Внутренние ходы не помещаются или образуют сквозной проход. Уменьшите зазор или увеличьте глубину.','The inner folds do not fit or leave a shortcut. Reduce the gap or increase depth.'],
+    FRONT_LAYOUT:['Положение выхода не соответствует перегородкам. Доступны только возврат к краю и возврат в центр.','The opening and dividers disagree. Only edge and centre returns are supported.'],
+    FRONT_EDGE:['Головка выходит за рабочую часть стенки. Сместите центр от края.','The driver extends past the usable panel. Move it away from the edge.'],
+    FRONT_OVERLAP:['Фланец перекрывает устье. Измените сторону, ширину или положение динамика.','The rim covers the outlet. Change the side, width or driver position.'],
+    FRONT_DEPTH:['Недостаточно места за магнитом или его вентиляцией.','Not enough clearance behind the motor or vent.'],
+    FRONT_BASKET:['Перегородка пересекает корзину или магнит. Измените центр, зазор или ширину устья.','A divider intersects the basket or magnet. Change the centre, gap or outlet width.'],
+    FRONT_DISPLACEMENT:['Вытеснение превышает объём участка под динамиком.','Driver displacement exceeds the fed section volume.'],
+    FRONT_VOLUME:['Объём канала не сходится с размерами деталей.','Channel volume disagrees with the stock dimensions.'],
+    FRONT_STALE:['Пересчитайте путь для текущих размеров.','Recalculate the path for these dimensions.']
+   };
+   const pair=issues[e.code||/^QW \/ (FRONT_[A-Z_]+)$/.exec(e.message)?.[1]];
+   return pair?T(...pair):e.message
+ }
+ function issue(q){
+   try{F.geometry(q);return ''}catch(e){return problem(e)}
+ }
+ function guard(q){
+   const why=issue(q);
+   if(why){notify(why);return false}
+   return true
+ }
+ function resize(source,q,quiet=false){
+   try{
+     const opt=F.read(source).opt;
+     // Keep the actual opening width and turn clearance in millimetres.
+     const trial=F.design(q,opt);
+     F.geometry(trial);
+     return trial
+   }catch(e){if(!quiet)notify(problem(e));return null}
+ }
+ function reflect(source,withHead){
+   const opt=F.read(source).opt;
+   const q=F.design(source,{...opt,flip:!opt.flip});
+   if(withHead){
+     if(DW29.side(q))q.driverWall29=DW29.key(q)==='left'?'right':'left';
+     else q.x=mirrorQwX28(q.w,q.x)
+   }
+   return q
+ }
+ function sideReturn(source,side,width,gap){
+   const {w,d,t}=source,D=d-2*t,W=w-2*t;
+   if(![gap,width].every(Number.isFinite)||Math.min(gap,width,D-width-t,W-gap)<20)
+     throw Error(T('Оставьте по 20 мм для каждого хода и разворота.','Allow at least 20 mm for each run and turn.'));
+   const z=d-t-width-t/2;
+   const q={...source,exitSide:side,exitZ:d-t-width/2,exitW:width,walls:[],
+     boards:[{x1:side==='left'?t:t+gap,x2:side==='left'?w-t-gap:w-t,z1:z,z2:z}]};
+   delete q.exitX;
+   return q
+ }
+ function mini(q,g){
+   const {w,d,t}=q;
+   const line=(x,z,X,Z,color,size)=>'<line x1="'+x+'" y1="'+z+'" x2="'+X+'" y2="'+Z+'" stroke="'+color+'" stroke-width="'+size+'"/>';
+   const mouth=g.mouth,front=F.has(q),h=q.exitW/2,ink='currentColor',s=Math.min(w,d)/85;
+   const face=DW29.key(q),u=face==='front'?q.x:face==='right'?w:0,v=face==='front'?0:q.x;
+   const r=face==='front'?q.diam/2:0,b=face==='front'?0:q.diam/2;
+   return '<svg aria-hidden="true" viewBox="'+[-t,-t,w+2*t,d+2*t].join(' ')+'">'+
+    '<rect x="'+t/2+'" y="'+t/2+'" width="'+(w-t)+'" height="'+(d-t)+'" fill="none" stroke="'+ink+'" stroke-width="'+t+'"/>'+
+    q.boards.map(a=>line(a.x1,a.z1,a.x2,a.z2,ink,t)).join('')+
+    line(mouth.x-(front?h:0),mouth.z-(front?0:h),mouth.x+(front?h:0),mouth.z+(front?0:h),'#f18b35',2*t)+
+    line(u-r,v-b,u+r,v+b,'#1ba897',2*t)+
+    '<polyline fill="none" stroke="#2c99ce" stroke-width="'+s+'" points="'+g.path.map(a=>a.x+','+a.z).join(' ')+'"/>'+
+    '<circle fill="#1ba897" cx="'+g.tap29.x+'" cy="'+g.tap29.z+'" r="'+s*2+'"/></svg>'
+ }
+ function open(side){
+   const source=p,front=side==='front',existing=F.has(source);
+   const initial=existing?F.read(source).opt:{
+     nested:false,flip:!DW29.side(source)&&source.x>source.w/2,width:source.exitW,gap:source.exitW
+   };
+   const opt={...initial};
+   const field=(id,label,n)=>'<label class="field">'+label+'<div class="entry"><input type="number" inputmode="decimal" id="'+id+'" required step="any" min="20" value="'+Number(n.toFixed(2))+'"><span>'+T('мм','mm')+'</span></div></label>';
+   const name=front?T('Устье на фасаде','Front outlet'):side==='left'?T('Устье слева','Left outlet'):T('Устье справа','Right outlet');
+   const pick=(id,ru,en)=>'<option value="'+id+'">'+T(ru,en)+'</option>';
+   modal(name,'<div id="qwFormR3" class="rog3e rogForm" translate="no">'+
+    '<p>'+T('Габариты и центр динамика сохранятся. Новая раскладка заменит перегородки. Отмена по Ctrl+Z.',
+    'Cabinet dimensions and driver position stay fixed. Applying replaces the dividers. Undo with Ctrl+Z.')+'</p>'+
+    (front?'<label class="field">'+T('План сверху · фасад сверху','Top view · front at the top')+'<select id="qwPlanR3" class="full">'+
+     pick('right','Два хода · выход справа','Two runs · outlet on the right')+
+     pick('left','Два хода · выход слева','Two runs · outlet on the left')+
+     pick('centre','Четыре хода · выход по центру, начало справа','Four runs · centre outlet, starts on right')+
+     pick('reflected','Четыре хода · выход по центру, начало слева','Four runs · centre outlet, starts on left')+
+    '</select></label>':'')+
+    '<div class="rogPair">'+field('qwWidthR3',T('Ширина устья','Outlet width'),opt.width)+
+    field('qwGapR3',T('Зазор на развороте','Turn gap'),opt.gap)+'</div>'+
+    '<div id="qwPreviewR3" aria-live="polite"></div><p class="warn" role="alert" id="qwWarnR3" hidden></p>'+
+    '<p>'+T('Зелёным показаны динамик и ввод, оранжевым — устье. Длина включает стенку. Четверть волны служит ориентиром. Модель 1D не учитывает местные потери на поворотах.',
+     'Green marks the driver and feed. Orange marks the outlet. The axis includes the wall. Quarter wave is a reference. The 1D model omits local bend losses.')+'</p>'+
+    '<div class="rogActions"><button type="button" id="qwCancelR3" class="outline">'+T('Отмена','Cancel')+
+    '</button><button type="button" id="qwApplyR3" class="primary">'+T('Применить','Apply')+'</button></div></div>');
+   const undo=$('qwCancelR3'),ok=$('qwApplyR3'),select=$('qwPlanR3'),warn=$('qwWarnR3'),preview=$('qwPreviewR3');
+   let candidate=null;
+   function update(){
+     try{
+       if(select){
+         opt.nested=['centre','reflected'].includes(select.value);
+         opt.flip=['left','reflected'].includes(select.value)
+       }
+       const q=front?F.design(source,opt):sideReturn(source,side,opt.width,opt.gap);
+       const why=DW29.problem(q);if(why)throw Error(why);
+       const g=projectLine(q);
+       if(g.error)throw Error(g.error);
+       const check=WaveProject.exclusion(working(q),g);
+       if(check||!g.tap29)throw Error(T('Проверьте применимость модели ЧВ.','Check the QW model limits.')+' '+(check||''));
+       const mm=T(' мм',' mm');
+       preview.innerHTML=mini(q,g)+'<p><b>'+T('Ось ','Axis ')+num(g.length)+mm+' · '+num(q.speed*250/g.length)+T(' Гц',' Hz')+
+        '</b><br>'+T('Ввод ','Feed ')+num(g.tap)+mm+'<br>'+T('Нетто ','Net ')+num(g.net)+T(' л',' L')+
+        '<br>'+T('Устье ','Outlet ')+(front?'X ':'Z ')+num(front?g.mouth.x:g.mouth.z)+mm+
+        '<br>'+num(g.openWidth)+' × '+num(q.h-2*q.t)+mm+'</p>';
+       candidate=q;warn.hidden=true;ok.disabled=false
+     }catch(e){
+       candidate=null;ok.disabled=true;preview.replaceChildren();warn.textContent=problem(e);warn.hidden=false
+     }
+   }
+   if(select){select.value=opt.nested?opt.flip?'reflected':'centre':opt.flip?'left':'right';select.onchange=update}
+   for(const [key,id] of [['width','qwWidthR3'],['gap','qwGapR3']])
+     $(id).oninput=e=>{opt[key]=e.target.valueAsNumber;update()};
+   undo.onclick=()=>$('dialog').close();
+   ok.onclick=()=>{
+     if(!candidate||source!==p)return;
+     try{
+       const q=validate(candidate),g=projectLine(q);
+       if(g.error)throw Error(g.error);
+       const r=solveModel(working(q),g);
+       if(r.wave?.engine!=='waveguide.qw/1'||!r.rows.every(a=>[a.phase,a.db,a.z,a.air,a.exc].every(Number.isFinite)))
+         throw Error(T('Не удалось проверить линию.','Could not verify the line.'));
+       $('dialog').close();view.selected=0;view.draw=false;boxTab10='line';replace(q)
+     }catch(e){warn.textContent=problem(e);warn.hidden=false;ok.disabled=true}
+   };
+   update()
+ }
+ function sync(){
+   if(!$('qwMirrorR3'))return;
+   const active=F.has(p);
+   $('qwMirrorR3').hidden=!active;
+   if($('frontNoteR3')){
+     $('frontNoteR3').hidden=!active;
+     if(active)$('frontNoteR3').textContent=T('Фасад · X слева. Меняйте ширину устья и зазор кнопкой «Фасад». Центр головки можно тянуть в 3D.',
+       'Front · X from left. Choose Front to edit the opening and turn gap. Drag the driver in 3D.')
+   }
+   if(active&&$('mouthRead31'))$('mouthRead31').textContent=T('Устье на фасаде · X ','Front outlet · X ')+num(p.exitX)+T(' мм',' mm')+
+     ' · '+num(p.exitW)+' × '+num(p.h-2*p.t)+T(' мм',' mm')
+ }
+ function cutNote(q){
+   const m=F.aperture(q),mm=T(' мм',' mm');
+   return '<p translate="no">'+T('Фасад · сквозной вырез устья. ','Front baffle · through-cut for the outlet. ')+
+     'X '+num(m.lo)+' … '+num(m.hi)+mm+' · Y '+num(q.t)+' … '+num(q.h-q.t)+mm+
+     T('. Отсчёт от верхнего левого угла целой детали.','. Measure from the top left of the full blank.')+'</p>'
+ }
+ function report(q,g,r,page,errors){
+   const mm=T(' мм',' mm'),hz=T(' Гц',' Hz'),L=T(' л',' L');
+   const led='<p translate="no">'+waveNote3e(r)+'</p>'+cutNote(q);
+   if(page==='port')return led+table([T('Ход','Run'),'L, mm','S, cm²',T('В модели, см²','Effective, cm²')],g.segs.map((v,i)=>[
+     i===g.segs.length-1?T('Устье','Outlet'):String(i+1),num(v.len),num(v.area),num(g.segments[i].area)]))+
+     '<p translate="no">'+T('Вытеснение учтено в сечении участка с вводом. Проход через фасад входит в длину, но исключён из чистого объёма.',
+      'Driver displacement reduces the effective area of the fed run. The wall passage counts towards length and is excluded from net volume.')+'</p>';
+   return led+(errors||'')+'<div translate="no"><p>'+T('Ось ','Axis ')+num(g.length)+mm+' · c/(4L) '+num(r.quarter)+hz+
+     T(' · первый пик нагрузки ',' · first load peak ')+num(r.lineHz)+hz+'</p><p>'+T('Полость ','Gross ')+num(g.gross)+L+
+     T(' − перегородки ',' − dividers ')+num(g.wood)+L+T(' − головка ',' − driver ')+num(q.disp)+L+
+     T(' · нетто ',' · net ')+num(g.net)+L+'</p><p>'+T('Зазор за магнитом ','Motor clearance ')+num(g.clear)+mm+
+     T('. Модель плоской волны. Местные потери на поворотах и экранирование корпусом не учтены.',
+       '. Plane wave estimate. Local bend losses and cabinet shadowing are omitted.')+'</p></div>'
+ }
+ return Object.freeze({open,problem,issue,guard,resize,reflect,sync,cutNote,report})
+})();

@@ -145,19 +145,21 @@ function qwSet26(q,n){
 function qwOutletControls28(){
  return '<section id="qwOutlet28" class="group"><h3>Стенка устья ЧВ</h3>'+
    '<div class="qwPair28" role="group" aria-label="Стенка устья ЧВ">'+
-   '<button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
+   '<button type="button" data-qw-exit="front">Фасад</button><button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
    '<label class="tick"><input type="checkbox" id="qwWithHead28"> Отразить и динамик</label>'+
+   '<button type="button" class="full" id="qwMirrorR3" hidden>Отразить план</button>'+
+   '<p id="frontNoteR3" translate="no" hidden></p>'+
    '<p id="qwEngine3e" translate="no"></p><p id="qwState28"></p><div class="qwPair28" id="qwZones28" role="group" aria-label="Положение относительно устья" hidden>'+
    '<button type="button" data-qw-zone="before">До устья</button><button type="button" data-qw-zone="after">После устья</button></div>'+
    '<p role="alert" id="qwError28" class="warn" hidden></p>'+
    '<details><summary>Как сменить сторону</summary>'+
    '<p>При смене стороны отражаются перегородки и устье. По умолчанию динамик остаётся на месте. Флажок отражает и его центр. Слушатель остаётся на месте.</p>'+
-   '<p>Для общей стенки выберите ту же боковину в разделе «Положение динамика». Координата Z отсчитывается от фасада. Устье на самом фасаде пока недоступно.</p></details></section>'
+   '<p>Выберите стенку динамика в «Корпусе». На боковинах Z отсчитывается от фасада, на фасаде X отсчитывается слева. Для фасадного выхода примерьте возврат к краю или в центр. Устье и динамик можно разместить на одной стенке.</p></details></section>'
 }
 // Only on mounting and after solve. Updating from syncFree() on blur
 // moved the board picker between pointerdown and click.
 function qwFeedback3e(){
- RogUI.sync();
+ RogUI.sync();FrontUIR3.sync();
  const badge=$('qwEngine3e');
  if(!badge||p.fold!=='qw')return;
  const text=waveNote3e(result)||(document.documentElement.lang==='en'?
@@ -172,22 +174,24 @@ function qwOutletSync28(){
    btn.setAttribute('aria-pressed',String(btn.dataset.qwExit===side));btn.disabled=!available
  }
  $('qwWithHead28').disabled=!available;
- const same=DW29.side(p)&&side===DW29.key(p),before=p.x<=p.exitZ;
+ const front=side==='front',centre=front?p.exitX:p.exitZ;
+ const same=side===DW29.key(p),before=p.x<=centre;
  const width=p.contour29?2*Frame29.ext(p.contour29.frame,p.contour29.angle)[0]:p.diam;
- const split=Math.min(p.exitZ,p.d-p.exitZ)-p.exitW/2-p.t>=width-.001;
+ const split=Math.min(centre,(front?p.w:p.d)-centre)-p.exitW/2-p.t-(front?p.t:0)>=width-.001;
  $('qwZones28').hidden=!(same&&available&&split);
  for(const btn of all('[data-qw-zone]'))btn.setAttribute('aria-pressed',String(before===(btn.dataset.qwZone==='before')));
  $('qwState28').textContent=!p.free?'Для смены стороны откройте свободный план.':
    !available?'Смена стороны доступна для одной головки без дополнительных рёбер.':
    same?(before?'Динамик на той же стенке до устья.':'Динамик на той же стенке после устья.'):
-   'При смене стороны перегородки отразятся вместе с устьем.';
+   front?'Зеркальный план меняет сторону перегородок и выхода.':'При смене стороны перегородки отразятся вместе с устьем.';
+ FrontUIR3.sync();
  const error=$('qwError28');
  if(error.plan28!==p)error.hidden=true
 }
 function qwShowError28(text){
  const error=$('qwError28');
  if(error){
-   error.plan28=p;error.textContent=text;error.hidden=false
+   error.plan28=p;error.textContent=FrontUIR3.problem({message:text});error.hidden=false
  }
 }
 function qwOutletApply28(build){
@@ -214,8 +218,11 @@ function qwOutletApply28(build){
  }
 }
 function qwOutletBind28(){
- for(const b of all('[data-qw-exit]'))b.onclick=()=>qwOutletApply28(()=>{
+ $('qwMirrorR3').onclick=()=>qwOutletApply28(()=>FrontUIR3.reflect(p,$('qwWithHead28').checked));
+ for(const b of all('[data-qw-exit]'))b.onclick=()=>{
    const side=b.dataset.qwExit;
+   if(side==='front'||p.exitSide==='front')return FrontUIR3.open(side);
+   qwOutletApply28(()=>{
    if(side===p.exitSide)return null;
    const q=normFree(reflectQwDuct28(p));
    if(q.exitSide!==side||Math.abs(q.exitW-p.exitW)>.02||Math.abs(q.exitZ-p.exitZ)>.02)
@@ -225,11 +232,15 @@ function qwOutletBind28(){
      else q.x=mirrorQwX28(p.w,p.x)
    }
    return q
- });
+   })
+ };
  for(const b of all('[data-qw-zone]'))b.onclick=()=>qwOutletApply28(()=>{
    const before=b.dataset.qwZone==='before';
-   if(!DW29.side(p)||DW29.key(p)!==p.exitSide||before===(p.x<=p.exitZ))return null;
-   const start=before?p.t:p.exitZ+p.exitW/2,end=before?p.exitZ-p.exitW/2:p.d-p.t;
+   const front=p.exitSide==='front',u=front?p.exitX:p.exitZ;
+   if(DW29.key(p)!==p.exitSide||before===(p.x<=u))return null;
+   // In a centre return both sides of the mouth have a full-height divider.
+   const half=p.exitW/2+(front?p.t:0);
+   const start=before?p.t:u+half,end=before?u-half:(front?p.w:p.d)-p.t;
    const q=fitHead29(p.exitSide,(start+end)/2,p.y,true,true);
    if(!q||q.x<start||q.x>end)throw Error('В этом участке нет безопасного места для динамика.');
    return q
@@ -243,10 +254,11 @@ function qwSync26(){
  const label=!a?'Свой план':a.L?'Г-образный ход':a.n===1?'Прямой канал':a.n+' ход'+(a.n>=5?'ов':a.n===2?'а · возврат':'а');
  const en=document.documentElement.lang==='en';
  const name=!a?'Custom path':a.L?'L-shaped path':a.n===1?'Straight duct':a.n+' runs'+(a.n===2?' · return':'');
- $('qwInfo26').textContent=en?name+' · depth '+p.d.toFixed(1)+' mm':label+' · глубина '+fmt(p.d,1)+' мм';
+ $('qwInfo26').textContent=p.exitSide==='front'?(en?'Front return':'Фасадный возврат')+' · '+(p.boards.length===4?4:2):en?name+' · depth '+p.d.toFixed(1)+' mm':label+' · глубина '+fmt(p.d,1)+' мм';
  if($('qwBoards26'))$('qwBoards26').hidden=!p.boards.length
 }
 function qwPick26(n){
+ if(p.exitSide==='front')return notify('Выберите боковое устье перед сменой шаблона.');
  const old=qwLayout26(p);
  if(old?.n===n&&(n!==2||old.L))return;
  if(DW29.side(p)&&n===2)return notify('Для нового Г-образного хода сначала верните динамик на фасад.');
@@ -275,7 +287,9 @@ function qwBind26(){
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
  '<p id="qwInfo26" translate="no"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
  '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>'+qwOutletControls28());
- RogUI.launch();qwOutletBind28();qwFeedback3e();
+ if(p.exitSide!=='front')RogUI.launch();
+ else $('qwBox26').hidden=true;
+ qwOutletBind28();qwFeedback3e();
  all('#qwRuns26 button').forEach(b=>b.onclick=()=>qwPick26(+b.dataset.runs));
  qwSync26()
 }

@@ -11,7 +11,7 @@ ema = import_module('ema-browser')
 def main(page):
     if not __debug__:
         raise RuntimeError('Assertions are required')
-    assert '3C ducts' in page.title()
+    assert '3D DEV' in page.title()
     expect(page.locator('#iwDuct3c')).to_be_visible()
     page.click('#iwProject')
     page.click('#iwClose')

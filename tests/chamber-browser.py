@@ -52,7 +52,7 @@ def variant(info,kind):
 
 def scenario(page,order):
     page.set_default_timeout(15000)
-    assert "3D BP" in page.title()
+    assert "3D DEV" in page.title()
     for name in ["iwProject","iwClose","bp"+str(order)+"22","go20_box"]:
         page.click("#"+name)
     label=page.locator("#bp3dNetwork")

@@ -103,7 +103,7 @@ def test():
         assert bool(item["experimentalEditorPaths"]) == (not slim)
         for mark in (b"const VariantsR2=", b"const ChartR2=", b"const SwitchR2="):
             assert b.count(mark) == (0 if slim else 1)
-        assert b' DEV' not in b.split(b'</title>', 1)[0]
+        assert (b' DEV R6' in b.split(b'</title>', 1)[0]) == (not slim)
         assert (item["modelStage"] + "</title>").encode() in b
         assert META["preview"].encode() in b and META["source"].encode() in b
         for unit in ('ema', 'ema-flow', 'ema-project', 'ema-graph'):
