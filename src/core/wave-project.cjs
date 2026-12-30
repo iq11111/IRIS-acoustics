@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bridge for existing v29 QW data. Require an actual path, mouth and
 // projection. Never build a straight line from a nominal tuning frequency.
-const WaveProject=((math,basis,engine,plan)=>{
+const WaveProject=((math,basis,engine,plan,returns)=>{
   'use strict';
   const tau=2*Math.PI,deg=180/Math.PI;
   const db=x=>20*Math.log10(Math.max(1e-12,x));
@@ -25,6 +25,8 @@ const WaveProject=((math,basis,engine,plan)=>{
     const why=exclusion(q,g);if(why)basis.bad('qw',why);
     const verify=(yes,name)=>{if(!yes)basis.bad(name,'INCONSISTENT_PATH')};
     const same=(x,y,path)=>verify(Math.abs(x-y)<=1e-6,path);
+    if(returns.has(q))returns.verify(q,g);
+    else verify(!g.frontR3&&(!q.free||['left','right'].includes(q.exitSide)),'exit.side');
     const s=basis.toSI(q,plan.schema,'guide',{grid});
     const h=q.h-2*q.t;
     verify(h>0&&q.t>0&&q.w>2*q.t&&q.d>2*q.t&&!g.error&&g.net>0,'geometry');
@@ -54,11 +56,19 @@ const WaveProject=((math,basis,engine,plan)=>{
     }
     const end=g.path.at(-1),before=g.path.at(-2);
     same(end.x,g.mouth.x,'mouth.x');same(end.z,g.mouth.z,'mouth.z');same(q.h/2,g.mouth.y,'mouth.y');
-    same(end.z,before.z,'mouth.direction');
-    verify((end.x===0&&before.x>0)||(end.x===q.w&&before.x<q.w),'mouth.wall');
+    if(returns.has(q)){
+      same(end.x,before.x,'mouth.direction');
+      same(end.x,q.exitX,'exit.x');same(before.z,q.t,'exit.baffle');
+      verify(end.z===0&&q.exitZ===0,'mouth.wall');
+    }else{
+      same(end.z,before.z,'mouth.direction');
+      verify((end.x===0&&before.x>0)||(end.x===q.w&&before.x<q.w),'mouth.wall');
+      if(q.free){
+        same(end.x,q.exitSide==='right'?q.w:0,'exit.side');
+        same(end.z,q.exitZ,'exit.z');
+      }
+    }
     if(q.free){
-      same(end.x,q.exitSide==='right'?q.w:0,'exit.side');
-      same(end.z,q.exitZ,'exit.z');
       same(g.segments.at(-1).len,q.t,'exit.wall');
       same(g.segments.at(-1).area,h*(g.openWidth??q.exitW)/100,'exit.area');
     }
@@ -78,7 +88,9 @@ const WaveProject=((math,basis,engine,plan)=>{
       driver:{...s.driver,polarity:1,massConvention:'Mms-2piston',centre_m,
         normal:side?[side,0,0]:[0,0,-1],xmax_m:q.xmax==null||q.xmax===0?null:q.xmax/1000},
       loss:alpha?{kind:'one-way-sqrt',alpha100_Np_m:alpha}:{kind:'lossless'},
-      listener:{position_m,referenceDistance_m:r,quadrature:'v29-gl6'},frequencies_Hz:grid,profile};
+      // New apertures may project near the equivalent piston rim. Use the
+      // existing refined quadrature here only. Keep the legacy v29 sums exact.
+      listener:{position_m,referenceDistance_m:r,quadrature:returns.has(q)?'edge-refined-gl6':'v29-gl6'},frequencies_Hz:grid,profile};
   }
   // The v29 adapters alone express distances in mm, dB floors, degrees,
   // milliseconds, thermal I^2 Re, and the historical half-power crossing.
@@ -117,5 +129,6 @@ const WaveProject=((math,basis,engine,plan)=>{
 })(typeof module!=='undefined'&&module.exports?require('./transducer.cjs'):TransducerSI,
    typeof module!=='undefined'&&module.exports?require('./project-basis.cjs'):ProjectBasisSI,
    typeof module!=='undefined'&&module.exports?require('./waveguide.cjs'):WaveguideSI,
-   typeof module!=='undefined'&&module.exports?require('./wave-plan.cjs'):WavePlanSI);
+   typeof module!=='undefined'&&module.exports?require('./wave-plan.cjs'):WavePlanSI,
+   typeof module!=='undefined'&&module.exports?require('../geometry/qw-front.cjs'):QwFrontR3);
 if(typeof module!=='undefined'&&module.exports)module.exports=WaveProject;

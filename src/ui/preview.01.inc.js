@@ -288,7 +288,7 @@ function openProfile15(airFirst=false){
   ].join(''));
   let draft=null,sample=false,current=null,returnTab=airFirst;
   const input=k=>get(k).value===''?null:get(k).valueAsNumber;
-  const put=(k,n)=>{get(k).value=Number.isFinite(n)?String(+n.toFixed(8)):''};
+  const put=(k,n)=>{get(k).value=Number.isFinite(n)?String(n):''};
   const fieldKeys=[...Object.keys(items),'curve'];
   const positive=v=>v!=null&&v>=0;
   let cache=null;
@@ -329,7 +329,10 @@ function openProfile15(airFirst=false){
   function recalc(target=''){
     draft=null;current=null;
     const err=get('error'),use=get('use'),a=get('angle');
-    err.textContent='';get('save').disabled=true;
+    err.textContent='';delete err.dataset.code;get('save').disabled=true;
+    for(const field of get('box').querySelectorAll('[aria-describedby="pf15_error"]')){
+      field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');
+    }
     if(use){get('rest').disabled=!use.checked;get('total').textContent='Текущий Vtc '+num(before.vtc,4)+' л. Без переноса он сохраняется.'}
     get('stats').innerHTML='';get('terms').innerHTML='';get('note').textContent='';
     try{
@@ -346,9 +349,10 @@ function openProfile15(airFirst=false){
         data.h3=data.h2-(h2-h3);
         put('h2',data.h2);put('h3',data.h3);
       }
-      const profile15=Profile15.clean(data),q={...before,profile15,surround};
+      const piston=before.dims?.piston??before.profileSketchR10?.piston;
+      const profile15=Profile15.forDriver(data,{diam:before.diam,dims:{piston}},{requireProfile:false}),q={...before,profile15,surround};
       const g=Profile15.geometry(q);
-      if(profile15?.d1&&!g)throw Error(profile15.d1>before.diam?'D1 больше наружного диаметра фланца.':'Для этого профиля в A–G выберите конический диффузор.');
+      if(g)delete q.profileSketchR10;
       if(profile15?.deff>before.diam)throw Error('Эффективный диаметр больше фланца.');
       current=g;
       if(target!=='angle')put('angle',g?+g.angle.toFixed(3):null);
@@ -363,6 +367,10 @@ function openProfile15(airFirst=false){
           (g.waves?'':'Подвес учтён плоским кольцом, форма волны неизвестна. ')+
           (v.protrusion>0?'Выступ '+num(v.protrusion)+' мм. Указана разность объёмов относительно передней плоскости. ':'')+
           (g.h2>before.flange+before.driverDepth?'Уточните глубину, шов выходит за магнит. ':'')+'Измерения объёма нет.';
+      }else if(before.profileSketchR10){
+        get('note').textContent=document.documentElement.lang==='en'
+          ?'The saved measurements are excluded. Open the wizard and choose “From project” to edit them.'
+          :'Исходные размеры сохранены отдельно. Для их редактирования откройте мастер и нажмите «Из проекта».';
       }else get('note').textContent='Введите размеры или откройте пример. При пустых полях точный профиль в 3D отключён.';
       if(use?.checked){
         Object.assign(q,Profile15.chamber(q,input('rest')));
@@ -370,7 +378,14 @@ function openProfile15(airFirst=false){
       }
       if(!(input('hz')>=10&&input('hz')<=1000))throw Error('Укажите частоту от 10 до 1000 Гц на вкладке «Sd и ход».');
       draft=q;get('save').disabled=false;
-    }catch(e){err.textContent=e.message}
+    }catch(e){
+      err.textContent=Profile15.message(e,document.documentElement.lang);
+      if(e.code)err.dataset.code=e.code;
+      for(const key of e.fields||[]){
+        const field=get(key);
+        if(field){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','pf15_error')}
+      }
+    }
     get('flip').disabled=!current||current.rise===0||current.h2+current.rise<0;
     get('image').innerHTML=profileDiagram15(current,baseline);
     drawAir();

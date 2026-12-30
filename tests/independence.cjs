@@ -34,12 +34,13 @@ const entries=[["transducer","TransducerSI",[]],
   ["../geometry/wave-path","WavePathSI",[3]],
   ["wave-plan","WavePlanSI",[0,3,15,29,30]],
   ["waveguide","WaveguideSI",[0,3,15,29,31]],
-  ["wave-project","WaveProject",[0,5,32,31]],
+  ["../geometry/qw-front","QwFrontR3",[]],
+  ["wave-project","WaveProject",[0,5,32,31,33]],
   ["../geometry/taper","TaperGeometrySI",[3,30]],
-  ["webster","WebsterSI",[0,3,15,34]],
-  ["taper-plan","TaperPlanSI",[0,3,15,34,31]],
-  ["taper","TaperSI",[0,3,15,34,35,32,36]],
-  ["taper-project","TaperProject",[0,5,34,32,36,37]]];
+  ["webster","WebsterSI",[0,3,15,35]],
+  ["taper-plan","TaperPlanSI",[0,3,15,35,31]],
+  ["taper","TaperSI",[0,3,15,35,36,32,37]],
+  ["taper-project","TaperProject",[0,5,35,32,37,38]]];
 const names=entries.map(e=>e[0]),links=entries.map(e=>e[1]),deps=entries.map(e=>e[2]);
 const files=names.map(n=>path.normalize('src/core/'+n+'.cjs'));
 const request=(i,j)=>{

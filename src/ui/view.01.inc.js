@@ -1,45 +1,59 @@
 const activeScene=()=>p.fold?foldedScene:scene;
 const foldTitle=q=>q.fold==='bh'?'Складной рупор':'ЧВ';
 const shapeKeys=['shape29','driverWall29','w','h','d','t','x','y','walls','free','boards','exitSide','exitZ','exitW','goal','ratio','flare','loss','brace','stiffeners'];
-function switchType(fold,vent=false,horn=false,pi=false,mode='single'){
+function switchType(fold,vent=false,horn=false,pi=false,mode='single',wire=null){
  const k=fold||(horn?'horn':pi?'pr':mode==='single'?(vent?'vented':'sealed'):vent?'isoVented':'isoSealed');
- return SwitchR2.choose(k,()=>firstTypeR2(fold,vent,horn,pi,mode))
+ return SwitchR2.choose(k,()=>firstTypeR2(fold,vent,horn,pi,mode,wire))
 }
-function firstTypeR2(fold,vent,horn,pi,mode){
- const introducing=mode==='pair',leaving=mode==='single'&&isPair(p);
- if(hasTwin21(p)&&(fold||horn||introducing||pi))return notify('Сначала оставьте одну головку в списке динамиков.');
- if(introducing&&DW29.any(p))return notify('Сначала верните динамик на фасад.');
- if(introducing&&shape29.active(p))return notify('Для пары сначала выберите прямоугольный корпус.');
- if(!introducing&&!leaving&&!!p.activePR25===pi&&!p.bp22&&fold===p.fold&&vent===p.vent&&horn===p.horn)return;
- if(p.fold)lastMaze[p.fold]=p;else if(!p.bp22)plainShape=p;
- let source=p;
- if(leaving)try{source=Isobaric29.single(p)}catch(err){notify(err.message);return}
- let q={...source,flare:source.flare==='rogozhin-v1'?'flat':source.flare,activePR25:pi,fold,vent,horn,free:false,bp22:null};
- const prior=!fold&&p.fold?SwitchR2.firstBox(p):null;
- if(prior)for(let k of shapeKeys)q[k]=prior[k];
- else if(p.bp22&&!fold){q.x=q.w*.45;q.y=q.h/2;q.py=q.h*.71;q.px=Dock26.width(q)*.82;q.pl=Math.min(Dock26.length(q)-q.t-10,q.pl);if(Dock26.active(q))fitPort(q,true)}
+function firstTypeR2(fold,vent,horn,pi,mode,wire){
+ const before=p,introducing=mode==='pair',leaving=mode==='single'&&isPair(before);
+ const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+ if(hasTwin21(before)&&(fold||horn||introducing||pi))return notify(t('Для этой схемы сначала выберите одну головку. Проект группы сохранён.','Select a single driver for this alignment first. The group is unchanged.'));
+ if(introducing&&shape29.active(before))return notify(t('Для пары сначала выберите прямоугольный корпус.','Select a rectangular enclosure before pairing.'));
+ if(!introducing&&!leaving&&!!before.activePR25===pi&&!before.bp22&&fold===before.fold&&vent===before.vent&&horn===before.horn)return;
+ if(fold&&before.stiffeners.length&&!confirm(t('Создать канал без рёбер исходного корпуса? Рёбра сохранятся в его варианте.','Create the new line without the original braces? Its previous alignment will retain them.')))return;
+ if(shape29.active(before)&&(fold||horn||pi)&&!confirm(t('Создать прямоугольный вариант? Текущая форма сохранится в своём оформлении.','Create a rectangular variant? The current shape will be stored with its alignment.')))return;
+ const source=leaving?Isobaric29.single(before):before;
+ // Work on detached data. Placement and port fitting may change nested parts.
+ let q={...structuredClone(source),flare:source.flare==='rogozhin-v1'?'flat':source.flare,activePR25:pi,fold,vent,horn,free:false,bp22:null};
+ if(!fold&&before.exitSide==='front'){
+  q.exitSide=base.exitSide;q.exitZ=base.exitZ;q.exitW=base.exitW;delete q.exitX
+ }
+ if(fold||horn||pi)q.shape29=null;
+ if(before.bp22&&!fold){q.x=q.w*.45;q.y=q.h/2;q.py=q.h*.71;q.px=Dock26.width(q)*.82;q.pl=Math.min(Dock26.length(q)-q.t-10,q.pl);if(Dock26.active(q))fitPort(q,true)}
  else if(fold){
-  q.stiffeners=[];try{q=freeFrom(Maze.preset({...q,driverWall29:'front',goal:38,ratio:1.5,flare:'flat'},3))}catch(err){notify(err.message);return}
+  q.stiffeners=[];q=freeFrom(Maze.preset({...q,driverWall29:'front',goal:38,ratio:1.5,flare:'flat'},3))
  }
- if(introducing){
-  try{
-   const wire=isPair(q)?q.isobaric:q.twin21?.wire||'parallel';
-   q=Isobaric29.convert(q,wire,q.isoLayout22||'face',q.isoGap??40)
-  }catch(e){notify(e.message);return}
- }
+ const moved=SwitchR2.prepareMount(before,q,introducing);
+ if(introducing)q=Isobaric29.convert(q,wire||(isPair(q)?q.isobaric:'parallel'),q.isoLayout22||'face',q.isoGap??40);
  if(shape29.active(q)){
   q.shape29={...q.shape29,vent:!!vent};
-  if(shape29.fit(q,true)&&!shape29.fit({...p})&&shape29.active(p))return openSolid18({alignment:!!vent})
+  if(shape29.fit(q)&&shape29.active(before))return openSolid18({alignment:!!vent})
  }
- if(pi){q.pr25=PR25.preset(q);prIndex25=0;view.resize=false;view.cool=false;boxTab10='size';curve='db'}
- view.selected=0;view.lid=false;view.exploded=false;view.wire=false;
- if(isElbow(q)&&!fitElbow(q,true))return notify('Увеличьте высоту или глубину для Г-порта.');
- xray=introducing||mode==='keep'&&xray;scene.xray(xray);sheet='model';page='report';showPage('report');
+ if(pi&&!q.pr25)q.pr25=PR25.preset(q);
+ if(isElbow(q)&&!fitElbow(q,true))return notify(t('Увеличьте высоту или глубину для Г-порта.','Increase the height or depth for the L-port.'));
+ if(DW29.key(before)!=='front'||introducing||pi||(vent&&!before.vent&&!shape29.active(q))){
+  const issue=SwitchR2.mountingIssue(q);
+  if(issue)return notify(t('Проверьте посадку перед сменой оформления. ','Check the mounting position before switching. ')+issue)
+ }
+ // Verify round-trip compatibility before changing the live project or view.
+ q=validate(q);
  const camera=activeScene().getCamera();
- delete camera.cut;
- replace(q);
+ replace(q,false,()=>{
+  if(before.fold)lastMaze[before.fold]=before;else if(!before.bp22)plainShape=before;
+  if(pi){prIndex25=0;view.resize=false;view.cool=false;boxTab10='size';curve='db'}
+  Object.assign(view,{selected:0,lid:false,exploded:false,wire:false});
+  xray=introducing||mode==='keep'&&xray;scene.xray(xray);sheet='model';page='report'
+ });
+ if(p!==q)return;
+ showPage('report');
  if(pi)prPost25();
- if(camera&&!p.bp22)activeScene().setCamera(camera)
+ if(camera&&!p.bp22)activeScene().setCamera({...camera,cut:xray});
+ if(moved){
+  const en=document.documentElement.lang==='en';
+  const mm=value=>en?value.toFixed(2)+' mm':fmt(value,2)+' мм';
+  notify(t('Динамик перенесён на фасад.','Driver moved to the front panel.')+' X = '+mm(q.x)+', Y = '+mm(q.y)+'.')
+ }
 }
 function adjust(q){
  if(q.flare==='rogozhin-v1')return RogUI.guard(q);
@@ -145,19 +159,21 @@ function qwSet26(q,n){
 function qwOutletControls28(){
  return '<section id="qwOutlet28" class="group"><h3>Стенка устья ЧВ</h3>'+
    '<div class="qwPair28" role="group" aria-label="Стенка устья ЧВ">'+
-   '<button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
+   '<button type="button" data-qw-exit="front">Фасад</button><button type="button" data-qw-exit="left">Слева</button><button type="button" data-qw-exit="right">Справа</button></div>'+
    '<label class="tick"><input type="checkbox" id="qwWithHead28"> Отразить и динамик</label>'+
+   '<button type="button" class="full" id="qwMirrorR3" hidden>Отразить план</button>'+
+   '<p id="frontNoteR3" translate="no" hidden></p>'+
    '<p id="qwEngine3e" translate="no"></p><p id="qwState28"></p><div class="qwPair28" id="qwZones28" role="group" aria-label="Положение относительно устья" hidden>'+
    '<button type="button" data-qw-zone="before">До устья</button><button type="button" data-qw-zone="after">После устья</button></div>'+
    '<p role="alert" id="qwError28" class="warn" hidden></p>'+
    '<details><summary>Как сменить сторону</summary>'+
    '<p>При смене стороны отражаются перегородки и устье. По умолчанию динамик остаётся на месте. Флажок отражает и его центр. Слушатель остаётся на месте.</p>'+
-   '<p>Для общей стенки выберите ту же боковину в разделе «Положение динамика». Координата Z отсчитывается от фасада. Устье на самом фасаде пока недоступно.</p></details></section>'
+   '<p>Выберите стенку динамика в «Корпусе». На боковинах Z отсчитывается от фасада, на фасаде X отсчитывается слева. Для фасадного выхода примерьте возврат к краю или в центр. Устье и динамик можно разместить на одной стенке.</p></details></section>'
 }
 // Only on mounting and after solve. Updating from syncFree() on blur
 // moved the board picker between pointerdown and click.
 function qwFeedback3e(){
- RogUI.sync();
+ RogUI.sync();FrontUIR3.sync();
  const badge=$('qwEngine3e');
  if(!badge||p.fold!=='qw')return;
  const text=waveNote3e(result)||(document.documentElement.lang==='en'?
@@ -172,22 +188,24 @@ function qwOutletSync28(){
    btn.setAttribute('aria-pressed',String(btn.dataset.qwExit===side));btn.disabled=!available
  }
  $('qwWithHead28').disabled=!available;
- const same=DW29.side(p)&&side===DW29.key(p),before=p.x<=p.exitZ;
+ const front=side==='front',centre=front?p.exitX:p.exitZ;
+ const same=side===DW29.key(p),before=p.x<=centre;
  const width=p.contour29?2*Frame29.ext(p.contour29.frame,p.contour29.angle)[0]:p.diam;
- const split=Math.min(p.exitZ,p.d-p.exitZ)-p.exitW/2-p.t>=width-.001;
+ const split=Math.min(centre,(front?p.w:p.d)-centre)-p.exitW/2-p.t-(front?p.t:0)>=width-.001;
  $('qwZones28').hidden=!(same&&available&&split);
  for(const btn of all('[data-qw-zone]'))btn.setAttribute('aria-pressed',String(before===(btn.dataset.qwZone==='before')));
  $('qwState28').textContent=!p.free?'Для смены стороны откройте свободный план.':
    !available?'Смена стороны доступна для одной головки без дополнительных рёбер.':
    same?(before?'Динамик на той же стенке до устья.':'Динамик на той же стенке после устья.'):
-   'При смене стороны перегородки отразятся вместе с устьем.';
+   front?'Зеркальный план меняет сторону перегородок и выхода.':'При смене стороны перегородки отразятся вместе с устьем.';
+ FrontUIR3.sync();
  const error=$('qwError28');
  if(error.plan28!==p)error.hidden=true
 }
 function qwShowError28(text){
  const error=$('qwError28');
  if(error){
-   error.plan28=p;error.textContent=text;error.hidden=false
+   error.plan28=p;error.textContent=FrontUIR3.problem({message:text});error.hidden=false
  }
 }
 function qwOutletApply28(build){
@@ -214,8 +232,11 @@ function qwOutletApply28(build){
  }
 }
 function qwOutletBind28(){
- for(const b of all('[data-qw-exit]'))b.onclick=()=>qwOutletApply28(()=>{
+ $('qwMirrorR3').onclick=()=>qwOutletApply28(()=>FrontUIR3.reflect(p,$('qwWithHead28').checked));
+ for(const b of all('[data-qw-exit]'))b.onclick=()=>{
    const side=b.dataset.qwExit;
+   if(side==='front'||p.exitSide==='front')return FrontUIR3.open(side);
+   qwOutletApply28(()=>{
    if(side===p.exitSide)return null;
    const q=normFree(reflectQwDuct28(p));
    if(q.exitSide!==side||Math.abs(q.exitW-p.exitW)>.02||Math.abs(q.exitZ-p.exitZ)>.02)
@@ -225,11 +246,15 @@ function qwOutletBind28(){
      else q.x=mirrorQwX28(p.w,p.x)
    }
    return q
- });
+   })
+ };
  for(const b of all('[data-qw-zone]'))b.onclick=()=>qwOutletApply28(()=>{
    const before=b.dataset.qwZone==='before';
-   if(!DW29.side(p)||DW29.key(p)!==p.exitSide||before===(p.x<=p.exitZ))return null;
-   const start=before?p.t:p.exitZ+p.exitW/2,end=before?p.exitZ-p.exitW/2:p.d-p.t;
+   const front=p.exitSide==='front',u=front?p.exitX:p.exitZ;
+   if(DW29.key(p)!==p.exitSide||before===(p.x<=u))return null;
+   // In a centre return both sides of the mouth have a full-height divider.
+   const half=p.exitW/2+(front?p.t:0);
+   const start=before?p.t:u+half,end=before?u-half:(front?p.w:p.d)-p.t;
    const q=fitHead29(p.exitSide,(start+end)/2,p.y,true,true);
    if(!q||q.x<start||q.x>end)throw Error('В этом участке нет безопасного места для динамика.');
    return q
@@ -243,10 +268,11 @@ function qwSync26(){
  const label=!a?'Свой план':a.L?'Г-образный ход':a.n===1?'Прямой канал':a.n+' ход'+(a.n>=5?'ов':a.n===2?'а · возврат':'а');
  const en=document.documentElement.lang==='en';
  const name=!a?'Custom path':a.L?'L-shaped path':a.n===1?'Straight duct':a.n+' runs'+(a.n===2?' · return':'');
- $('qwInfo26').textContent=en?name+' · depth '+p.d.toFixed(1)+' mm':label+' · глубина '+fmt(p.d,1)+' мм';
+ $('qwInfo26').textContent=p.exitSide==='front'?(en?'Front return':'Фасадный возврат')+' · '+(p.boards.length===4?4:2):en?name+' · depth '+p.d.toFixed(1)+' mm':label+' · глубина '+fmt(p.d,1)+' мм';
  if($('qwBoards26'))$('qwBoards26').hidden=!p.boards.length
 }
 function qwPick26(n){
+ if(p.exitSide==='front')return notify('Выберите боковое устье перед сменой шаблона.');
  const old=qwLayout26(p);
  if(old?.n===n&&(n!==2||old.L))return;
  if(DW29.side(p)&&n===2)return notify('Для нового Г-образного хода сначала верните динамик на фасад.');
@@ -275,7 +301,9 @@ function qwBind26(){
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
  '<p id="qwInfo26" translate="no"></p><details><summary>Как меняется канал</summary><p>1 — прямой канал. 2 — Г-образный с закрытым углом за двумя панелями. С 3 — змейка. Ширина и высота корпуса сохраняются. Меняются глубина, путь, объём и АЧХ. Ориентир c/(4L) не всегда совпадает с пиком.</p>'+
  '<p>Устье занимает весь выход последнего хода. При смещении перегородки его ширина меняется автоматически.</p></details></section>'+qwOutletControls28());
- RogUI.launch();qwOutletBind28();qwFeedback3e();
+ if(p.exitSide!=='front')RogUI.launch();
+ else $('qwBox26').hidden=true;
+ qwOutletBind28();qwFeedback3e();
  all('#qwRuns26 button').forEach(b=>b.onclick=()=>qwPick26(+b.dataset.runs));
  qwSync26()
 }

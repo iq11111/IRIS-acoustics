@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+AUTHOR_SUPPORT_URL = "https://www.donationalerts.com/r/mikhalych_4130"
 FEATURES = {"Full": {"room", "car"}, "Car": {"car"}, "Home": {"room"}}
 # Native 3A Compact has a separate transitive CJS graph in editions.py.
 # These are the roots for the three desktop editors. The trunk planner has
@@ -68,6 +69,7 @@ def regions(data, product):
 def render(name, data, product, version):
     result = regions(data, product)
     result = (result.replace(b"@IRIS_EDITION@", product.encode())
+              .replace(b"@IRIS_SUPPORT_URL@", AUTHOR_SUPPORT_URL.encode("ascii"))
               .replace(b"@IRIS_PRODUCT@", TOKEN[product].encode())
               .replace(b"@IRIS_FILENAME@", FILES[product].encode().replace(b"@IRIS_VERSION@", version)))
     return result

@@ -4,6 +4,12 @@ function simulateLine(p,g) {
   // receive the prepared v29 project or the main solver graph.
   const reason=typeof qwTrunkOnly3e!=='undefined'&&qwTrunkOnly3e?'TRUNK_SEARCH':WaveProject.exclusion(p,g);
   if(!reason)return WaveProject.project(p,g);
+  if(p.exitSide==='front'||g?.frontR3){
+    // Flex requests distributed internal pressure from the historical
+    // probe, not a replacement response for the user's project.
+    if(reason!=='FLEX_PROBE')throw RangeError('QW / '+reason);
+    QwFrontR3.verify(p,g)
+  }
   const pi = Math.PI, tau = 2*pi, c = p.speed ?? 343, rho = p.tsData?.bulk?p.tsData.bulk/(c*c):1.204, sqrt2 = Math.SQRT2;
   const {w,h,fs,qes,qms,vas,re,loss=0} = p;
   const {rs=0,le=0,dist=1,volts=2.83,angle=0} = p;
@@ -47,7 +53,8 @@ function simulateLine(p,g) {
   const side=p.fold==='qw'&&p.free&&(p.driverWall29==='right'||p.driverWall29==='left');
   const front=side?piston(S,Math.hypot(mz-p.x/1000,my-p.y/1000),mx-(p.driverWall29==='right'?w/1000:0)):
     piston(S,Math.hypot(mx-p.x/1000,my-p.y/1000),mz);
-  const out=piston(A2,Math.hypot(mz-mouth.z/1000,my-mouth.y/1000),mx-mouth.x/1000);
+  const out=p.exitSide==='front'?piston(A2,Math.hypot(mx-mouth.x/1000,my-mouth.y/1000),mz):
+    piston(A2,Math.hypot(mz-mouth.z/1000,my-mouth.y/1000),mx-mouth.x/1000);
   // rms phasors [real, imaginary]
   const mul = ([a,b],[u,v]) => [a*u-b*v,b*u+a*v];
   const div = ([a,b],[u,v]) => {

@@ -1,0 +1,20 @@
+{
+  "schema": "iris.d28-55.delta/1",
+  "parent": "3278cab1e78b0237fc406048b691e893402f8595",
+  "sourceSHA256": "b2ca8d2fcd43061f0503fff46e52e2ae10a78d4247bb51f27d2fe7a335302898",
+  "geometrySHA256": "e40ca4727921a432152019ef0ad348c7d5e1911f06d454705461ba1b1867546b",
+  "previous": {
+    "src/core/line.01.inc.js": "dedceddb54fdd5bae1bda116e9e3a40ba680149e64df1560891ebf141e22a653",
+    "src/core/measurement.01.inc.js": "94f4cb4e84badc261e167fccf20bc5d9e0876b639fb6b459b8c57a27402b910b",
+    "src/core/model.03.inc.js": "d33d5ef08f9dfac0b61292dba8a6a569aa993d585973febc37ee573a607b1464",
+    "src/core/wave-project.cjs": "942c09d63fad720b0e5d84f09237bc40be79e0c6f940dd3d69b181c24d2290f1",
+    "src/geometry/brace.01.inc.js": "e5839875eb6f52a00d06868edbb3b8f23680cf77d20922603aedf1351af62c0a",
+    "src/geometry/drawings.01.inc.js": "fa8c6a17162f9a42918cbe6aa074c971ef7c59b2576160777325cbaece4de666",
+    "src/geometry/drawings.03.inc.js": "5496283d0a5c7e8aa422cddd60c0ac81feec0fb6807aac190f0c86643f45c25d",
+    "src/geometry/driver-wall.01.inc.js": "99bb10a4dd7ca7a0ed1c8a03442d66b1b8b7fc088ba80320840361bb156be6b0",
+    "src/geometry/fold.01.inc.js": "23084e03c8e5f9c44586f3020a778b0ce59fa0fafe6a2722d6c3ee9c9d4deeb7",
+    "src/geometry/frame-sheets.inc.js": "8137bbd43c8badb460381141fabc025d7212a7507498ee46f8f41ddeb34008a3",
+    "src/geometry/mesh.01.inc.js": "cc24f1d6432031b4a6b398198fc92a27e46106078ddd3ba837ddbcac8a36edcb",
+    "src/geometry/qw-front.cjs": null
+  }
+}

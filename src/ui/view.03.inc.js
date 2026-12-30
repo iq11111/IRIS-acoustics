@@ -369,7 +369,7 @@ function waveNote3e(r){
    EXCESS_ATTENUATION:['сильное затухание','excess attenuation'],POROUS_LAYER:['облицовка','lining'],MISSING_AXIS:['нет оси','missing axis'],TAP_APPROXIMATION:['позиция у края','end position']};
   return (en?'Legacy model · ':'Прежняя модель · ')+(reason[w.reason]?.[+en]||w.reason);
  }
- const axis=w.axis==='traced'?(en?' · sampled path':' · ось по сетке'):'';
+ const axis=w.mouth_m?.[2]===0?(en?' · front return':' · фасадный возврат'):w.axis==='traced'?(en?' · sampled path':' · ось по сетке'):'';
  const value=n=>en?n.toFixed(2):fmt(n,2);
  const cut=value(r.limitHz),tap=value(1000*w.tap_m);
  return en?'3E-1 · 1D line'+axis+'. Driver at '+tap+' mm from the closed end. Extrapolation from '+cut+' Hz.':
@@ -380,6 +380,7 @@ function foldPage(errors){
  if(g?.rog&&r&&['report','port','modes'].includes(page))return RogUI.report(p,g,r,page);
  if(page==='layout')return parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
  if(!g||!r)return errors||'<p>Проверьте параметры линии.</p>';
+ if(g.frontR3&&['report','port'].includes(page))return FrontUIR3.report(p,g,r,page,errors);
  if(page==='report')return '<p translate="no">'+waveNote3e(r)+'</p>'+(g.axis26?'<p>По оси прямых участков · поворот '+fmt(g.bendDeg,0)+'° · изолировано '+fmt(g.isolated,2)+' л. Оценка по одномерной модели с нагрузкой устья. Местные потери в повороте не заданы.</p>':p.free?'<p>Трассировка основного прохода · сумма углов '+fmt(g.bendDeg,1)+'° · изолировано '+fmt(g.isolated,2)+' л. Путь сглажен, поэтому расчёт может отличаться от прямоугольной оси шаблона.</p>':'')+(errors||'<p class="good">Проверки геометрии и заданных пределов пройдены.</p>')+
  '<p>Внутренний объём '+fmt(g.gross,2)+' л. Перегородки занимают '+fmt(g.wood,2)+' л, динамик и распорки '+fmt(p.disp+p.brace,2)+' л. Осталось <b>'+fmt(g.net,2)+' л</b>. Зазор за магнитом '+fmt(cooling.minGap)+' мм.</p><p>Длина канала '+fmt(g.length/1000,3)+' м · c/4L = '+fmt(r.quarter,2)+' Гц · первый пик акустического импеданса '+fmt(r.lineHz,2)+' Гц. Последнее значение рассчитано с нагрузкой устья и сечениями ходов.</p>';
  if(page==='layout')return parts()+'<button id="print" class="outline full">Печать проекта и раскроя</button>';
@@ -442,7 +443,8 @@ function lenBoard(a){return Math.hypot(a.x2-a.x1,a.z2-a.z1)}
 // Templates and the L-shaped pair can change the outlet side automatically.
 // For arbitrary free drawings retain the selected side / connected interval.
 function normFree(q){
- if(!q.free||!q.fold)return q;
+ if(!q.free||!q.fold||q.exitSide==='front')return q;
+ delete q.exitX;
  const {t,d,w,boards}=q,back=d-t,D=back-t;
  if(!(D>0&&w>2*t))return q;
  const blocks={left:[],right:[]},anchors=[];
@@ -490,12 +492,14 @@ function normFree(q){
 }
 function mouthChanged31(before,after){
  return after?.free&&after.fold&&(before?.exitSide!==after.exitSide||
+  after.exitSide==='front'&&Math.abs(before.exitX-after.exitX)>.02||
   Math.abs(before.exitW-after.exitW)>.02||Math.abs(before.exitZ-after.exitZ)>.02)
 }
 function mouthNotice31(){
  return 'Устье открыто на всю ширину хода. АЧХ и раскрой пересчитаны. Проверьте проект перед изготовлением.'
 }
 function freeAdjust(q){
+ if(p.exitSide==='front')return FrontUIR3.resize(p,q);
  const ax=(q.w-2*q.t)/(p.w-2*p.t),az=(q.d-2*q.t)/(p.d-2*p.t);
  if(q.d-2*q.t<25||q.w-2*q.t<35)return null;
  if(q.t===p.t&&ax===1&&az===1)return normFree(q);
@@ -508,6 +512,7 @@ function freeAdjust(q){
 // or the last calculable project. An already invalid imported plan must
 // remain editable while its owner repairs it.
 function qwPlanEdit28(boards,clear=false){
+ if(p.exitSide==='front'){notify('Для изменения перегородок используйте кнопку «Фасад».');return null}
  const q=normFree({...p,boards});
  if(DW29.maze(q)&&DW29.eligible(q)){
    const fault=DW29.problem(q);
@@ -522,6 +527,7 @@ function qwPlanEdit28(boards,clear=false){
 }
 function customMove(i,b,part){
  if(!p.fold||!p.free)return;
+ if(p.exitSide==='front'){notify('Для изменения перегородок используйте кнопку «Фасад».');return}
  const newBoard=i===-1;if(newBoard&&p.boards.length>=16){notify('В проекте уже 16 панелей');return}
  if(!newBoard&&!p.boards[i])return;
  if(!newBoard&&i!==view.selected){view.selected=i;syncFree();schedule()}
@@ -568,16 +574,23 @@ function syncFree(){
  all('#boardPicker button').forEach((el,j)=>el.onclick=()=>{view.selected=j;view.draw=false;syncFree();display()})
  }
  all('#boardPicker button').forEach((el,j)=>el.classList.toggle('on',j===i));
- $('delPanel').disabled=!w;$('clearPanels').disabled=!p.boards.length;$('xy').hidden=!w;
+ $('delPanel').disabled=!w||QwFrontR3.has(p);$('clearPanels').disabled=!p.boards.length||QwFrontR3.has(p);$('xy').hidden=!w;
  $('drawPanel').textContent=view.draw?'Отмена':'＋ Нарисовать';
  if(w)for(let k of ['x1','x2','z1','z2'])if(document.activeElement!==$('fp_'+k))$('fp_'+k).value=round(w[k]);
  $('actualSize').textContent=w?'№ '+(i+1)+' · '+fmt(lenBoard(w))+' мм · '+fmt(Math.atan2(w.z2-w.z1,w.x2-w.x1)*180/Math.PI)+'° к X':'Нажмите «Нарисовать» и проведите линию внутри короба.';
- $('mouthRead31').textContent='Устье '+(p.exitSide==='left'?'слева':'справа')+' · '+fmt(p.exitW,1)+' × '+fmt(p.h-2*p.t,1)+' мм';
+ if(p.exitSide==='front')FrontUIR3.sync();
+ else $('mouthRead31').textContent='Устье '+(p.exitSide==='left'?'слева':'справа')+' · '+fmt(p.exitW,1)+' × '+fmt(p.h-2*p.t,1)+' мм';
  const g=geometry;
  $('pathStatus').textContent=g?.error||(!g?'':g.bendDeg!=null?'Сумма поворотов '+fmt(g.bendDeg,0)+'° · '+fmt(g.length/1000,3)+' м':'');
  $('pathStatus').className=g?.error?'bad':'small'
 }
 function bindFree(){
+ if(p.exitSide==='front'){
+   $('template').hidden=true;
+   $('drawPanel').closest('.editbar').hidden=true;
+   $('snap').closest('label').hidden=true;
+   for(const field of all('#xy input'))field.readOnly=true
+ }
  $('drawPanel').onclick=()=>{
   view.draw=!view.draw;
   if(view.draw){view.resize=false;sheet='model';view.lid=false;view.exploded=false;foldedScene.top()}
@@ -819,6 +832,9 @@ function bindPorts(){
   if(length.max&&length.valueAsNumber>Number(length.max))length.value=length.max
  },true);
  function mode(k){
+  const en=document.documentElement.lang==='en';
+  if(k!=='tube'&&multi20(p))return notify(en?'A single slot cannot preserve several tube positions. Remove the extra tubes explicitly first.':'Одна щель не сохраняет позиции нескольких труб. Сначала явно удалите дополнительные трубы.');
+  if(k==='tube'&&!p.slot||k==='slot'&&p.slot&&!p.floor&&!p.side22)return;
   const lower=k==='elbow'||k==='floor',side22=['left','right'].includes(k)?k:null;
   if(k==='elbow'&&p.shape29)return notify(Dock26.elbowWarning);
   if(Dock26.flat(p)&&k!=='tube'&&k!=='elbow'&&!(side22&&isElbow(p)))return notify('Сначала переместите трубу с крышки или дна на фасад.');
@@ -884,6 +900,10 @@ function bindPorts(){
   }
   if(DW29.any(q)&&DW29.problem(q))return notify(DW29.problem(q));
   if(BellUI29.issue(q))return notify(BellUI29.issue(q));
+  const conflict=shape29.active(q)?shape29.fit({...q}):
+    (hasTwin21(q)?twinProblem21(q):'')||(q.slot?'':portProblem20(q))||
+    (clearance(q)<0?(en?'Driver and port overlap.':'Порт пересекает динамик.'):'');
+  if(conflict)return notify(conflict);
   const apply=()=>{
    sheet='model';replace(q);
    if(q.bend)showElbow();else if(k==='floor'||side22){xray=true;scene.xray(true);display()}

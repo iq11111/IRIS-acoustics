@@ -46,7 +46,7 @@ const VariantsR2=(()=>{
   return freeze(structuredClone(project({...bare(q),duo29:null})))
  }
  function decode(doc,migrate){
-  if(!keys(doc,['app','format','version','schemaVersion','params','moduleVersions'])||
+  if(!keys(doc,['app','format','version','schemaVersion','params','moduleVersions','qualityR8'])||
     !record(doc.params)||own(doc.params,'workspaceR2')||doc.params.duo29!=null)bad();
   return migrate(structuredClone(doc))
  }

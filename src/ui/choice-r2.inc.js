@@ -16,6 +16,7 @@ const SwitchR2=(()=>{
   return checkSize(V.switchTo(p,next,Format20.project,Format20.migrate))
  }
  function transfer(q,newProject){
+  WizardDraftR8.checkProfileUse(q,V.kind(q));
   if(!requested&&newProject){ChartR2.newDocument();return}
   if(V.key(q)===V.key(p)||p.duo29?.active!==q.duo29?.active)return;
   if(requested&&V.kind(q)!==requested)throw Error(T('Проверьте тип оформления.','Check the alignment.'));
@@ -24,14 +25,46 @@ const SwitchR2=(()=>{
   if(!requested&&V.stored(p,V.kind(q))&&!confirm(T('Новое оформление заменит сохранённый вариант этого типа. Продолжить?','Replace the saved setup for this alignment?')))throw Error(T('Вариант сохранён.','Stored setup kept.'));
   q.workspaceR2=stage(q).workspaceR2
  }
- function firstBox(q){
-  // Rebuild the initial geometry from the current document only. Legacy
-  // audio-preview scratch buffers can outlive an Undo or a history change.
-  const v=V.state(q),keys=Object.keys(v.stored).reverse();
-  for(const id of keys)if(['sealed','vented','isoSealed','isoVented'].some(s=>V.key(q,s)===id)){
-   return V.decode(v.stored[id],Format20.migrate)
+ // The wall identifiers describe different panel coordinate systems. Keep
+ // each shared axis. Centre the axis that the old panel cannot determine.
+ function prepareMount(source,target,pair){
+  const wall=DW29.key(source);
+  if(wall==='front')return false;
+  if(Drivers29.distributed(source)&&!DW29.eligible(target))
+   throw Error(T('Выберите положение каждой головки группы перед сменой оформления.','Set a mounting position for each driver before changing the alignment.'));
+  const original={...target,driverWall29:wall};
+  if(!pair&&DW29.eligible(original)){
+   Object.assign(target,{driverWall29:wall,x:source.x,y:source.y});
+   return false
   }
-  return base
+  const zAxis=PR25.axis(wall);
+  target.driverWall29='front';
+  target.x=zAxis===0?target.w/2:source.x;
+  target.y=zAxis===1?target.h/2:source.y;
+  return true
+ }
+ function mountingIssue(q){
+  const problem=DW29.problem(q);
+  if(problem)return problem;
+  for(let i=0;i<q.stiffeners.length;i++){
+   const obstruction=ribProblem(q,i);
+   if(obstruction)return T('Ребро №','Brace #')+(i+1)+'. '+obstruction
+  }
+  if(q.vent&&q.slot){
+   const port=portGeometry(q);
+   if(!port.valid||!port.fitBend||!(port.a>0&&port.topGap>0))
+    return T('Сечение или выход щели перекрыты. Проверьте длину и зазор.','The slot or its outlet is blocked. Check the length and clearance.');
+   if(!q.floor&&!q.side22&&!Dock26.bounds(q))
+    return T('Щель выходит за край панели. Проверьте размер и положение.','The slot crosses the panel edge. Check its size and position.')
+  }
+  if(q.fold){
+   const issue=DW29.qwIssue(q);
+   if(issue)return issue;
+   const line=q.free?traceMaze(q):Maze.structure(q);
+   if(line.error)return line.error
+  }
+  if(q.activePR25)return PR25.fault(q)||(PR25.buried(q)?T('ПИ пересекает динамик внутри корпуса.','The radiator intersects the driver inside the enclosure.'):'');
+  return ''
  }
  function restore(k){
   const saved=V.restore(p,k,Format20.migrate);
@@ -40,13 +73,14 @@ const SwitchR2=(()=>{
    const next=stage(saved);remember();p=next;render();window.scrollTo(0,0);return true
   }
   const camera=activeScene().getCamera();
-  Object.assign(view,{selected:0,lid:false,exploded:false,wire:false,resize:false,cool:false});
-  boxTab10='size';sheet='model';page='report';xray=isPair(saved);
-  scene.xray(xray);showPage('report');
   // Use the normal validated opening route. No re-optimisation of the
   // destination with the dimensions or driver from the departing enclosure.
-  replace(saved,true);
+  replace(saved,true,()=>{
+   Object.assign(view,{selected:0,lid:false,exploded:false,wire:false,resize:false,cool:false});
+   boxTab10='size';sheet='model';page='report';xray=isPair(saved);scene.xray(xray)
+  });
   if(p!==saved)return true;
+  showPage('report');
   if(saved.activePR25){prIndex25=0;prPost25()}
   if(camera&&!saved.bp22)activeScene().setCamera({...camera,cut:xray});
   return true
@@ -56,7 +90,7 @@ const SwitchR2=(()=>{
   if(V.kind(p)===k)return;
   requested=k;
   try{
-   if(!restore(k))build()
+   if(!restore(k)){WizardDraftR8.checkProfileUse(p,k);build()}
   }catch(error){notify(error.message)}
   finally{requested=null}
  }
@@ -79,5 +113,5 @@ const SwitchR2=(()=>{
    if(b&&V.stored(q,k)){b.dataset.savedR2='';b.title=note+' · '+b.title;b.setAttribute('aria-label',b.textContent+' · '+note)}
   }
  }
- return Object.freeze({choose,transfer,stage,resume,checkSize,mark,firstBox})
+ return Object.freeze({choose,transfer,stage,resume,checkSize,mark,prepareMount,mountingIssue})
 })();

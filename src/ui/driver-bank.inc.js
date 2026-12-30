@@ -130,21 +130,28 @@ const Bank29=(()=>{
    if(!ok(p))return problem(T('Для группы нужен общий объём ЗЯ или ФИ.','Choose a common sealed or vented volume.'));
    try{
      const chosen=choice(structuredClone(p),n);
-     if(chosen)return commit(chosen);
+     if(chosen){
+       const next=positions(chosen);
+       if(pts.every((v,i)=>DW29.key(v)===DW29.key(next[i])&&v.x===next[i].x&&v.y===next[i].y))return commit(chosen);
+       offer(chosen,n,T('Чтобы разместить группу, нужно передвинуть установленные головки.','Existing drivers must move to fit the group.'));
+       return
+     }
      // Keep a user-positioned head on its chosen baffle. If a centred
      // group cannot fit there, search other walls without moving it.
      if(DW29.any(p))for(const face of Object.keys(PR25.names)){
        if(face===DW29.key(p))continue;
        const next=choice(structuredClone(p),n,true,face);
-       if(next)return commit(next)
+       if(next)return offer(next,n,T('Дополнительная головка поместится на другой стенке.','An additional driver fits on another panel.'))
      }
      const bigger=growth(p,n);
      if(bigger){
-       proposal={n,base:p,state:JSON.stringify(p),next:bigger};
-       notice=T('Не удалось разместить на этом фасаде.','No fit found on this baffle.');
-       redraw();$('growHeads29')?.focus({preventScroll:true})
+       offer(bigger,n,T('Не удалось разместить на этом фасаде.','No fit found on this baffle.'))
      }else problem(T('Свободное место не найдено. Проверьте габариты, глубину, порт и рёбра.','No free space found. Check dimensions, depth, port and braces.'))
    }catch(e){problem(e.message)}
+ }
+ function offer(next,n,message){
+   proposal={n,base:p,state:JSON.stringify(p),next};
+   notice=message;redraw();$('growHeads29')?.focus({preventScroll:true})
  }
  function add(){
    if(!host()||host().hidden)$('go20_box')?.click();
@@ -285,7 +292,7 @@ const Bank29=(()=>{
        'Mixed wiring requires a rectangular sealed box or one supported straight or L vent. Restore that enclosure or change wiring.')+'</small>':'')+
      (mode?'<small id="ductMode3c" translate="no">'+esc(mode)+'</small>':'')+
      report+'<div role="status" class="bankWarn29">'+esc(notice)+'</div>'+
-     (proposal?'<button type="button" id="growHeads29">'+T('Увеличить до ','Resize to ')+proposal.next.w+' × '+proposal.next.h+' '+mm+T(' и разместить ',' and fit ')+proposal.n+'</button>':'');
+     (proposal?'<button type="button" id="growHeads29">'+(proposal.next.w!==p.w||proposal.next.h!==p.h?T('Увеличить до ','Resize to ')+proposal.next.w+' × '+proposal.next.h+' '+mm+T(' и разместить ',' and fit '):T('Применить размещение · ','Apply layout · '))+proposal.n+'</button>':'');
    attachNetwork();
    $('driverCount29').onchange=e=>set(+e.target.value);
    if(wire){

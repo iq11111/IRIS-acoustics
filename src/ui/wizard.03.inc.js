@@ -1,7 +1,9 @@
-   heading('Параметры Тиля — Смолла','Они определяют отклик головки в корпусе. Для расчёта нужны Fs, Vas, Re, Sd и две добротности.')+
-   grid(tKeys.slice(0,8))+'<div class="iwNote" id="iwLive" aria-live="polite"></div>'+
-   heading('Пределы и проверочный сигнал','Xmax — ход в одну сторону. Pe — допустимая мощность одной головки. Напряжение RMS до фильтров U = √(P × R). R — номинал всей нагрузки. Реальная мощность зависит от частоты и импеданса.')+
-   '<div class="iwPower22">'+tKeys.slice(8).map(field).join('')+(state.watts?field('rated21'):'')+'<div class="iwLevel22">'+field(state.watts?'watts':'volts')+btn('Unit',state.watts?'⇄ В':'⇄ Вт','iwOutline')+'</div>'+btn('More','Все параметры')+'</div>'+
+   heading('Для расчёта','Введите Fs, Vas, Re, Sd и две добротности. Сигнал задаётся в вольтах RMS или в ваттах при известном номинальном сопротивлении.')+
+   '<p>Нужны Fs, Vas, Re, Sd, любые две согласованные добротности и проверочный сигнал.</p>'+
+   grid(['fs','vas','re','sd','qts','qes','qms'])+'<div class="iwNote" id="iwLive" aria-live="polite"></div>'+
+   heading('Проверочный сигнал','Xmax — ход в одну сторону. Pe — допустимая мощность одной головки. Напряжение RMS до фильтров U = √(P × R). R — номинал всей нагрузки. Реальная мощность зависит от частоты и импеданса.')+
+   '<div class="iwPower22">'+(state.watts?field('rated21'):'')+'<div class="iwLevel22">'+field(state.watts?'watts':'volts')+btn('Unit',state.watts?'⇄ В':'⇄ Вт','iwOutline')+'</div></div>'+
+   '<div class="iwLine"><h3>Дополнительно · Le, Xmax, Pe и замеры</h3>'+btn('More','Все параметры')+'</div>'+grid(['le','xmax','pe'])+
    '<p id="iwPowerInfo" aria-live="polite"></p><p id="iwSource"><span>Введите параметры одной головки. Дробные числа можно писать через запятую или точку.</span> '+esc(state.origin==='Вручную'?'Le, Xmax и Pe можно пропустить. Незаполненные параметры отключают соответствующую поправку или проверку.':'Источник · '+state.origin)+passportInfo29(state.passport)+'</p>'
  }
  function adviceData(){
@@ -28,7 +30,20 @@
   q('IsoBase').onchange=()=>{state.kind=q('IsoBase').value;clearWarn()};
   q('Wire').onchange=()=>{state.wire=q('Wire').value;clearWarn();pairPanel();q('Wire').focus()}
  }
+ function kindsMarkup(recommended){
+  return '<div class="iwChoiceTitle22">'+heading('Выберите оформление','Шкалы относятся к ЗЯ и ФИ. Для рупоров и четвертьволновых линий важен профиль канала. У бандпасса две камеры. При четвёртом порядке задняя камера закрыта, при шестом у обеих камер есть порты.')+'</div>'+
+   '<div class="iwKinds">'+Object.entries(names).map(([key,title])=>'<button type="button" data-kind="'+key+'" aria-pressed="'+(key===kindChoice29())+'">'+title+(recommended===key?'<small>Рекомендация</small>':'')+'</button>') .join('')+'</div>'
+ }
+ function physicsIssues(){return ask([...tKeys,'volts'],0)}
+ function draftNotice(issues){
+  return '<div class="iwAlert" role="status"><strong>Черновик · расчёт недоступен</strong>'+issues.map(s=>'<p>'+esc(s)+'</p>').join('')+'</div>'
+ }
  function second(){
+  const issues=physicsIssues();
+  if(issues.length){
+   if(!state.kind)state.kind='sealed';
+   return draftNotice(issues)+kindsMarkup(null)
+  }
   const a=adviceData();if(!state.kind)state.kind=a.k||'sealed';
   const f=get('fs'),fts=a.qt&&f?f/a.qt:null,rd=rawTS(),full=resolveTS();
   const measured=!state.coreOnly&&rd.bl>0&&rd.mms>0;
@@ -48,35 +63,74 @@
    scale('ACC',number(acc)+' м/с² на А',acc?acc/amax:NaN,'Bℓ / Mms, масса в кг. Вклад силы мотора в ускорение на ампер. Реальный ход зависит и от подвеса, нагрузки, частоты и тока. Сравните ход с Xmax, особенно ниже настройки ФИ, где порт перестаёт сдерживать диффузор.'+(m&&acc?' Bℓ = '+n(m.bl,3)+' Тл·м, Mms = '+n(m.mms,3)+' г.':''),'0',amax?number(amax):'м/с² на А',aNote)+'</div>'+
    '<p>Qts и EBP дают <a target="_blank" rel="noopener noreferrer" href="https://www.livesound.co.nz/pages/understanding-loud-speaker-data">ориентиры</a>. У Fts и ACC своя шкала без порогов выбора короба.</p>'+
    (state.tsIssue?'<p class="iwAlert">'+esc(state.tsIssue)+' Проверьте «Все параметры».</p>':'')+
-   '<div class="iwChoiceTitle22">'+heading('Выберите оформление','Шкалы относятся к ЗЯ и ФИ. Для рупоров и четвертьволновых линий важен профиль канала. У бандпасса две камеры. При четвёртом порядке задняя камера закрыта, при шестом у обеих камер есть порты.')+'</div>'+
-   '<div class="iwKinds">'+Object.entries(names).map(([key,title])=>'<button type="button" data-kind="'+key+'" aria-pressed="'+(key===kindChoice29())+'">'+title+(a.k===key?'<small>Рекомендация</small>':'')+'</button>') .join('')+'</div>'+
-   (a.essential.length?'<p class="iwAlert">Для расчёта нужны '+a.essential.map(k=>defs[k][0]).join(', ')+'. Вернуться к данным можно в любой момент.</p>':'')
+   kindsMarkup(a.k)
  }
  function measures(d){
+  delete state.profilePistonR10;
   state.dims=d.dims;state.mount=d.mount;state.mountEst='';state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
   for(const k of mountKeys)state.v[k]=String(d[k]??'').replace('.',',')
  }
  function third(){
   return (paired()?'<div id="iwPairPanel"></div>':'')+'<p>'+esc(names[kindChoice29()])+' · '+esc(val('name')||'Мой динамик')+'. Монтаж '+({front:'снаружи',rear:'изнутри',flush:'впотай'}[state.mount]||'снаружи')+', размеры в мм. Изменить монтаж и материалы можно в A–G.</p>'+
    '<div class="iwLine">'+heading('Монтаж и вытеснение','Внутри корпуса корзина и магнит занимают место. Измеренный вычет помогает точнее определить чистый объём и настройку.')+btn('AG','Размеры A–G')+'</div>'+
-   grid(mountKeys)+'<p>Если объём неизвестен, откройте A–G для оценки по размерам корзины и магнита.</p>'+
+   grid(mountKeys)+'<p>Размеры можно заполнить позже. Без габаритов мастер оценит диаметр и глубину по Sd. Пустой вычет принимается равным 0 л. Сверьте посадку перед раскроем.</p>'+
    heading('Диффузор и колпачок','Профиль уточняет модель в 3D и объём перед диффузором. Эта полость учитывается отдельно от вытеснения сзади.')+
-   '<div class="iwCone"><div>'+grid(coneKeys)+'</div><div id="iwFigure"></div></div><p>Этот блок можно пропустить. Глубины H1–H3 измеряйте от передней плоскости прокладки.</p>'
+   '<div class="iwCone"><div>'+grid(coneKeys)+'</div><div id="iwFigure"></div></div><p id="iwProfileNote" role="status" aria-live="polite"></p>'+
+   '<label id="iwProfileChoice" hidden><input type="checkbox" id="iwOmitProfile"> <span id="iwProfileChoiceLabel"></span></label><p>Этот блок можно пропустить. Глубины H1–H3 измеряйте от передней плоскости прокладки.</p>'
  }
+ const hasProfile=()=>coneKeys.some(k=>val(k));
+ const canOmitProfile=()=>!paired()&&['sealed','vented'].includes(state.kind);
+ const selectedPiston=()=>state.dims?.piston??state.profilePistonR10;
+ const omittedProfile=()=>hasProfile()&&state.omitProfileR10===true;
+ const sketchNotice='Измерения профиля сохранены как эскиз. Объём перед диффузором по ним не рассчитывается.';
+ const needProfile='Для этого оформления исключение измеренного профиля в мастере недоступно. Исправьте профиль или сохраните черновик.';
  function profile(){
-  if(!coneKeys.some(k=>val(k)))return null;
-  const raw={};for(const k of coneKeys)if(val(k))raw[k]=num(k);
+  if(!hasProfile())return null;
+  const raw={};
+  for(const k of coneKeys)if(val(k)){
+   raw[k]=num(k);
+   if(!within(k,raw[k])){
+    const [label,,min,max]=defs[k];
+    throw Object.assign(RangeError(label+' · диапазон '+min+' … '+max+' мм.'),{
+     code:'WIZARD_PROFILE_RANGE',fields:[k],messageEn:k.toUpperCase()+' · range '+min+' … '+max+' mm.'})
+   }
+  }
   if(state.profile?.example)raw.example=true;
-  const p15=Profile15.clean(raw);
-  if(!p15?.d1||!Profile15.geometry({profile15:p15,diam:get('diam'),dims:state.dims}))throw Error('Проверьте диаметр D1 и форму диффузора. Нужен конус и D1 не больше фланца.');
-  return p15
+  return Profile15.forDriver(raw,{diam:get('diam'),dims:{piston:selectedPiston()}})
  }
+ const profileMessage=e=>Profile15.message(e,qEnglish()?'en':'ru');
+ const wizardKey=k=>k==='piston'?'AG':k;
+ const wizardControl=k=>k==='AG'?q(k):q('_'+k);
  function figure(){
-  let g=null,note='Схема замера · пример';
-  try{g=Profile15.geometry({profile15:profile()});if(g)note='Угол '+n(g.angle)+'° · полость '+n(Profile15.volume(g).litres,3)+' л'}catch(e){note=e.message}
-  q('Figure').innerHTML=profileDiagram15(g,null)+'<small>'+esc(note)+'</small>'
+  let g=null,error=null;
+  try{
+   const measured=profile();
+   if(measured&&!omittedProfile())g=Profile15.geometry({profile15:measured})
+  }catch(e){error=e}
+  const note=q('ProfileNote');
+  for(const el of allw('[aria-describedby="iwProfileNote"]')){
+   el.removeAttribute('aria-describedby');el.removeAttribute('aria-invalid')
+  }
+  delete note.dataset.code;
+  const lines=[];
+  if(error){
+   note.dataset.code=error.code;lines.push(profileMessage(error));
+   for(const field of error.fields){
+    const el=wizardControl(wizardKey(field));
+    el?.setAttribute('aria-invalid','true');el?.setAttribute('aria-describedby','iwProfileNote')
+   }
+  }
+  if(!state.dims&&state.profilePistonR10)lines.push('После ручной правки монтажа сохранена форма поршня. Проверьте остальные размеры в A–G.');
+  if(omittedProfile()&&canOmitProfile())lines.push(sketchNotice);
+  if((omittedProfile()||error)&&!canOmitProfile())lines.push(needProfile);
+  note.replaceChildren(...lines.map(text=>{const p=document.createElement('span');p.textContent=text+' ';return p}));
+  note.hidden=!lines.length;
+  q('ProfileChoice').hidden=!hasProfile()||(!error&&!omittedProfile())||(!canOmitProfile()&&!!error);
+  q('ProfileChoiceLabel').textContent=canOmitProfile()?'Сохранить размеры профиля как эскиз и рассчитать по Т/С без профиля':'Профиль исключён. Снимите отметку, чтобы применить исправленные размеры.';
+  q('OmitProfile').checked=omittedProfile();
+  q('Figure').innerHTML=error||omittedProfile()?'':profileDiagram15(g,null)+'<small>'+esc(g?'Угол '+n(g.angle)+'° · полость '+n(Profile15.volume(g).litres,3)+' л':'Схема замера · пример')+'</small>'
  }
- function input(useMount=true){
+ function input(useMount=true,forDimensions=false){
   const a=review(),d=fresh();miss=[];d.coil14=structuredClone(state.coil14||null);
   for(const k of ['fs','re','sd','vas','le','xmax','pe'])if(get(k)!=null)d[k]=get(k);
   if(d.coil14&&d.coil14.appliedXmax!==d.xmax)delete d.coil14.appliedXmax;
@@ -88,6 +142,7 @@
   d.rated21=within('rated21',refLoad())?refLoad():null;d.volts=currentVolts();
   if(useMount&&!signalValid21())throw Error('Проверьте сигнал и нагрузку на шаге «Динамик».');
   Object.assign(d,{qms:a.qm,qes:a.qe,tsData:state.tsData,name:val('name')||'Мой динамик'});
+  if(a.qe&&a.qm)d.qualityR8=WizardQualityR8.record(get,state.qualityR8);
   if(!useMount)return d;
   const de=get('sd')?Math.sqrt(d.sd*400/Math.PI):200;
   const approx={diam:Math.min(1300,Math.max(20,Math.ceil(de*1.22))),driverDepth:Math.min(1000,Math.max(5,Math.ceil(de*.62))),flange:6,cut:0,disp:0,t:18,ventDia:0,ventMin:0};
@@ -100,7 +155,18 @@
   if(d.flange>=d.driverDepth){miss.push('flange');d.flange=Math.min(6,d.driverDepth/2)}
   d.mount=state.mount||'front';d.dims=state.dims;d.surround=state.surround||'unknown';d.coneMaterial=state.coneMaterial||'unknown';d.magMaterial=state.magMaterial||'unknown';
   if(d.dims&&state.mountRef!=null)d.refVolume=state.mountRef;
-  try{d.profile15=profile()}catch{miss.push('d1');d.profile15=null}
+  if(forDimensions){
+   // A–G must remain editable when its piston shape prevents using the profile.
+   try{if(!omittedProfile())d.profile15=profile()}catch(error){if(!error.code)throw error}
+  }else{
+   if(omittedProfile()){
+    if(!canOmitProfile())throw Error(needProfile);
+    d.profile15=null;
+    const sketch=Object.fromEntries(coneKeys.filter(k=>val(k)).map(k=>[k,state.v[k]]));
+    if(['flat','dome'].includes(selectedPiston()))sketch.piston=selectedPiston();
+    d.profileSketchR10=WizardDraftR8.profileSketch(sketch)
+   }else d.profile15=profile()
+  }
   if(miss.length||state.mountEst)d.est=miss.length?'Оценка мастера. Проверьте '+[...new Set(miss)].map(k=>defs[k][0]).join(', ')+'.':state.mountEst;
   if(miss.length)d.source=d.source.slice(0,120)+' · эскиз с неполными размерами';
   return paired()&&d.mount!=='front'?changeSeat(d,'front',state.wire):syncDriverVolume(d)
@@ -109,12 +175,12 @@
   const r=refLoad();
   return !!currentVolts()&&(!r||within('rated21',r))
  }
- function ask(keys){
+ function ask(keys,at=step,allowMissingMount=false){
   const problems=[];badKeys=[];
   function add(k,s){badKeys.push(k);problems.push(s)}
-  if(state.watts&&step===0)keys=keys.filter(k=>k!=='volts').concat('rated21','watts');
-  for(const k of keys)if(val(k)&&!within(k,num(k)))add(k,k==='watts'?'Для этой нагрузки укажите мощность, соответствующую 0,01–500 В RMS.':defs[k][0]+' — укажите число от '+n(defs[k][2],4)+' до '+n(defs[k][3],4)+' '+defs[k][1]+'.');
-  if(step===0){
+  if(state.watts&&at===0)keys=keys.filter(k=>k!=='volts').concat('rated21','watts');
+  for(const k of keys)if(!(at===2&&coneKeys.includes(k))&&val(k)&&!within(k,num(k)))add(k,k==='watts'?'Для этой нагрузки укажите мощность, соответствующую 0,01–500 В RMS.':defs[k][0]+' — укажите число от '+n(defs[k][2],4)+' до '+n(defs[k][3],4)+' '+defs[k][1]+'.');
+  if(at===0){
    const a=review(),baseNeeds=['fs','vas','re','sd'].filter(k=>!val(k));
    if(baseNeeds.length){
     badKeys.push(...baseNeeds);
@@ -131,7 +197,7 @@
     problems.push(get('qts')&&get('qts')>=Math.min(get('qes')||Infinity,get('qms')||Infinity)?
      'Qts должна быть меньше Qes и Qms. Проверьте введённые добротности.':'Расчётная '+defs[empty[0]][0]+' вне диапазона. Проверьте обе добротности.')
    }
-   if(a.diff)add('qts','По Qes и Qms получается Qts '+n(a.qt,3)+'. Проверьте данные или нажмите «Подставить».');
+   if(a.diff)add('qts','По Qes и Qms получается Qts '+n(a.qt,3)+'. Сверьте данные с источником и исправьте нужное поле.');
    if(refLoad()&&!within('rated21',refLoad()))add(state.watts?'rated21':'volts','Номинал пары вне диапазона 0,1–200 Ом. Проверьте подключение и номинал одной головки.');
    if(state.watts){
     if(!val('rated21'))add('rated21','Укажите номинальное сопротивление одной головки.');
@@ -139,15 +205,18 @@
     if(get('rated21')&&get('watts')&&!currentVolts())add('watts','Напряжение должно быть в пределах 0,01–500 В RMS.')
    }else if(!val('volts'))add('volts','Укажите напряжение от 0,01 до 500 В RMS.')
   }
-  if(step===2){
+  if(at===2){
    if(paired()&&state.mount&&state.mount!=='front')add('AG','Для изобарической пары нужен наружный монтаж. При продолжении пересчитаю вычет для наружного монтажа.');
    const req=mountKeys.slice(0,6).filter(k=>get(k)==null);
-   if(req.length)add(req[0],'Пропущено или некорректно · '+req.map(k=>defs[k][0]).join(', ')+'.');
+   if(!allowMissingMount&&req.length)add(req[0],'Пропущено или некорректно · '+req.map(k=>defs[k][0]).join(', ')+'.');
    if(get('diam')<Math.sqrt(get('sd')*400/Math.PI))add('diam','Диаметр фланца меньше эффективного диаметра по Sd.');
    if(get('cut')>=get('diam'))add('cut','Вырез должен быть меньше фланца.');
    if(get('flange')>=get('driverDepth'))add('flange','Толщина фланца должна быть меньше глубины.');
-   try{profile()}catch(e){add('d1',e.message+' Неполный профиль не применится.')}
-   if(problems.length)problems.push('При продолжении получится эскиз. Допущения покажу перед построением.')
+   if(!allowMissingMount&&problems.length)problems.push('При продолжении получится эскиз. Допущения покажу перед построением.');
+   if(omittedProfile()&&!canOmitProfile())problems.push(needProfile);
+   if(!omittedProfile()||!canOmitProfile())try{profile()}catch(e){
+    badKeys.push(...e.fields.map(wizardKey));problems.push(profileMessage(e))
+   }
   }
   return problems
  }
@@ -180,7 +249,7 @@
    '<p>Глубина с выступом динамика · '+n(m.totalDepth)+' мм.<br>Длина порта с поправками · '+n(r.leff)+' мм.</p></details>'
  }
  function suggest(){
-  if(state.kind==='pi25'){state.v.piMass25??='20';return '<p>Пассивный излучатель · стартовый пример. Геометрию и паспортные данные можно изменить в разделе «Корпус».</p><div class="iwLine">'+field('piMass25')+btn('Calc','Пересчитать')+'</div><div id="iwPreview" aria-live="polite"></div>'}
+  if(state.kind==='pi25'){return '<p>Пассивный излучатель · стартовый пример. Геометрию и паспортные данные можно изменить в разделе «Корпус».</p><div class="iwLine">'+field('piMass25')+btn('Calc','Пересчитать')+'</div><div id="iwPreview" aria-live="polite"></div>'}
   if(isBP())return '<p>'+esc(names[state.kind])+' · '+esc(val('name')||'Мой динамик')+'</p>'+
    heading('Две камеры','Стартовый расчёт по модели малых сигналов. В редакторе уточните объёмы, порты и проверьте ход.')+
    btn('Calc','Пересчитать')+'<div id="iwPreview" aria-live="polite"></div>';
@@ -196,9 +265,29 @@
   const token=++epoch,kind=state.kind,preview=q('Preview');
   const target=kind==='pi25'?'piMass25':kind==='sealed'?'vb':kind==='vented'?'fb':'target';
   proposed=null;lock=false;q('Next').textContent='В редактор';
-  if(review().essential.length){
-   preview.innerHTML='<p class="iwAlert">Для расчёта нужны '+review().essential.map(k=>defs[k][0]).join(', ')+'. Данные сохранятся в мастере до закрытия вкладки. Открытый проект не изменится.</p>'+btn('Return','Дополнить параметры');
-   q('Return').onclick=()=>go(0);return
+  q('Next').disabled=false;
+  const issues=physicsIssues();
+  if(issues.length){
+   preview.innerHTML=draftNotice(issues)+btn('Return','Дополнить параметры');
+   q('Return').onclick=()=>go(0);q('Next').disabled=true;return
+  }
+  if(kind==='pi25'&&!state.piExample){
+   preview.innerHTML='<p>В мастере отсутствуют параметры вашей пассивной мембраны. Для предварительного графика можно выбрать учебный пример ПИ.</p>'+btn('ExamplePR','Использовать учебный ПИ');
+   q('ExamplePR').onclick=()=>{
+    state.piExample=true;
+    if(!val('piMass25'))q('_piMass25').value=state.v.piMass25='20';
+    calculate()
+   };q('Next').disabled=true;return
+  }
+  const mounting=ask([...mountKeys,...coneKeys],2,true);
+  if(paired()&&get('isoGap')==null)mounting.push('Укажите зазор от 1 до 500 мм.');
+  if(mounting.length){
+   preview.innerHTML=draftNotice(mounting)+btn('Return','Исправить размеры');
+   q('Return').onclick=()=>go(2);q('Next').disabled=true;return
+  }
+  if(kind!=='vented'&&val(target)&&get(target)==null){
+   preview.innerHTML=draftNotice([defs[target][0]+' · '+defs[target][2]+'–'+defs[target][3]+' '+defs[target][1]+'.']);
+   q('Next').disabled=true;return
   }
   if(kind==='vented'){
    let first=null;
@@ -247,6 +336,7 @@
    if(state.tsIssue)item.warnings.push(state.tsIssue);
    const warn=[...new Set([limits,...item.warnings,...ev.issues.filter(z=>z.level==='warn').map(z=>z.s)].filter(Boolean))];
    preview.innerHTML='<div class="iwFacts">'+facts.map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div><p>'+esc(details+' '+item.reason)+'</p>'+
+    (d.profileSketchR10?'<p class="iwNote" id="iwProfileResult">'+esc(sketchNotice)+'</p>':'')+
     (kind==='vented'&&cfg.fb&&!cfg.vb&&!cfg.width&&!cfg.height&&!cfg.depth?'<p class="iwNote">Задана только Fb. Объём подбирается свободно. Чтобы ограничить его, введите чистый Vb или габариты.</p>':'')+
     (kind==='vented'&&cfg.fb&&m.ranking.edge>r.fb?'<p class="iwAlert" id="iwBandEdge">Fb задаёт настройку порта. Основная полоса по уровню −3 дБ начинается выше · '+n(m.ranking.edge)+' Гц по сетке.</p>':'')+
     (kind==='vented'?ventExplanation(m,r,d):'')+
@@ -276,9 +366,9 @@
   const lines=messages.map(m=>'<p>'+esc(m)+'</p>').join('');
   if(!q('Checks29')){
    area.innerHTML='<div id="iwChecks29"></div>'+btn('Proceed','Посмотреть без расчёта','iwLink');
-   q('Proceed').onclick=()=>go(1);
+   q('Proceed').onclick=()=>{state.planOnly=true;go(1)};
   }
-  q('Proceed').hidden=!review().essential.length;
+  q('Proceed').hidden=false;
   if(q('Checks29').innerHTML!==lines)q('Checks29').innerHTML=lines;
   if(focus){
    const first=inputs.find(e=>e.getAttribute('aria-invalid')==='true'&&!e.disabled);
@@ -293,17 +383,17 @@
  function warn(messages){
   const area=q('Err');area.hidden=false;
   area.innerHTML='<strong>Проверим данные?</strong><div>'+messages.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div><div class="iwLine">'+btn('Fix','Исправить','iwPrimary')+btn('Proceed','Продолжить','iwLink')+'</div>';
-  for(const k of badKeys)q('_'+k)?.setAttribute('aria-invalid','true');
-  q('Fix').onclick=()=>{area.hidden=true;const el=q('_'+badKeys[0]);el?.focus();el?.select()};
+  for(const k of badKeys)wizardControl(k)?.setAttribute('aria-invalid','true');
+  q('Fix').onclick=()=>{area.hidden=true;const el=wizardControl(badKeys[0]);el?.focus();el?.select?.()};
   q('Proceed').onclick=()=>go(step+1);
   q('Fix').focus()
  }
  function exit(keep=true){
-  ++epoch;welcomeDraft20=keep?state:null;dlg.close();dlg.remove()
+  ++epoch;welcomeDraft20=keep?{state,step}:null;dlg.close();dlg.remove()
  }
  function next(){
   if(lock)return;
-  if(step===0){if(!check29(true))return}else if(!q('Err').hidden){q('Fix')?.focus();return}
+  if(step===0){if(!check29(true))return;state.planOnly=false}else if(!q('Err').hidden){q('Fix')?.focus();return}
   if(step===3){
    if(!proposed&&(window.irisLanguage?.source(q('Next'))??q('Next').textContent)==='Пересчитать'){calculate();return}
    if(!proposed){exit();notify('Черновик остался в мастере до закрытия вкладки. Проект не изменён.');return}
@@ -318,7 +408,8 @@
    }catch(e){if(q('Preview'))q('Preview').textContent=e.message}
    return
   }
-  if((step===1||step===2)&&!signalValid21()){go(0);check29(true);return}
+  if((step===1||step===2)&&!signalValid21()&&!state.planOnly){go(0);check29(true);return}
+  if((step===1||step===2)&&physicsIssues().length){go(step+1);return}
   const issues=step===2?ask([...mountKeys,...coneKeys]):[];
   if(step===2&&paired()){
    if(!get('isoGap')){badKeys=['isoGap'];issues.push('Укажите зазор от 1 до 500 мм. При продолжении приму 40 мм.')}
@@ -328,5 +419,6 @@
   go(step+1)
  }
  function go(to){
+  if(resume){to=resume.step;resume=null}
   ++epoch;step=to;lock=false;proposed=null;checking29=false;
   const escaped=esc(intro[step]);

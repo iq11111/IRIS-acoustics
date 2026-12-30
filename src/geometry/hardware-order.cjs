@@ -33,9 +33,12 @@ const HardwareOrder29=(()=>{
   function backToFront(parts,eye){
     if(parts.length<2)return parts.slice();
     const nodes=parts.map(part=>project(part,eye));
+    return ordered(nodes,(a,b)=>relation(a,b,eye));
+  }
+  function ordered(nodes,compare){
     const pred=nodes.map(()=>new Set());
     for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++){
-      const delta=relation(nodes[i],nodes[j],eye);
+      const delta=compare(nodes[i],nodes[j]);
       if(delta>0)pred[i].add(j);
       if(delta<0)pred[j].add(i);
     }
@@ -49,6 +52,40 @@ const HardwareOrder29=(()=>{
     }
     return order;
   }
-  return Object.freeze({backToFront});
+  // Two axis-aligned solids in cabinet millimetres [minXYZ, maxXYZ].
+  // Under parallel projection, A and B share a pixel only when some
+  // a in A, b in B satisfy a - b = lambda * eye. Intersect the three
+  // allowable lambda intervals. A positive interval puts A nearer.
+  // Touching faces count, but zero-area silhouettes do not constrain order.
+  function boxRelation(a,b,eye){
+    let lo=-Infinity,hi=Infinity;
+    const eps=1e-8;
+    for(let k=0;k<3;k++){
+      const x=a[k]-b[k+3],y=a[k+3]-b[k],v=eye[k];
+      if(Math.abs(v)<1e-12){
+        if(x>=-eps||y<=eps)return 0;
+      }else{
+        lo=Math.max(lo,(v>0?x:y)/v);
+        hi=Math.min(hi,(v>0?y:x)/v);
+        if(hi-lo<=eps)return 0;
+      }
+    }
+    return lo>=-eps?1:hi<=eps?-1:0;
+  }
+  // Rounded lips and baskets retain their actual silhouettes at paint time.
+  // A flange and the in-cabinet basket can have different bounding boxes.
+  function solids(parts,eye){
+    const nodes=parts.map(part=>({part,center:dot(part.center,eye)}));
+    return ordered(nodes,(a,b)=>{
+      let sign=0;
+      for(const x of a.part.boxes)for(const y of b.part.boxes){
+        const d=boxRelation(x,y,eye);
+        if(d&&sign&&sign!==d)return 0;
+        if(d)sign=d;
+      }
+      return sign;
+    });
+  }
+  return Object.freeze({backToFront,solids});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=HardwareOrder29;

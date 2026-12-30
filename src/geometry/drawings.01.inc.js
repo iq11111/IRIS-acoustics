@@ -155,7 +155,11 @@ function dw29Sheet(q,a=dw29Panel(q)){
  out+='<rect x="'+left+'" y="'+top+'" width="'+a.w*s+'" height="'+a.h*s+'" fill="#f3f8fa" stroke="#1b4359" stroke-width="1.7"/>';
  out+=q.contour29?FrameSheets29.marks(q,px,py,s,1.25,'#fff'):circle(px,py,q.diam*s/2,true)+circle(px,py,q.cut*s/2);
  out+='<path d="M'+left+' '+py+'H'+px+'V'+top+'" stroke="#45677a" fill="none" stroke-dasharray="5 3"/>';
- if(isElbow(q)){
+ if(QwFrontR3.has(q)&&a.face==='front'){
+  const m=QwFrontR3.aperture(q);
+  out+='<rect data-qw-front-sheet="1" x="'+(left+m.lo*s)+'" y="'+(top+q.t*s)+'" width="'+m.w*s+'" height="'+m.h*s+'" fill="#204357"/>';
+  out+=label(711,'Устье · X '+fmt(m.lo,2)+' … '+fmt(m.hi,2)+' мм · Y '+fmt(q.t,2)+' … '+fmt(q.h-q.t,2)+' мм',16)
+ }else if(isElbow(q)){
   const f=Elbow29.frame(q),c=f.cut;
   if(f.face===a.face&&Elbow29.panels(q).some(v=>v.face===a.face&&v.opening))
     out+='<rect x="'+(left+(c.x-c.w/2)*s)+'" y="'+(top+(c.y-c.h/2)*s)+'" width="'+(c.w*s)+'" height="'+(c.h*s)+'" fill="#204357"/>';
@@ -175,14 +179,16 @@ function dw29Sheet(q,a=dw29Panel(q)){
  return out+'</svg>'
 }
 function linePlan29(q,line,{add,para,row,text,setY}){
- if(!DW29.side(q))return;
+ const aperture=QwFrontR3.has(q)?QwFrontR3.aperture(q):null;
+ if(!DW29.side(q)&&!aperture)return;
  const a=dw29Panel(q),s=Math.min(850/q.w,770/q.d),x=(1040-q.w*s)/2,y=160;
  const pt=(X,Z)=>[x+X*s,y+Z*s],seg=(X,Z,U,V,color,w)=>'<line x1="'+(x+X*s)+'" y1="'+(y+Z*s)+'" x2="'+(x+U*s)+'" y2="'+(y+V*s)+'" stroke="'+color+'" stroke-width="'+w*s+'"/>';
- const {t,w,h,d,exitSide,exitZ,exitW}=q,T=t/2,lo=exitZ-exitW/2,hi=exitZ+exitW/2;
+ const {t,w,h,d,exitSide,exitZ,exitW}=q,T=t/2,lo=aperture?.lo??exitZ-exitW/2,hi=aperture?.hi??exitZ+exitW/2;
  const stock='#37566a',board='#8a6443',ink='#15394a',teal='#087d74';
  add('ЧВ · план и монтаж');
  row(text(48,117,'Вид сверху. Фасад сверху листа. Размеры в миллиметрах.',18,ink,600));
- let out='<g data-line-plan29="'+a.face+'">'+seg(0,T,w,T,stock,t)+seg(0,d-T,w,d-T,stock,t);
+ let out='<g data-line-plan29="'+a.face+'">'+(aperture?
+   seg(0,T,lo,T,stock,t)+seg(hi,T,w,T,stock,t):seg(0,T,w,T,stock,t))+seg(0,d-T,w,d-T,stock,t);
  for(const face of ['left','right']){
    const X=face==='left'?T:w-T;
    if(exitSide!==face)out+=seg(X,t,X,d-t,stock,t);
@@ -195,9 +201,15 @@ function linePlan29(q,line,{add,para,row,text,setY}){
  }
  const side=a.face==='right'?w:0,sg=side?-1:1;
  const r=q.contour29?Frame29.ext(q.contour29.cut,q.contour29.angle)[0]:q.cut/2;
- out+=seg(side+sg*T,q.x-r,side+sg*T,q.x+r,'#d7f0ed',t);
- out+=seg(side,q.x,side+sg*q.depth,q.x,teal,3/s);
- out+=seg(side+sg*q.depth,q.x-r/2,side+sg*q.depth,q.x+r/2,teal,4/s);
+ if(a.face==='front'){
+   out+=seg(q.x-r,T,q.x+r,T,'#d7f0ed',t);
+   out+=seg(q.x,0,q.x,q.depth,teal,3/s);
+   out+=seg(q.x-r/2,q.depth,q.x+r/2,q.depth,teal,4/s)
+ }else{
+   out+=seg(side+sg*T,q.x-r,side+sg*T,q.x+r,'#d7f0ed',t);
+   out+=seg(side,q.x,side+sg*q.depth,q.x,teal,3/s);
+   out+=seg(side+sg*q.depth,q.x-r/2,side+sg*q.depth,q.x+r/2,teal,4/s)
+ }
  if(line?.path?.length){
    out+='<polyline fill="none" stroke="#b86022" stroke-width="2" stroke-dasharray="6 4" points="'+line.path.map(a=>pt(a.x,a.z).join(',')).join(' ')+'"/>';
    if(line.tap29){
@@ -206,10 +218,11 @@ function linePlan29(q,line,{add,para,row,text,setY}){
    }
  }
  row(out+'</g>');setY(y+d*s+34);
- para(PR25.names[a.face]+a.tag+'. Центр на корпусе Z '+fmt(q.x,2)+' мм, Y '+fmt(q.y,2)+' мм. Глубина от наружной плоскости '+fmt(q.depth,2)+' мм.',ink);
+ para(PR25.names[a.face]+(a.tag||'')+'. Центр на корпусе '+(a.face==='front'?'X ':'Z ')+fmt(q.x,2)+' мм, Y '+fmt(q.y,2)+' мм. Глубина от наружной плоскости '+fmt(q.depth,2)+' мм.',ink);
  para('На заготовке '+fmt(a.w,2)+' × '+fmt(a.h,2)+' мм центр X '+fmt(a.x,2)+' мм, Y '+fmt(a.y,2)+' мм. '+a.note);
  para('Ось магнита показана условно. Для резки используйте размеры на чертеже детали.');
- para('Устье · '+PR25.names[exitSide]+' · Z от '+fmt(lo,2)+' до '+fmt(hi,2)+' мм, высота '+fmt(h-2*t,2)+' мм.');
+ para('Устье · '+PR25.names[exitSide]+(aperture?' · X от ':' · Z от ')+fmt(lo,2)+' до '+fmt(hi,2)+' мм, высота '+fmt(h-2*t,2)+' мм.');
+ if(aperture)para('Сквозной вырез на целом фасаде '+fmt(w,2)+' × '+fmt(h,2)+' мм. Отсчёт от левого верхнего угла. Y от '+fmt(t,2)+' до '+fmt(h-t,2)+' мм.');
  if(line?.tap>=0)para('Подключение по оси канала в '+fmt(line.tap,2)+' мм от закрытого конца. Полная длина '+fmt(line.length,2)+' мм.')
 }
 function d21Axon(q){
@@ -227,7 +240,8 @@ function d21Axon(q){
  const left=q.fold&&(q.free?q.exitSide==='left':q.walls.length%2===1);
  const side29=DW29.side(q),lookLeft=side29&&q.driverWall29==='left';
  const wall29=lookLeft?'left':'right';
- const mouth=q.fold&&left===lookLeft?(q.free?[q.exitZ-q.exitW/2,q.exitW]:[q.walls.at(-1)?.z+t/2||d-t,d-t-(q.walls.at(-1)?.z+t/2||d-t)]):null;
+ const frontQw=QwFrontR3.has(q)?QwFrontR3.aperture(q):null;
+ const mouth=q.fold&&!frontQw&&left===lookLeft?(q.free?[q.exitZ-q.exitW/2,q.exitW]:[q.walls.at(-1)?.z+t/2||d-t,d-t-(q.walls.at(-1)?.z+t/2||d-t)]):null;
  if(side29)push('<g data-qw-axon29="'+wall29+'"'+(lookLeft?' transform="translate(576 0) scale(-1 1)"':'')+'>');
  polygon([[0,0,0],[w,0,0],[w,0,d],[0,0,d]],'#fff0d9');
  polygon([[w,0,0],[w,0,d],[w,h,d],[w,h,0]],panel);
@@ -236,6 +250,7 @@ function d21Axon(q){
  push(rect(t,t,d-2*t,h-2*t,'none','#896642',1/k));
  if(mouth)push(rect(mouth[0],t,mouth[1],h-2*t,'#324757'));
  push('</g>'+matrix(0,0,0,c,s*e,0,v));
+ if(frontQw)push('<g data-qw-front-view="1">'+rect(lookLeft?w-frontQw.hi:frontQw.lo,t,frontQw.w,frontQw.h,graphite,ink,1.35/k)+'</g>');
  // Show the mounting flange and cutout. The hidden isobaric unit stays
  // in the dimensioned section rather than overlapping the face.
  for(const a of Drivers29.onFace(q,'front')){
@@ -344,7 +359,7 @@ function d21Render(){
  displayCuts20();
  const s=document.createElement('section');s.id='d21cuts';s.innerHTML='<h2>Карта распила</h2>';
  while(bp.firstChild)s.append(bp.firstChild);
- const ax=shape29.active(p)?shape29.axon(p):d21Axon(p),base21=shape29.active(p)?shape29.sheet(p):p.bp22?bp22Plan(p):DW29.any(p)||Elbow29.rotated(p)?dw29Sheet(p):boxDrawing(p,geometry);
+ const ax=shape29.active(p)?shape29.axon(p):d21Axon(p),base21=shape29.active(p)?shape29.sheet(p):p.bp22?bp22Plan(p):DW29.any(p)||QwFrontR3.has(p)||Elbow29.rotated(p)?dw29Sheet(p):boxDrawing(p,geometry);
  bp.innerHTML='<section id="sheets22"></section><div hidden id="d21view"></div><section hidden id="d21list">'+parts()+'</section>';
  bp.append(s);
  $('map20').hidden=true;
@@ -374,7 +389,7 @@ function d21Check(){
   if(msg||!result){notify(msg||'Проверьте посадку динамика.');return false}
  }
  if(isElbow(p)){const why=elbowCutIssue29(p);if(!result||why){notify(why||'Проверьте Г-порт и вырез динамика перед изготовлением.');return false}}
- if(DW29.any(p)&&(DW29.problem(p)||!result||!p.cut&&!p.contour29)){notify(DW29.problem(p)||'Проверьте размеры и диаметр выреза динамика.');return false}
+ if((DW29.any(p)||QwFrontR3.has(p))&&(DW29.problem(p)||!result||!p.cut&&!p.contour29)){notify(DW29.problem(p)||'Проверьте размеры и диаметр выреза динамика.');return false}
  if(shape29.active(p)&&shape29.cuttingError(p)){notify(shape29.cuttingError(p));return false}
  if(multi20(p)){
   const issue=portProblem20(p);
@@ -522,7 +537,7 @@ function prPages25(){
  }
  if(p.activePR25)prPages25();
  if(geometry?.rog&&p.flare==='rogozhin-v1')RogUI.page(p,geometry,{add,para,row,text,section,setY:v=>{y=v}});
- if(DW29.side(p))linePlan29(p,geometry,{add,para,row,text,setY:v=>{y=v}});
+ if(DW29.side(p)||QwFrontR3.has(p))linePlan29(p,geometry,{add,para,row,text,setY:v=>{y=v}});
 
  if(isElbow(p)){
   elbowCutPage29(p,{add,para,row,text,section,setY:value=>{y=value}})

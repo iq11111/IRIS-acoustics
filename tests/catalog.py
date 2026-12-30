@@ -88,7 +88,8 @@ with sync_playwright() as pw:
    expect(el('#iwErr')).to_contain_text('Fs' if not d.get('fs') else 'Qts')
    blocked+=1
    if 'Phoenix Sport 300' in d['name']:
-    cl('#iwFill')
+    el('#iw_qts').fill('')
+    cl('#iw_qts')
     cl('#iwNext')
     expect(at).to_contain_text('Оформление')
     cl('#iwBack')

@@ -135,6 +135,10 @@ async function openProjectFile10(f){
  const bytes=await f.arrayBuffer();let s=new TextDecoder().decode(bytes);if(s.includes('�'))s=new TextDecoder('windows-1251').decode(bytes);
  if(/\.json$/i.test(f.name)){
  const data=JSON.parse(s);
+ if(typeof data?.schema==='string'&&data.schema.startsWith('iris.wizard-draft/')){
+   if(f.size>WizardDraftR8.maxBytes)throw Error('Черновик превышает 4 МБ.');
+   openWelcome20(WizardDraftR8.read(data));return
+ }
  if(data?.format===ModuleAPI3.format){
    const original=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
    modulePanel3a(original);return

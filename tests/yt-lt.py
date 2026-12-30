@@ -266,7 +266,7 @@ if __name__ == "__main__":
         b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
         with local_app(b, Path(sys.argv[1] if len(sys.argv) > 1 else "dist")) as p:
             p.set_default_timeout(9000)
-            p.click("#iwSkip")
+            p.click("#iwClose")
             original = download(p)
             reference(p, original, electrical=False)
             reference(p, original, electrical=True)

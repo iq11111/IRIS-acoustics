@@ -2,7 +2,7 @@
   "version": 1,
   "preview": {
     "release": "29.2",
-    "build": 12
+    "build": 13
   },
   "order": [
     "src/ui/head.01.inc.html",
@@ -127,6 +127,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",
@@ -194,6 +195,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",
@@ -306,6 +308,8 @@
     "src/modules/axial.cjs",
     "src/ui/curve3a.cjs",
     "src/ui/variants-r2.cjs",
+    "src/ui/wizard-quality.cjs",
+    "src/ui/wizard-draft.cjs",
     "src/ui/choice-r2.inc.js",
     "src/ui/chart-r2.inc.js",
     "src/ui/workbench3a.inc.js",
@@ -331,6 +335,7 @@
       ]
     },
     "src/catalog/search.02.inc.js",
+    "src/ui/qw-front.inc.js",
     "src/ui/rogozhin.inc.js",
     "src/ui/view.01.inc.js",
     "src/ui/view.02.inc.js",
@@ -1276,9 +1281,12 @@
     ]
   },
   "previewOnly": [
+    "src/ui/wizard-quality.cjs",
+    "src/ui/wizard-draft.cjs",
     "src/ui/variant-r2.inc.css",
     "src/geometry/hardware-order.cjs",
     "src/geometry/rogozhin.cjs",
+    "src/ui/qw-front.inc.js",
     "src/ui/rogozhin.inc.js",
     "src/core/transducer.cjs",
     "src/geometry/airbox.cjs",
@@ -1313,6 +1321,7 @@
     "src/geometry/wave-path.cjs",
     "src/core/wave-plan.cjs",
     "src/core/waveguide.cjs",
+    "src/geometry/qw-front.cjs",
     "src/core/wave-project.cjs",
     "src/geometry/taper.cjs",
     "src/core/webster.cjs",

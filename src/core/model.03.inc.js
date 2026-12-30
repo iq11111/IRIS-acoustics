@@ -5,10 +5,13 @@ function newParts(only=false){
  const {w,h,d,t}=p,H=h-2*t,W=w-2*t,D=d-2*t;
  let rows=[];
  if(p.free&&p.fold){
- rows=[['Фасад и задняя',2,w,h],['Верх и дно',2,w,D],[p.exitSide==='left'?'Правая':'Левая',1,D,H],['До выхода',1,p.exitZ-p.exitW/2-t,H],['После выхода',1,d-t-p.exitZ-p.exitW/2,H]];
+ rows=QwFrontR3.has(p)?
+ [['Фасад',1,w,h],['Задняя стенка',1,w,h],['Верх и дно',2,w,D],['Левая',1,D,H],['Правая',1,D,H]]:
+ [['Фасад и задняя',2,w,h],['Верх и дно',2,w,D],[p.exitSide==='left'?'Правая':'Левая',1,D,H],['До выхода',1,p.exitZ-p.exitW/2-t,H],['После выхода',1,d-t-p.exitZ-p.exitW/2,H]];
  p.boards.forEach((v,i)=>rows.push(['Панель '+(i+1)+' · '+fmt(Math.atan2(v.z2-v.z1,v.x2-v.x1)*180/Math.PI)+'°',1,lenBoard(v),H]));
  if(only)return rows.filter(a=>a[2]>.01);
- return table(['Деталь','Кол-во','Размер, мм'],rows.filter(a=>a[2]>.01).map(([k,n,x,y])=>[k,n,fmt(x)+' × '+fmt(y)]))+'<p>Длины по оси перегородок. Для наклонных стыков учитывайте скос торцов и припуск. Координаты отсчитаны от левого края и фасада.</p>'+table(['№','A · X / Z','B · X / Z'],p.boards.map((a,i)=>[i+1,fmt(a.x1)+' / '+fmt(a.z1),fmt(a.x2)+' / '+fmt(a.z2)]))
+ const note=QwFrontR3.has(p)?FrontUIR3.cutNote(p):'';
+ return note+table(['Деталь','Кол-во','Размер, мм'],rows.filter(a=>a[2]>.01).map(([k,n,x,y])=>[k,n,fmt(x)+' × '+fmt(y)]))+'<p>Длины по оси перегородок. Для наклонных стыков учитывайте скос торцов и припуск. Координаты отсчитаны от левого края и фасада.</p>'+table(['№','A · X / Z','B · X / Z'],p.boards.map((a,i)=>[i+1,fmt(a.x1)+' / '+fmt(a.z1),fmt(a.x2)+' / '+fmt(a.z2)]))
  }
  return ''
 }
@@ -191,10 +194,11 @@ function dimensionFitNote(box){
   if(c.ratio!==null&&c.ratio<1)return 'Для указанного отверстия керна недостаточно места за магнитом. ';
   return '';
 }
-function openDimensions(source=p,callback=null){
+function openDimensions(source=p,callback=null,knownPiston=source?.profileSketchR10?.piston){
   if(source!==p&&!callback)source=p;
   if(source.contour29&&!callback)return FrameEditor29.open();
   const initial=validateDimensions(source.dims),start=initial||dimensionDefaults(source),t=source.t;
+  if(!initial&&['flat','dome'].includes(knownPiston))start.piston=knownPiston;
   const labels={a:'Фланец, Ø',b:'Крепёж, Ø окружности',c:'Вырез, Ø',d:'Магнит, Ø или сторона',e:'Толщина магнита',f:'Толщина фланца',g:'Монтажная глубина',
     arms:'Спиц в корзине',holes:'Отверстий крепежа',width:'Ширина спицы',metal:'Толщина металла',rim:'Высота обода',bore:'Канал магнита, Ø',coneDia:'Диффузор, Ø',neck:'Горловина, Ø',coneDepth:'Глубина конуса'};
   const ids=dimensionKeys(),letters=ids.slice(0,7),details=ids.slice(7);
@@ -546,7 +550,7 @@ function wallHoles(id){
     holes.push(p.contour29?Frame29.opening(p.contour29,head.x-t,head.y-t):{x:head.x-t,y:head.y-t,r:p.cut/2});
  if(p.fold&&id===(p.free?p.exitSide:p.walls.length%2?'left':'right')){
   const w=p.free?p.exitW:p.d-1.5*t-p.walls.at(-1).z;
-  holes.push({x:p.free?p.exitZ-t:p.d-2*t-w/2,y:p.h/2-t,w,h:p.h-2*t})
+  holes.push({x:p.free?(id==='front'?p.exitX:p.exitZ)-t:p.d-2*t-w/2,y:p.h/2-t,w,h:p.h-2*t})
  }
  return holes
 }

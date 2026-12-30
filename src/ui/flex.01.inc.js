@@ -374,7 +374,7 @@ function openFlex13(start){
 $('flex13').onclick=$('wallFlex13').onclick=openFlex13;
 
 ;// Tools use the same editors and project as the main window.
-function resetExtra14(q){return {basket29:'stamped',contour29:null,profile15:null,coil14:null,flex13:q.flex13?Flex13.resetDriver14(q.flex13):null}}
+function resetExtra14(q){return {...(q.profileSketchR10?{profileSketchR10:null}:{}),basket29:'stamped',contour29:null,profile15:null,coil14:null,flex13:q.flex13?Flex13.resetDriver14(q.flex13):null}}
 function updateMeasures14(){
  const state=$('trace14');if(!state)return;
  state.textContent=p.zTrace9?p.zTrace9.name+' · '+p.zTrace9.total+' точек':'Полная кривая в воздухе для подгонки или в коробе для проверки.';

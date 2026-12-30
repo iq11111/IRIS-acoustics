@@ -1,8 +1,27 @@
+// Validation also runs on the first read of browser storage, including
+// saved variants and comparison slots, before the editor is initialised.
+function bellIssue29(q){
+ if(!Bell29.any(q))return '';
+ const problem=Bell29.problem(q);
+ if(problem)return problem;
+ const why=shape29.active(q)?shape29.fit({...q}):portProblem20(q);
+ if(why)return why;
+ if(q.stiffeners?.some((_,i)=>braceConflict(q,i)))
+   return document.documentElement.lang==='en'?'The tube intersects a brace.':'Труба пересекает ребро жёсткости.';
+ return ''
+}
+
 // Tube-end controls. Keep the two radii local to the selected duct.
 // Commit a valid edit as one action, never a partial number while typing.
 const BellUI29=(()=>{
  const T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  const fields=[['flareOut29','out'],['flareIn29','in']];
+ // A page refresh can skip native change. Finalise only the focused
+ // radius in capture phase, before the journal's pagehide flush.
+ window.addEventListener('pagehide',()=>{
+  const el=document.activeElement;
+  if(fields.some(([id])=>el?.id===id))el.blur()
+ },true);
  function pane(){
   return '<section id="bell29" aria-labelledby="bellTitle29"><div><b id="bellTitle29">'+T('Раструбы трубы','Tube flares')+'</b>'+
     '<button type="button" class="outline" id="bellPreset29">'+T('Оба R12','Both R12')+'</button>'+
@@ -49,20 +68,12 @@ const BellUI29=(()=>{
     '<small>'+T('Четверть окружности на осях. Утолщённые втулки с кромкой 3 мм. Fb — оценка для малого сигнала. Шум проверяйте измерением.',
     'Quarter-round on both axes. Solid collars with a 3 mm lip. Fb is a small-signal estimate. Measure noise separately.')+'</small>'
  }
- function issue(q){
-   if(!q.vent||!Bell29.any(q))return '';
-   if(Bell29.problem(q))return Bell29.problem(q);
-   const why=shape29.active(q)?shape29.fit({...q}):portProblem20(q);
-   if(why)return why;
-   if(q.stiffeners?.some((_,i)=>braceConflict(q,i)))return T('Труба пересекает ребро жёсткости.','The tube intersects a brace.');
-   return ''
- }
  function bind(){
   if(!$('bell29'))return;
   const error=$('bellWhy29');
   const apply=a=>{
    try{
-    const flare29=Bell29.clean(a),q={...p,flare29},reason=issue(q);
+    const flare29=Bell29.clean(a),q={...p,flare29},reason=bellIssue29(q);
     if(reason)throw Error(reason);
     if(flare29){
       const r=simulate(working(structuredClone(q)));
@@ -79,6 +90,16 @@ const BellUI29=(()=>{
     el.onfocus=()=>el.select();
     el.onchange=()=>apply({out:0,in:0,...p.flare29,[k]:el.valueAsNumber});
     el.onkeydown=e=>{
+     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyS'||e.key?.toLowerCase()==='s')){
+      e.preventDefault();
+      if(e.repeat||e.isComposing)return;
+      // Save only if this value was accepted. An earlier error can
+      // still be displayed when the unchanged valid value has focus.
+      const value=el.valueAsNumber;
+      el.blur();
+      if(value===(p.flare29?.[k]??0)){error.textContent='';$('save').click()}
+      return
+     }
      if(e.key==='Escape'){e.preventDefault();el.value=p.flare29?.[k]||0;el.blur()}
      if(e.key==='Enter'){e.preventDefault();el.blur()}
     }
@@ -87,5 +108,5 @@ const BellUI29=(()=>{
   $('bellClear29').onclick=()=>apply(null);
   sync()
  }
- return {pane,bind,sync,issue,sketch}
+ return {pane,bind,sync,issue:bellIssue29,sketch}
 })();

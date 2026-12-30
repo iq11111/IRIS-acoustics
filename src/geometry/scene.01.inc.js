@@ -2266,11 +2266,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   }
   // Cutaway boards are solids. The full-width bottom duct uses the enclosure
   // floor and sides directly. A bent duct adds a vertical return at the rear.
-  function timberDuct(A,B){
+  function timberDuct(A,B,stack){
     const {w,h,d,t,px,py,sw,sh,floor}=current,pl=bend?.end??current.pl;
     const C=inLocal?ductAxes29()[2]:[scale*sa,-scale*se*ca],left=px-sw/2,top=py-sh/2;
-    const board=(x,y,z,u,v,f,sheet,alpha=1)=>{
-      if(!(u>0&&v>0&&f>0))return;
+    const paintBoard=(x,y,z,u,v,f,sheet,alpha=1)=>{
       g.save();g.globalAlpha*=alpha;
       const paint=(a,b,side,isEdge)=>{
         const palette=side==='top'?['#e1ba86','#b88e5b']:side==='side'?['#b7895e','#92603a']:['#dbab75','#b38251'];
@@ -2291,31 +2290,49 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       face(x,y,z+(ca>=0?0:f),A,B,()=>paint(u,v,'front',sheet!=='upright'));
       g.restore();
     };
+    // Keep the usual board/lip painters, including their grain, radii and
+    // opacity. Only the assembled L-slot needs to interleave these solids
+    // with the motors. Return to world coordinates before painting a motor.
+    const part=(box,paint)=>{
+      const center=box.slice(0,3).map((v,i)=>(v+box[i+3])/2);
+      stack.push({boxes:[box],center,draw:()=>localDuct29(paint)});
+    };
+    const board=(x,y,z,u,v,f,...style)=>{
+      if(!(u>0&&v>0&&f>0))return;
+      const draw=()=>paintBoard(x,y,z,u,v,f,...style);
+      if(stack)part(duct29.beam(x,y,z,u,v,f),draw);
+      else draw();
+    };
+    const paintLip=(edge,alpha)=>{
+      if(!stack)return lipBoard(edge,alpha);
+      const opposite=edge.point(edge.length,t,edge.run);
+      part(duct29.box(...edge.origin,...opposite),()=>lipBoard(edge,alpha));
+    };
     const x0=left-(floor?0:t),width=sw+(floor?0:2*t);
     const inner=far=>detail?.lips.find(l=>l.inside&&l.far===far);
     const horizontalCut=!!(!bend&&!detail?.tall&&inner(false));
-    const lips=()=>{for(const lip of detail?.lips||[])if(!lip.inside)lipBoard(lip,.92)};
+    const lips=()=>{for(const lip of detail?.lips||[])if(!lip.inside)paintLip(lip,.92)};
     const bottom=()=>{
       if(current.side22)return;
       if(floor)board(0,h-t,t,w,t,d-2*t,'horizontal',.48);
-      else if(horizontalCut)lipBoard(inner(true),.86);
+      else if(horizontalCut)paintLip(inner(true),.86);
       else board(x0,top+sh,t,width,t,pl-t,'horizontal',.86);
     };
     const shelf=()=>{
       if(current.side22)return;
       const opacity=hasRib()?(current.ribDir==='h'?.28:.65):.98;
-      if(horizontalCut)return lipBoard(inner(false),opacity);
+      if(horizontalCut)return paintLip(inner(false),opacity);
       const dims=bend?bend.shelf:[x0,top-t,t,width,t,pl-t];
       board(...dims,'horizontal',opacity);
     };
     const upright=()=>{
       const opacity=detail?.returns.length ? .96-.5*Math.min(1,Math.max(0,ca/.32)) : .96;
-      if(inner(false))lipBoard(inner(false),opacity);
+      if(inner(false))paintLip(inner(false),opacity);
       else board(...bend.upright,'upright',opacity);
     };
     const side=right=>{
       if(current.side22===(right?'right':'left'))return board(right?w-t:0,t,t,t,h-2*t,d-2*t,'vertical',.19);
-      if(detail?.tall&&inner(right))return lipBoard(inner(right),.84);
+      if(detail?.tall&&inner(right))return paintLip(inner(right),.84);
       const corner=!floor&&horizontalCut?t:0;
       board(right?left+sw:left-t,top-corner,t,t,sh+2*corner,(floor?d-t:pl)-t,'vertical',floor?.25:.84);
     };
@@ -2336,8 +2353,9 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if(bend&&ca>=0)upright();
     if(!floor){g.save();if(hasRib())g.globalAlpha*=.25;side(sa>=0);g.restore()}
     if(ca>=0)lips();
-    const q=(x,y,z)=>P(x,y,z);
-    if(hasRib()){
+    if(!hasRib())return;
+    const guides=()=>{
+      const q=(x,y,z)=>P(x,y,z);
       g.save();g.setLineDash([5,4]);
       for(const {x,y} of finsInView)line(q(x,y,0),q(x,y,pl),'#b04b13',1.45);
       for(const [x,y,z,b,r,f] of detail?.returns||[]){
@@ -2350,7 +2368,9 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
         poly([q(x,y,z),q(x+b,y,z),q(x+b,y,z+f),q(x,y,z+f)],'#f4b65b','#793e14',1.1);
       }
       g.restore();
-    }
+    };
+    if(stack)return guides;
+    guides();
   }
   function slotBody(A,B){
     const {sw,sh,t,px,py,pl}=current;
@@ -2465,6 +2485,22 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     drag.valid=!!target&&canvas.risElbow29(target.k,target.u,target.v,'move');
     render()
   }
+  // Bounds of the two parts of the same driver. A wide external flange
+  // must not make the narrower internal basket intersect a nearby shelf.
+  function motorBoxes(q,mount){
+    const [u,v]=DW29.axes(DW29.key(q));
+    const bounds=(start,end,span)=>{
+      const a=DW29.point(q,start),b=DW29.point(q,end);
+      a[u]-=span[0];b[u]+=span[0];a[v]-=span[1];b[v]+=span[1];
+      return [...a.map((x,i)=>Math.min(x,b[i])),...a.map((x,i)=>Math.max(x,b[i]))];
+    };
+    const c=q.contour29;
+    const ext=(s,r)=>c?Frame29.ext(c[s],c.angle):[r,r];
+    const span=ext('cut',mount.cut).map(r=>Math.max(r,mount.m));
+    const boxes=[bounds(mount.base,mount.base+mount.G,span)];
+    if(mount.F>0)boxes.push(bounds(mount.front,mount.base,ext('frame',mount.r)));
+    return boxes;
+  }
   function internals(A,B,motor){
     // Draw the internal hardware in camera order before the visible
     // flanges. A side port used to be painted over the completed baffle.
@@ -2473,6 +2509,17 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const parts=motor.items||[{center:[current.x,current.y,current.depth/2],draw:motor}];
       [...parts,...channels].sort((a,b)=>depth(a.center)-depth(b.center)).forEach(o=>o.draw())
     };
+    if(duct29&&bend&&!separation&&motor.items){
+      const parts=motor.items.slice();
+      const guides=localDuct29(()=>{
+        const [u,v]=ductAxes29();
+        return timberDuct(u,v,parts);
+      });
+      for(const part of HardwareOrder29.solids(parts,[sa*ce,-se,-ca*ce]))part.draw();
+      // Divider guides, like the centreline and grips, are annotations.
+      if(guides)localDuct29(guides);
+      return
+    }
     if(duct29){
       // Cabinet separation is applied to individual faces, in world space.
       const body=()=>localDuct29(()=>{
@@ -3215,9 +3262,12 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const cone=()=>speaker(diam/2,false);
     const heads29=Drivers29.all(current),[driver,...others21]=heads29.map(buildHead);
     const inside21=()=>{driver.inside();for(const d of others21)d.inside()};
-    inside21.items=heads29.map((d,i)=>({
-      center:DW29.point(Drivers29.local(current,d),current.depth/2),draw:()=>[driver,...others21][i].inside()
-    }));
+    inside21.items=heads29.map((d,i)=>{
+      const head=Drivers29.local(current,d);
+      const part={center:DW29.point(head,current.depth/2),draw:()=>[driver,...others21][i].inside()};
+      if(duct29&&bend&&!separation)part.boxes=motorBoxes(head,mount);
+      return part;
+    });
     const baffle=(exposed=false)=>{
       if(duct29){/* Mouth drawn on the mounted panel below. */}
       else if(vent&&current.slot){

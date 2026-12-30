@@ -134,15 +134,19 @@ function firstNosovR2(){
  if(p.ortho27)return;
  let source;
  try{source=Isobaric29.single(p)}catch(e){return notify(e.message)}
- if(p.contour29&&(p.twin21||p.mount!=='front'))return notify('Для ORTHO выберите один динамик и установку снаружи.');
+ const en=document.documentElement.lang==='en';
+ if(source.twin21||source.mount!=='front')return notify(en?'ORTHO requires a single front-mounted driver.':'Для ORTHO выберите один динамик и установку снаружи.');
  const a=p.nosov26||noDefault26(p,clamp(Math.floor(p.diam*.05),5,16));
  const original={...a,height:Math.max(95,Math.min(3000,a.height??round(a.ratio*p.diam)))};
  const geom=noGeo26(source,original);
  const fitted=(!geom.mounted||!p.nosov26&&geom.issues.length)?NosovFit29.fit(source,original):null;
+ const geometry=fitted?noGeo26(source,fitted):geom;
+ if(!geometry.mounted||geometry.issues.length)return notify(en?'The driver or channel does not fit the inclined baffle. Check driver and cabinet dimensions.':geometry.issues.join(' ')||'Проверьте посадку на наклонной панели.');
  const next=SwitchR2.stage({...source,ortho27:true,nosov26:fitted||original});
  remember();p=next;
  render();window.scrollTo(0,0);
- if(fitted)notify(NosovFit29.notice(original,fitted))
+ if(fitted)notify(NosovFit29.notice(original,fitted));
+ else if(DW29.key(source)!=='front')notify(en?'Driver mounted on the inclined ORTHO baffle.':'Динамик установлен на наклонной перегородке ORTHO.')
 }
 function orthoExit27(){
  if(!oDesk27)return;

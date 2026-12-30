@@ -973,6 +973,7 @@ const shape29=(()=>{
    if(!q.vent){q.bend=false;q.slot=false;q.floor=false;q.rib=false;q.side22=null;q.ports20=null;q.portWall26='front';q.tubeId28=1;q.fins18=null}
    if(q.stiffeners?.length&&(!rect.has(shape.kind)||q.w!==source.w||q.h!==source.h||q.d!==source.d))throw Error('Перед изменением формы проверьте и снимите рёбра прямоугольного короба. Они могут пересечь скос.');
    if(q.shape29){
+     if(isPair(source))throw Error(document.documentElement.lang==='en'?'The isobaric editor supports a rectangular cabinet. Select a single-driver variant before applying this shape.':'Для изобарической пары поддержан прямоугольный короб. Перед применением этой формы выберите вариант с одним динамиком.');
      if(DW29.any(source))throw Error('Для этой формы выберите стенку динамика заново.');
      if(q.vent&&(q.bend||multi20(q)||Dock26.active(q)))throw Error('Для этого корпуса нужен один прямой порт на фасаде. Проверьте конфигурацию порта.');
      if(!model(q))throw Error('Недопустимый профиль. Измените габариты полости.');

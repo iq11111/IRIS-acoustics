@@ -17,6 +17,9 @@ const DW29=(()=>{
    return {name,face,w:b-a,h:h-2*t,x:q.x-a,y:q.y-t,dx:a,dy:t}
  }
  function qwIssue(q){
+   if(q.exitSide==='front'){
+     try{QwFrontR3.geometry(q);return ''}catch(e){return e.message}
+   }
    const isSide=side(q),body=isSide?local(q):q;
    if(isSide){
      const u=qwBlank(q),r=q.contour29?Frame29.ext(q.contour29.frame,q.contour29.angle)[0]:q.diam/2;

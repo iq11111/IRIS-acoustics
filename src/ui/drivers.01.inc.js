@@ -74,7 +74,7 @@ function syncDriver21(){
   if(gap)return;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   const dim=p.dims,angle=[az,el].join('|'),dark=isDark12(),res=Math.min(2,window.devicePixelRatio||1);
-  const props=JSON.stringify([p.name,p.contour29,p.diam,p.driverDepth,p.cut,p.flange,p.ventDia,p.coneMaterial,p.magMaterial,p.basket29,p.surround,dim,p.profile15,p.coil14,p.isobaric,p.xmax,p.est,p.source]);
+  const props=JSON.stringify([p.name,p.contour29,p.diam,p.driverDepth,p.cut,p.flange,p.ventDia,p.coneMaterial,p.magMaterial,p.basket29,p.surround,dim,p.profile15,p.profileSketchR10,p.coil14,p.isobaric,p.xmax,p.est,p.source]);
   const tick=[props,angle,mode,w,h,res,dark].join('|');
   if(tick===lastPaint&&previous==='driver')return;
   previous='driver';lastPaint=tick;
@@ -88,7 +88,7 @@ function syncDriver21(){
    $('d21Name').title='Переименовать · '+$('d21Name').textContent;
    const source=p.dims?'Размеры A–G из проекта.':'Оценка · для точной модели заполните A–G.';
    const cone=Profile15.geometry(p);
-   const detail=cone&&!p.profile15?.example?'Профиль D1–D3, H1–H3 из проекта.':'Профиль мембраны показан схематично.';
+   const detail=p.profileSketchR10?'Измерения профиля сохранены как эскиз. Для правки откройте мастер и выберите «Из проекта».':cone&&!p.profile15?.example?'Профиль D1–D3, H1–H3 из проекта.':'Профиль мембраны показан схематично.';
    $('d21Note').textContent=(isPair(p)?'Показана одна головка пары. ':'')+source+' '+detail+' Декоративные детали условны. Потяните модель, чтобы повернуть.';
    for(const b of $('d21Measures').children){
     const k=b.dataset.dim,n=D[k],label=k==='d'?(D.square?'Сторона квадратного магнита':'Ø магнита'):keys.find(v=>v[0]===k)[2];

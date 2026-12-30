@@ -178,6 +178,7 @@ const BraceGeometry = (()=>{
       }
     }
     if(p.fold){
+      if(p.exitSide==='front')return 'Фасадный возврат пока доступен без рёбер.';
       const free=p.free||Array.isArray(p.fold);
       const walls=Array.isArray(p.fold)?p.fold:free?p.boards||[]:p.walls||[];
       for(let i=0;i<walls.length;i++){
@@ -765,7 +766,7 @@ function makeWallView(canvas,onChange,onSelect,onCamera){
         const last=p.walls?.at(-1);
         const z=p.free?p.exitZ:(last?.z+p.t/2+p.d-p.t)/2;
         if(Number.isFinite(z)&&visible.some(m=>m.f.id===side)){
-          data.outer=project(side==='left'?0:p.w,p.h/2,z);
+          data.outer=project(side==='front'?p.exitX:side==='left'?0:p.w,p.h/2,z);
         }
       }
       onProject(data);

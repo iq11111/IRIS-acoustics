@@ -174,12 +174,27 @@ function bp22Switch(order){
  if(p.bp22?.order===order)return;
  if(p.twin21)return notify('Для БП выберите одну головку. Соединение двух камер с парой требует отдельного расчёта.');
  const camera=activeScene().getCamera?.();let q;
- try{q=bp22Default(Isobaric29.single(p),order);bp22Clean(q.bp22);syncDriverVolume(q)}catch(e){return notify(e.message)}
- if(!p.bp22){if(p.fold)lastMaze[p.fold]=p;else plainShape=p}
+ try{
+  q=bp22Default(Isobaric29.single(structuredClone(p)),order);
+  // Both BP geometries mount the driver on the internal partition.
+  q.driverWall29='front';
+  if(!p.bp22){
+   q.exitSide=base.exitSide;q.exitZ=base.exitZ;q.exitW=base.exitW;delete q.exitX;
+   if(q.flare==='rogozhin-v1')q.flare='flat';
+   const originalSize={...q,w:p.w,h:p.h,d:p.d,x:p.w/2,y:p.h/2};
+   if(!bp22Fault(originalSize))q=originalSize
+  }
+  q=validate(q);
+  const why=bp22Fault(q);if(why)throw Error(why)
+ }catch(e){return notify(e.message)}
+ const source=p;
+ replace(q);if(p!==q)return;
+ if(!source.bp22){if(source.fold)lastMaze[source.fold]=source;else plainShape=source}
  sheet='model';page='report';boxTab10='size';view.resize=false;view.cool=false;
- replace(q);showPage('report');if(camera)scene.setCamera({...camera,cut:xray});
- if(!result)return notify(bp22Fault(p)||'Проверьте параметры бандпасса.');
- notify('БП-'+order+' · стартовые размеры. Проверьте настройку обеих камер. Ctrl+Z вернёт исходный проект.')
+ showPage('report');if(camera)scene.setCamera({...camera,cut:xray});
+ const resized=q.w!==source.w||q.h!==source.h||q.d!==source.d;
+ notify(document.documentElement.lang==='en'?'BP'+order+' · driver on the internal partition. '+(resized?'Starter cabinet dimensions applied. ':'')+'Check both chambers.':
+   'БП-'+order+' · динамик на внутренней перегородке. '+(resized?'Применены стартовые размеры короба. ':'')+'Проверьте настройку камер.')
 }
 function bp22Editor(){
  const b=p.bp22;

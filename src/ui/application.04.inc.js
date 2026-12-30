@@ -42,7 +42,11 @@ function prChange25(a,rebuild=false){
  let b;try{b=PR25.clean(a)}catch(e){notify(e.message);return false}
  if(PR25.fault(p,b)&&!PR25.fault(p)){notify(PR25.fault(p,b));return false}
  const q={...p,pr25:b};
- if(rebuild){replace(q);return true}
+ if(PR25.buried(q,b)&&!PR25.buried(p)){
+  notify(document.documentElement.lang==='en'?'The internal driver envelopes overlap. Choose another position or fewer radiators.':'Внутренние габариты головок пересекаются. Выберите другое положение или уменьшите число ПИ.');
+  return false
+ }
+ if(rebuild){replace(q);return p===q}
  if(!gesture25?.saved){remember();if(gesture25)gesture25.saved=true}
  p=q;schedule();return true
 }
@@ -68,7 +72,7 @@ function placePR25(face,center=false){
  const a=p.pr25,i=prIndex25,spots=a.spots.slice(),[w,h]=PR25.dims(p,face);
  const spot=center?{face,u:w/2,v:h/2}:PR25.best(p,a,i,face);
  if(!spot||PR25.conflict(p,a,i,spot)){notify(spot?PR25.conflict(p,a,i,spot):'Нет свободного места для ПИ на выбранной стенке.');syncPr25(true);return}
- spots[i]=spot;prChange25({...a,spots});syncPr25(true);cameraPR25(face)
+ spots[i]=spot;const applied=prChange25({...a,spots});syncPr25(true);if(applied)cameraPR25(face)
 }
 function prInput25(id,label,u,v,lo,hi){
  return '<label class="field">'+label+'<div class="entry"><input type="number" step="any" id="pi25_'+id+'" min="'+lo+'" max="'+hi+'" value="'+v+'"><span>'+u+'</span></div></label>'
@@ -178,7 +182,8 @@ function panelPR25(){
  el('n').onchange=()=>{
    const n=+el('n').value,b=PR25.layout(p,{...p.pr25,n});
    if(PR25.fault(p,b)){notify(PR25.fault(p,b));el('n').value=p.pr25.n;return}
-   prIndex25=n-1;prChange25(b,true);$('pi25_more').open=true;cameraPR25(b.spots[n-1].face)
+   if(!prChange25(b,true)){el('n').value=p.pr25.n;return}
+   prIndex25=n-1;syncPr25(true);$('pi25_more').open=true;cameraPR25(b.spots[n-1].face)
  };
  el('face').onchange=()=>placePR25(el('face').value);
  el('camera').onclick=()=>cameraPR25(p.pr25.spots[prIndex25].face);
@@ -199,7 +204,9 @@ function panelPR25(){
 }
 
 let p=freeFrom(Maze.preset({...base,fold:'qw'},3)),result,tab='box',page='report',curve='db',freq=40,ref=null,issues=[],hist=[],xray=false,frame=0,timer,dragging=false,saveTimer;
-function notify(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
+function notify(msg){
+ if(typeof msg==='string'&&msg.startsWith('QW / FRONT_'))msg=FrontUIR3.problem({message:msg});
+ $('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
 function modal(title,body){$('modalContent').oninput=null;$('modalTitle').textContent=title;$('modalContent').innerHTML=body;if(!$('dialog').open)$('dialog').showModal()}
 $('close').onclick=()=>$('dialog').close();
 $('dialog').onclick=e=>{const box=$('dialog').getBoundingClientRect();if(e.target===$('dialog')&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))$('dialog').close()};
@@ -207,6 +214,15 @@ function valid(k,v){return Number.isFinite(v)&&v>=fields[k][2]&&v<=fields[k][3]}
 function validate(data){
   Edition10.checkParams(data);
   const q={};
+  if(data.profileSketchR10!=null){
+   if(data.profile15?.d1)throw Error('Измеренный профиль и отложенный эскиз заданы одновременно. / Both an applied profile and a deferred sketch are present.');
+   WizardDraftR8.checkProfileUse(data,VariantsR2.kind(data));
+   q.profileSketchR10=WizardDraftR8.profileSketch(data.profileSketchR10)
+  }
+  if(data.qualityR8!=null){
+   const stored=WizardQualityR8.read(data.qualityR8,data,(k,v)=>k==='qts'?Number.isFinite(v)&&v>=.001&&v<=100:valid(k,v));
+   if(stored)q.qualityR8=WizardQualityR8.record(k=>stored.values[k],stored.calculated)
+  }
   /*@iris:car*/if(data.doorFit!=null)q.doorFit=DoorFit10.validate(data.doorFit);/*@iris:end*/
   for(let k in base){
     let v=data[k];
@@ -289,7 +305,12 @@ function validate(data){
     else throw Error('Некорректное поле '+k);
   }
   if(!['','bh','qw'].includes(q.fold)||!['flat','wide','narrow','rogozhin-v1'].includes(q.flare)||q.fold&&(q.horn||q.vent))throw Error('Не поддерживается тип канала');
-  if(!['left','right'].includes(q.exitSide)||!['cold','hot','rise','pair'].includes(q.thermal)||q.free&&!q.fold||q.floor&&!q.slot||q.rib&&!q.slot)throw Error('Проверьте параметры проекта');
+  if(q.exitSide==='front'){
+    if(!Number.isFinite(data.exitX)||data.exitZ!==0||!Number.isFinite(data.exitW)||!Array.isArray(data.walls)||!Array.isArray(data.boards))
+      throw Error(FrontUIR3.problem({code:'FRONT_LAYOUT'}));
+    q.exitX=data.exitX
+  }
+  if(!['left','right','front'].includes(q.exitSide)||!['cold','hot','rise','pair'].includes(q.thermal)||q.free&&!q.fold||q.floor&&!q.slot||q.rib&&!q.slot)throw Error('Проверьте параметры проекта');
   if(!['radius','chamfer'].includes(q.edgeOuter)||!['radius','chamfer'].includes(q.edgeInner)||!checkMotor(q))throw Error('Проверьте профиль порта и магнитную систему.');
   if(q.thermal==='cold')q.coilTemp=q.measureTemp;
   if(!['none','1','2','3','4'].includes(q.fill)||q.bend&&(!q.slot||!q.floor))throw Error('Проверьте заполнение и форму порта.');
@@ -305,6 +326,10 @@ function validate(data){
     try{RogUI.checked(q)}catch(e){throw Error(RogUI.problem(e))}
   }else if(q.fold&&!q.free)Maze.structure(q);
   if(q.free){if(q.boards.some(b=>lenBoard(b)<9.99||Math.min(b.x1,b.x2,b.z1,b.z2)<q.t-.01||Math.max(b.x1,b.x2)>q.w-q.t+.01||Math.max(b.z1,b.z2)>q.d-q.t+.01))throw Error('Панель вне короба');normFree(q)}
+  if(q.exitSide==='front'){
+    const why=FrontUIR3.issue(q);
+    if(why)throw Error(why)
+  }
   if(q.bend&&!Elbow29.valid(q)||Elbow29.on(q)&&!Dock26.eligible(q))throw Error(Dock26.elbowWarning);
   if(!q.bend)q.portEdge29=null;
   if(!q.slot||q.floor)q.side22=null;
@@ -321,7 +346,7 @@ function validate(data){
   if(!['exp','con'].includes(q.profile)||q.horn&&q.vent)throw Error('Проверьте тип оформления');
   if(Math.min(q.w,q.h,q.d)<=2*q.t)throw Error('Стенки толще короба');
   if(q.shape29&&shape29.active(q)&&!shape29.calc(q))throw Error('При этой толщине стенок у профиля нет внутреннего объёма.');
-  if(Bell29.any(q)){const why=BellUI29.issue(q);if(why)throw Error(why)}
+  if(Bell29.any(q)){const why=bellIssue29(q);if(why)throw Error(why)}
   if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=VariantsR2.read(data.workspaceR2,Format20.migrate);
   return q
 }

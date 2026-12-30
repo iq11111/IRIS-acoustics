@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import build
+from products import AUTHOR_SUPPORT_URL
 
 ROOT = build.ROOT
 SRC = ROOT / 'src'
@@ -86,6 +87,7 @@ def small(name, ids, *, public=False):
         graph['tools/compact-host.js'] = view
     else:
         code += "Workbench3A.mount(document.getElementById('iris3'),["+roots+"]);\n})();\n"
+    code = code.replace("@IRIS_SUPPORT_URL@", AUTHOR_SUPPORT_URL)
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode('ascii')
     csp = ("default-src 'none'; script-src 'sha256-"+digest+"'; style-src 'unsafe-inline'; "
            "connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")

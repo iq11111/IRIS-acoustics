@@ -49,7 +49,7 @@
  window.addEventListener('resize',clear)
 })();
 
-function openWelcome20(){
+function openWelcome20(imported=null){
  if($('iw20'))return;
 
 function startPi25(d,grams){
@@ -75,9 +75,9 @@ function startPi25(d,grams){
   fb:['Цель Fb','Гц',10,400],vb:['Цель Vb','л',.01,30000],target:['Цель','Гц',10,200]
  };
  const defs={...fields,...extras,disp:['Вычет из объёма','л',0,600],cut:['Ø выреза','мм',1,1300]};
- const tKeys=['fs','qts','qes','qms','vas','re','sd','le','xmax','pe'],mountKeys=['diam','cut','driverDepth','flange','disp','t','ventDia','ventMin'],coneKeys=['d1','d2','d3','h1','h2','h3','outer','curve'];
+ const tKeys=['fs','qts','qes','qms','vas','re','sd','le','xmax','pe'],mountKeys=['diam','cut','driverDepth','flange','disp','t','ventDia','ventMin'],coneKeys=WizardDraftR8.profileKeys;
  const blank=()=>({v:{volts:'2,83',t:'18',isoGap:'40'},pair:'single',wire:'parallel',watts:false,kind:'',port:'tube',origin:'Вручную',dims:null,tsData:null,profile:null});
- let state=welcomeDraft20||blank(),step=0,proposed=null,epoch=0,derived={},miss=[],advice='',badKeys=[],lock=false;
+ let resume=imported||welcomeDraft20,state=resume?.state||blank(),step=0,proposed=null,epoch=0,derived={},miss=[],advice='',badKeys=[],lock=false;
  const q=id=>dlg.querySelector('#iw'+id),allw=s=>[...dlg.querySelectorAll(s)],val=k=>String(state.v[k]??'').trim();
  const num=k=>/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(val(k))?Number(val(k).replace(',','.')):NaN;
  const within=(k,n)=>Number.isFinite(n)&&n>=defs[k][2]&&n<=defs[k][3];
@@ -85,13 +85,14 @@ function startPi25(d,grams){
  const n=(v,d=1)=>Number.isFinite(v)?String(+v.toFixed(d)).replace('.',','):'—';
  const help=t=>'<button type="button" class="iwHint" aria-label="'+esc(t)+'" data-iw-tip="'+esc(t)+'">?</button>';
  const heading=(s,t)=>'<h3>'+s+help(t)+'</h3>';
- const field=k=>{const [label,u]=defs[k];return '<label class="iwField"><span>'+label+'</span><span class="iwEntry"><input autocomplete="off" inputmode="decimal" id="iw_'+k+'" data-w="'+k+'" value="'+esc(val(k))+'" maxlength="22" aria-label="'+esc(label)+'" placeholder="'+(['fb','vb','ventVb','target'].includes(k)?'Авто':'—')+'"><small>'+u+'</small></span></label>'};
+ const field=k=>{const [label,u]=defs[k];return '<label class="iwField"><span>'+label+'</span><span class="iwEntry"><input autocomplete="off" inputmode="decimal" id="iw_'+k+'" data-w="'+k+'" value="'+esc(state.qualityR8?.[k]&&get(k)!==undefined?WizardQualityR8.display(get(k),qEnglish()):val(k))+'" maxlength="22" aria-label="'+esc(label)+'" placeholder="'+(['fb','vb','ventVb','target'].includes(k)?'Авто':'—')+'"><small>'+u+'</small></span></label>'};
  const grid=keys=>'<div class="iwGrid">'+keys.map(field).join('')+'</div>';
  const btn=(id,text,c='')=>'<button type="button" class="'+c+'" id="iw'+id+'">'+text+'</button>';
  const fresh=()=>({...structuredClone(base),ports20:null,side22:null,foam20:null,qw19:null,rs:0,measureTemp:20,coilTemp:20,est:'',source:state.origin,le:0,pe:0,xmax:0});
  function loadDriver(d){
   const prior=state;
-  state=blank();state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';if(d.notice)state.origin+=' · '+d.notice;state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
+  state=blank();if(prior.kindExplicit)Object.assign(state,{kind:prior.kind,kindExplicit:true,pair:prior.pair,wire:prior.wire,port:prior.port});
+  state.coil14=structuredClone(d.coil14||null);state.origin=d.source||'Из проекта';if(d.notice)state.origin+=' · '+d.notice;state.coneMaterial=d.coneMaterial;state.magMaterial=d.magMaterial;
   state.passport=lookupPassport29(d);
   if(state.passport)state.origin=state.passport.source+' · '+state.passport.name;
   const w=state.v;w.name=d.name;
@@ -111,25 +112,41 @@ function startPi25(d,grams){
    state.pair=d.isoLayout22||'face';state.wire=d.isobaric;if(d.isoGap)w.isoGap=n(d.isoGap,5)
   }
   if(state.tsData){
-   if(!val('qts')&&state.tsData.raw?.qts)w.qts=n(state.tsData.raw.qts,8)
+   if(!val('qts')&&state.tsData.raw?.qts)w.qts=String(state.tsData.raw.qts).replace('.',',')
   }else if(d.bl||d.mms||d.qts){
    state.raw=Object.fromEntries(Object.keys(TsBench.fields).filter(k=>Number.isFinite(d[k])).map(k=>[k,d[k]]));
    if(d.derived22){delete state.raw[d.derived22];delete w[d.derived22]}
    if(d.skipped22)state.origin+=' · уточните '+d.skipped22.map(k=>TsBench.fields[k]?.[0]||k).join(', ');
    const a=resolveTS();
    if(a){
-    for(const k of TsBench.core)if(a.params[k]>0&&!val(k)&&k!==d.derived22)w[k]=String(a.params[k]).replace('.',',');
+    for(const k of TsBench.core)if(a.params[k]>0&&!val(k)&&k!==d.derived22&&!WizardQualityR8.keys.includes(k))w[k]=String(a.params[k]).replace('.',',');
     state.tsData=a.record
+   }
+  }
+  if(d.qualityR8){
+   const restored=WizardQualityR8.read(d.qualityR8,d,within);
+   if(restored){
+    state.qualityR8=restored.calculated;
+    for(const k of WizardQualityR8.keys){
+     if(restored.values[k]===undefined)delete w[k];else w[k]=qText(restored.values[k])
+    }
    }
   }
   if((d.diam||state.passport)&&d.mount!=='rear'&&d.mount!=='flush'&&!isPair(d)){
    for(const k of mountKeys){
     const value=k==='driverDepth'?d.driverDepth??d.depth:d[k];
-    if(Number.isFinite(value)&&(value>0||k==='disp'))w[k]=String(value).replace('.',',')
+    if(within(k,value))w[k]=String(value).replace('.',',')
    }
    state.dims=structuredClone(d.dims||null);state.profile=structuredClone(d.profile15||null);state.surround=d.surround;
    for(const k of coneKeys)if(Number.isFinite(d.profile15?.[k]))w[k]=String(d.profile15[k]).replace('.',',');
    state.mountEst=d.est||''
+  }
+  if(d.profileSketchR10){
+   const {piston,...measurements}=WizardDraftR8.profileSketch(d.profileSketchR10);
+   Object.assign(w,measurements);
+   const knownPiston=d.dims?.piston??piston;
+   if(!state.dims&&['flat','dome'].includes(knownPiston))state.profilePistonR10=knownPiston;
+   state.omitProfileR10=true
   }
   go(0)
  }
@@ -189,13 +206,16 @@ function startPi25(d,grams){
   state.watts=asWatts;state.signalEdited=true;go(0);
   q('_'+(state.watts?(r?'watts':'rated21'):'volts')).focus()
  }
+ const qEnglish=()=>document.documentElement.lang.startsWith('en');
+ const qText=(v,decimals)=>{const text=String(decimals===undefined?v:Number(v.toFixed(decimals)));return qEnglish()?text:text.replace('.',',')};
  function derive(){
-  derived={};const qe=get('qes'),qm=get('qms'),qt=get('qts');
-  if(qe&&qm&&!val('qts'))derived.qts=qe*qm/(qe+qm);
-  if(qt&&qm&&qm>qt&&!val('qes'))derived.qes=qt*qm/(qm-qt);
-  if(qt&&qe&&qe>qt&&!val('qms'))derived.qms=qt*qe/(qe-qt);
-  for(const k of Object.keys(derived))if(!within(k,derived[k]))delete derived[k];
-  return {qe:qe||derived.qes,qm:qm||derived.qms,qt:qe&&qm?qe*qm/(qe+qm):qt}
+  const values=Object.fromEntries(WizardQualityR8.keys.map(k=>[k,get(k)]));
+  derived={};
+  for(const k of WizardQualityR8.keys){
+   const v=WizardQualityR8.candidate(k,values);
+   if(!val(k)&&within(k,v))derived[k]=v
+  }
+  return {qe:values.qes??derived.qes,qm:values.qms??derived.qms,qt:WizardQualityR8.candidate('qts',values)??values.qts}
  }
  function review(){
   const {qe,qm,qt}=derive();
@@ -204,13 +224,39 @@ function startPi25(d,grams){
   return {qe,qm,qt,diff,essential,ebp:get('fs')&&qe?get('fs')/qe:null}
  }
  function signal(){
-  const a=review(),u=Object.keys(derived)[0];
-  for(const k of ['qts','qes','qms'])q('_'+k).placeholder=derived[k]?'≈ '+n(derived[k],3):'—';
-  let s=a.diff?'Qts по Qes и Qms получается '+n(a.qt,3)+'. Проверьте числа.':u?defs[u][0]+' ≈ '+n(derived[u],3)+' по двум другим добротностям.':'';
-  q('Live').innerHTML=esc(s)+(u||a.diff?btn('Fill','Подставить','iwLink'):'');
-  if(q('Fill'))q('Fill').onclick=()=>{
-   const k=u||'qts';state.v[k]=n(a.qt&&k==='qts'?a.qt:derived[k],7);q('_'+k).value=val(k);if(state.tsData){state.raw={...state.tsData.raw};state.tsData=null}signal();clearWarn()
+  const a=review(),u=Object.keys(derived)[0],en=qEnglish();
+  const phrase=(ru,english)=>en?english:ru;
+  const hint=phrase('Нажмите поле или Enter, чтобы принять подсказку.','Click the field or press Enter to use the estimate.');
+  const origins=[];
+  for(const k of WizardQualityR8.keys){
+   const el=q('_'+k),value=derived[k],calculated=state.qualityR8?.[k];
+   if(calculated&&get(k)!==undefined)el.value=WizardQualityR8.display(get(k),en);
+   el.placeholder=value===undefined?'—':'≈ '+qText(value,3);
+   el.dataset.qualityOrigin=!val(k)?'empty':calculated?'calculated':'entered';
+   el.setAttribute('aria-describedby','iwLive');
+   if(value===undefined){el.removeAttribute('aria-keyshortcuts');el.removeAttribute('title')}
+   else{el.setAttribute('aria-keyshortcuts','Enter');el.title=hint}
+   if(get(k)!==undefined)origins.push(defs[k][0]+' '+(calculated?phrase('≈ вычислено','≈ calculated'):phrase('введено','entered')));
+   const accept=()=>{
+    if(val(k)||el.value)return false;
+    derive();
+    if(derived[k]===undefined)return false;
+    state.v[k]=String(derived[k]);(state.qualityR8??={})[k]=true;
+    // Accepting the third Q does not invalidate a measured impedance fit.
+    signal();clearWarn();return true
+   };
+   el.onclick=()=>{accept()};
+   el.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&accept())e.preventDefault()}
   }
+  let msg='';
+  if(a.diff)msg=phrase('По Qes и Qms получается Qts ','Qes and Qms imply Qts ')+qText(a.qt,3)+'. '+phrase('Проверьте исходные значения.','Check the inputs.');
+  else if(u)msg=defs[u][0]+' ≈ '+qText(derived[u],3)+'. '+hint;
+  else if(WizardQualityR8.keys.some(k=>!val(k))){
+   const count=WizardQualityR8.keys.filter(k=>get(k)!==undefined).length;
+   msg=count<2?phrase('Укажите любые две добротности.','Enter any two Q factors.'):
+    phrase('Проверьте значения: Qts должна быть меньше Qes и Qms, а результат — в диапазоне поля.','Check the values: Qts must be below Qes and Qms, and the result must fit the field range.')
+  }
+  q('Live').textContent=[origins.join(' · '),msg].filter(Boolean).join('. ')
  }
  function first(){
   // No request is made until the visitor chooses a link. A downloaded HTML

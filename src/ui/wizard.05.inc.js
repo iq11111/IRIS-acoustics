@@ -14,22 +14,27 @@
   dlg.onpointerdown=e=>{if(!e.target.closest('[data-iw-tip]'))dismiss()};
   q('Help').onclick=()=>{
    const pane=q('Explanation');if(!pane.hidden&&q('Share')){pane.hidden=true;return}
-   const issues=step===0?ask(tKeys.concat('volts')):step===2?ask(mountKeys.concat(coneKeys)):step===3?[q('Preview').innerText]:[adviceData().msg];
+   const issues=step===0?ask(tKeys.concat('volts')):step===2?ask(mountKeys.concat(coneKeys)):step===3?[q('Preview').innerText]:(physicsIssues().length?physicsIssues():[adviceData().msg]);
    const message=['IRIS · '+steps[step],...issues,Object.entries(state.v).filter(([k,v])=>v&&k!=='name').map(([k,v])=>(defs[k]?.[0]||k)+' '+v).join(', ')].join('\n');
    pane.innerHTML='<b>Разберёмся вместе</b><p>'+['Смотрите Fs, Vas, Re и Sd в паспорте одной головки. Для Qts действует 1/Qts = 1/Qes + 1/Qms.','Наведите на шкалу или нажмите «?». Если подсказки расходятся, сравните расчёты ЗЯ и ФИ.','Начните с фланца и глубины. Для точного вытеснения откройте A–G. Профиль заполняйте целиком или пропустите.','Уберите ручную цель, попробуйте другой порт или вернитесь к размерам.'][step]+'</p><p>Для удалённой помощи скопируйте описание и отправьте его тому, кто помогает с расчётом. Ничего не отправляется автоматически.</p><textarea id="iwShare" readonly rows="3"></textarea>'+btn('Copy','Скопировать описание')+'<p><a href="./IRIS-source.zip" download style="color:inherit">Исходный код IRIS Preview</a> · <a href="./LICENSE.txt" target="_blank" rel="noopener noreferrer" style="color:inherit">AGPL-3.0-only</a></p>';
    q('Share').value=message;q('Copy').onclick=async()=>{try{await navigator.clipboard.writeText(message);q('Copy').textContent='Скопировано'}catch{q('Share').select();q('Copy').textContent='Нажмите Ctrl+C'}};
    pane.hidden=false;pane.scrollIntoView({block:'end'})
   };
   allw('[data-w]').forEach(x=>x.oninput=()=>{
-   const k=x.dataset.w;state.v[k]=x.value;if(k==='volts'||k==='watts')state.signalEdited=true;clearWarn();q('Explanation').hidden=true;
+   const k=x.dataset.w;state.v[k]=x.value;if(state.qualityR8)delete state.qualityR8[k];if(k==='volts'||k==='watts')state.signalEdited=true;clearWarn();q('Explanation').hidden=true;
    if(step===0){
     showPower();
     if(!['volts','watts','rated21','name','xmax','pe'].includes(k)){
-     state.kind='';if(state.tsData)state.raw={...state.tsData.raw};state.tsData=null;if(state.origin!=='Учебный пример'){state.origin='Вручную';q('Source').textContent='Ручной ввод · параметры одной головки.'}}
+     if(!state.kindExplicit)state.kind='';if(state.tsData)state.raw={...state.tsData.raw};state.tsData=null;if(state.origin!=='Учебный пример'){state.origin='Вручную';q('Source').textContent='Ручной ввод · параметры одной головки.'}}
     signal()
    }
    if(step===2){
-    if(mountKeys.includes(k)){state.dims=null;state.mount='front';state.mountRef=null}
+    if(mountKeys.includes(k)){
+     // A direct mounting edit invalidates the detailed A–G dimensions, but
+     // it does not turn a measured flat or domed piston into a cone.
+     if(['flat','dome'].includes(state.dims?.piston))state.profilePistonR10=state.dims.piston;
+     state.dims=null;state.mount='front';state.mountRef=null
+    }
     if(coneKeys.includes(k))state.profile=null;
     figure()
    }
