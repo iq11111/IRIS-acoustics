@@ -8,18 +8,18 @@ const BoxTurn25=(()=>{
  const fail=(ru,en)=>{throw Error(T(ru,en))};
  function supported(q){
    return !q.fold&&!q.horn&&!q.bp22&&!q.activePR25&&!q.ortho27&&!q.shape29&&!q.solid18&&
-     !q.twin21&&!q.duo29&&!q.contour29&&!q.foam20&&!q.brace&&!q.stiffeners?.length&&
+     !q.duo29&&!q.contour29&&!q.foam20&&!q.brace&&!q.stiffeners?.length&&
      !q.nosov26&&!q.free&&!q.source13&&q.mount==='front'&&DW29.eligible(q)&&
-     (q.vent?VentedProject.accepts(q):SealedProject.accepts(q))
+     (q.twin21?ArrayProject.multi(q):q.vent?VentedProject.accepts(q):SealedProject.accepts(q))
  }
  function turn(q,right){
    if(!supported(q)){
      if(q.fold==='qw')fail('После поворота канал ЧВ вышел бы из плоскости XZ. Вертикальный тракт не поддерживается.',
        'The QW path would leave the XZ plane. Vertical routing is unsupported.');
-     fail('Доступно для прямоугольного ЗЯ или ФИ с одной прямой круглой трубой без раструбов. Нужна одна круглая головка наружного монтажа без распорок и облицовки.',
-       'Use a rectangular sealed box or a single straight round unflared vent, one surface-mounted round driver, no braces or lining.')
+     fail('Доступно для прямоугольного ЗЯ или ФИ с одной прямой круглой трубой без раструбов. Нужны 1–10 одинаковых круглых головок наружного монтажа без распорок и облицовки.',
+       'Use a rectangular sealed box or a single straight round unflared vent, 1–10 identical surface-mounted round drivers, no braces or lining.')
    }
-   const n={...q,w:q.h,h:q.w};
+   let n={...q,w:q.h,h:q.w};
    function mount(face,u,v){
      const [x,y,z]=PR25.pos(q,{face,u,v}),[i,j,k]=PR25.dirs[face];
      const normal=right?[-j,i,k]:[j,-i,k];
@@ -28,7 +28,17 @@ const BoxTurn25=(()=>{
      const [a,b]=DW29.axes(wall);
      return [wall,xyz[a],xyz[b]]
    }
-   [n.driverWall29,n.x,n.y]=mount(DW29.key(q),q.x,q.y);
+   if(q.twin21){
+     // Validate the raw record first. coords deliberately strips non-placement
+     // fields and a missing face means front independently for each driver.
+     Drivers29.clean(q.twin21);
+     const pts=Drivers29.coords(q).map(d=>{
+       const [driverWall29,x,y]=mount(Drivers29.face(d),d.x,d.y);
+       return {driverWall29,x,y}
+     });
+     n=Drivers29.assign(n,pts);
+     Drivers29.clean(n.twin21)
+   }else [n.driverWall29,n.x,n.y]=mount(DW29.key(q),q.x,q.y);
    if(q.vent)[n.portWall26,n.px,n.py]=mount(q.portWall26||'front',q.px,q.py);
    return n
  }
@@ -43,6 +53,8 @@ const BoxTurn25=(()=>{
        fail('Труба не помещается без изменения параметров.','Tube would require resizing or relocation.')
    }
    const r=solveModel(working(q));
+   if(q.twin21&&r.engine3b!==ArraySI.model)
+     fail('Не подтверждён расчёт массива.','Driver array calculation unavailable.');
    if(!(r.net>0&&r.rows?.length&&(q.vent?r.fb:r.fc)>0))
      fail('Проверьте объём и настройку.','Check net volume and tuning.');
    return r
@@ -56,7 +68,23 @@ const BoxTurn25=(()=>{
  }
  const face=f=>T(PR25.names[f],f);
  const num=x=>T(fmt(x,2),x.toFixed(2));
+ // Separate wall views keep coincident front projections distinguishable.
+ function groupCard(q,title){
+   const heads=Drivers29.coords(q).map((d,i)=>({wall:Drivers29.face(d),u:d.x,v:d.y,r:q.cut/2,id:i+1}));
+   if(q.vent)heads.push({wall:q.portWall26||'front',u:q.px,v:q.py,r:Bell29.bore(q)/2,id:0});
+   const views=[...new Set(heads.map(d=>d.wall))].map(f=>{
+     const [w,h]=PR25.dims(q,f),items=heads.filter(d=>d.wall===f);
+     const size=Math.max(w,h)*.05;
+     return '<b>'+face(f)+'</b><svg aria-hidden="true" data-wall27="'+f+'" viewBox="0 0 '+w+' '+h+'" style="height:auto;max-height:155px">'+
+       '<rect width="'+w+'" height="'+h+'" fill="none" stroke="currentColor" stroke-width="'+size*.35+'"/>'+
+       items.map(({id,u,v,r})=>'<circle data-mount27="'+id+'" cx="'+u+'" cy="'+v+'" r="'+r+'" fill="'+(id?'#08766f':'#a65300')+'"/>'+
+         '<text x="'+u+'" y="'+v+'" text-anchor="middle" dominant-baseline="central" font-size="'+Math.min(size*1.5,r)+'" fill="white">'+(id||'P')+'</text>').join('')+
+       '</svg><p>'+items.map(d=>(d.id?'№'+d.id:T('Труба','Tube'))+' · '+num(d.u)+' × '+num(d.v)).join('<br>')+'</p>'
+   });
+   return '<div><b>'+title+'</b><p>'+[q.w,q.h,q.d].map(num).join(' × ')+'</p>'+views.join('')+'</div>'
+ }
  function card(q,title){
+   if(q.twin21)return groupCard(q,title);
    const pad=Math.max(q.w,q.h)*.055;
    const item=(f,u,v,r,col)=>{
      const [x,y]=PR25.pos(q,{face:f,u,v});
@@ -80,8 +108,10 @@ const BoxTurn25=(()=>{
      modal(right?T('Положить направо','Lay on right side'):T('Положить налево','Lay on left side'),
        '<div class="rog3e" id="turnPreview25" translate="no"><b>'+T('Новый низ — ','New bottom — ')+face(bottom)+
        T(' · верх — ',' · top — ')+face(top)+'</b><p>'+
+       (q.twin21?T('Центры на стенках от краёв корпуса, мм. Фасад и тыл X/Y, боковины Z/Y, крышка и дно X/Z. Номера и подключение сохраняются.',
+         'Centres from box edges in mm. Front and rear X/Y, sides Z/Y, lid and base X/Z. Driver order and wiring stay fixed.'):
        T('Вид спереди. Бирюзовый — динамик, оранжевый — труба. На кромках отмечены центры. Ш × В × Г и координаты на стенке, мм.',
-         'Front view. Teal driver, orange tube. Edge dots mark centres. W × H × D and wall coordinates in mm.')+
+         'Front view. Teal driver, orange tube. Edge dots mark centres. W × H × D and wall coordinates in mm.'))+
        '</p><div class="rogPair">'+card(q,T('Сейчас','Current'))+card(b,T('После поворота','Rotated'))+'</div><p>'+
        T('Крышка и дно перекрывают боковины. Размеры заготовок пересчитаны по этой схеме. Слушатель остаётся на месте, АЧХ может измениться.',
          'Lid and base cap the sides. Blanks are resized for these joints. The listener stays fixed. Response may change.')+

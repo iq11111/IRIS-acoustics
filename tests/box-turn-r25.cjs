@@ -3,9 +3,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const SealedProject=require('../src/core/sealed-project.cjs'),VentedProject=require('../src/core/vented-project.cjs');
-const files=['core/radiator.01.inc.js','core/measurement.01.inc.js','geometry/driver-wall.01.inc.js','ui/box-turn.inc.js'];
+const files=['core/drivers.inc.js','core/radiator.01.inc.js','core/measurement.01.inc.js','geometry/driver-wall.01.inc.js','ui/box-turn.inc.js'];
 const {turn}=vm.runInNewContext(files.map(x=>fs.readFileSync(path.join(__dirname,'../src',x),'utf8')).join('\n;')+'\n;BoxTurn25',
-  {SealedProject,VentedProject,document:{documentElement:{lang:'en'}}});
+  {SealedProject,VentedProject,ArrayProject:require('../src/core/ema-project.cjs'),document:{documentElement:{lang:'en'}}});
 const base=require('./box-turn-r25.json').params;
 function near(a,b,e=1e-10){assert(Math.abs(a-b)<e,a+' vs '+b)}
 const axis={front:[2,-1,0,1],back:[2,1,0,1],left:[0,-1,2,1],right:[0,1,2,1],top:[1,-1,0,2],bottom:[1,1,0,2]};
