@@ -4548,9 +4548,23 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       line(at(u,v),at(U,V),'white',4);
       line(at(u,v),at(U,V),'#b20c78',2)
     }
+    for(const {color,text,segment:[x,y,X,Y]} of out.measures){
+      const A=at(x,y),B=at(X,Y),len=Math.hypot(A[0]-B[0],A[1]-B[1]);
+      const theta=Math.atan2(B[1]-A[1],B[0]-A[0]);
+      g.save();g.translate(...A);g.rotate(theta);
+      g.beginPath();g.moveTo(0,0);g.lineTo(len,0);
+      for(const u of [0,len]){g.moveTo(u,-5);g.lineTo(u,5)}
+      g.strokeStyle='#fff';g.lineWidth=5;g.stroke();g.strokeStyle=color;g.lineWidth=2.5;g.stroke();
+      g.font='bold 12px system-ui';g.textAlign='center';
+      if(len>=g.measureText(text).width+9){
+        g.translate(len/2,0);if(Math.abs(theta)>Math.PI/2)g.rotate(Math.PI);
+        g.strokeStyle='#fff';g.lineWidth=3;g.strokeText(text,0,-9);g.fillStyle=color;g.fillText(text,0,-9)
+      }
+      g.restore()
+    }
     g.restore();
     const tx=Math.max(0,Math.min(W,center[0]));
-    const ty=Math.min(H-33,Math.max(31,center[1]<92?center[1]+62:center[1]-53));
+    const ty=out.measures.length?(center[1]<H/2?H-50:21):Math.min(H-33,Math.max(31,center[1]<92?center[1]+62:center[1]-53));
     for(const [i,msg] of [caption,clearance].entries()){
       const y0=ty+27*i;
       portText26([tx,y0+30],msg,!!why)

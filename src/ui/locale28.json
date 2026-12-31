@@ -176,7 +176,12 @@
       "guide.axis": "ось",
       "guide.free": "свободно",
       "guide.gap": "Фланец до края",
-      "guide.blocked": "Конфликт"
+      "guide.blocked": "Конфликт",
+      "guide.equal": "равные интервалы",
+      "guide.fields": "Поля",
+      "guide.all": "Все",
+      "guide.mixed": "Поле и просвет",
+      "guide.gaps": "Просветы"
     }
   },
   {
@@ -356,7 +361,12 @@
       "guide.axis": "axis",
       "guide.free": "free",
       "guide.gap": "Rim to edge",
-      "guide.blocked": "Blocked"
+      "guide.blocked": "Blocked",
+      "guide.equal": "equal spacing",
+      "guide.fields": "Margins",
+      "guide.all": "All",
+      "guide.mixed": "Margin and gap",
+      "guide.gaps": "Gaps"
     }
   }
 ]

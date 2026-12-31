@@ -38,6 +38,31 @@ const DrawingDrag34=(()=>{
    DriverGuides35.controls();
    const lines=root.querySelector('[data-guide35]');
    const svg=root.querySelector('svg'),status=root.lastElementChild,ghost=svg.lastElementChild;
+   const marks=document.createElementNS(svg.namespaceURI,'g');
+   marks.style.pointerEvents='none';marks.setAttribute('data-gaps36','');svg.append(marks);
+   function paint(parts){
+     const s=svg.getScreenCTM().a;
+     if(!(s>0))return;
+     for(const {segment:[x,y,X,Y],color,kind,text} of parts){
+       const horizontal=y===Y,len=Math.hypot(X-x,Y-y)*s;
+       const add=(tag,attrs)=>{
+         const el=document.createElementNS(svg.namespaceURI,tag);
+         for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+         marks.append(el);return el
+       };
+       const l=x-a.dx,t=y-a.dy,r=X-a.dx,b=Y-a.dy;
+       const u=horizontal?0:5/s,v=horizontal?5/s:0;
+       const d='M'+l+' '+t+'L'+r+' '+b+'M'+(l-u)+' '+(t-v)+'l'+2*u+' '+2*v+'M'+(r-u)+' '+(b-v)+'l'+2*u+' '+2*v;
+       for(const w of [5,2.5])add('path',{d,stroke:w===5?'white':color,'stroke-width':w/s,fill:'none'});
+       // Actual endpoints stay in panel mm. Narrow runs use the shared legend.
+       if(len>=text.length*8+9){
+         const cx=(l+r)/2,cy=(t+b)/2;
+         add('text',{x:cx,y:cy-10/s,'text-anchor':'middle','font-size':12/s,'font-weight':700,
+           transform:horizontal?'':'rotate(-90 '+cx+' '+cy+')',fill:color,stroke:'white','stroke-width':3/s,
+           'paint-order':'stroke','data-interval36':kind}).textContent=text
+       }
+     }
+   }
    const xy=(u,v)=>'X '+mm(u)+' · Y '+mm(v)+' '+unit;
    function show(n,x,y,msg,bad=false){
      status.textContent='№'+n+' · '+T('blank')+' '+xy(x,y)+(a.dx?' · '+T('box')+' '+xy(x+a.dx,y+a.dy):'')+' — '+msg;
@@ -58,7 +83,7 @@ const DrawingDrag34=(()=>{
      const start=point(e);
      function preview(v,ctrl=v.ctrlKey){
        last=v;
-       lines.setAttribute('d','');
+       marks.replaceChildren();lines.setAttribute('d','');
        if(!svg.isConnected||p!==source||sheet!=='drawing'||!svg.getScreenCTM()){idle(h,T('cancel'));return}
        const end=point(v);
        if(Math.hypot(v.clientX-e.clientX,v.clientY-e.clientY)<2){
@@ -67,7 +92,7 @@ const DrawingDrag34=(()=>{
        const out=session.read(original.x+end.x-start.x,original.y+end.y-start.y,svg.getScreenCTM(),ctrl);
        const {x,y,why}=out,u=x-a.dx,b=y-a.dy;
        lines.setAttribute('d',out.lines.map(([x0,y0,x1,y1])=>'M'+(x0-a.dx)+' '+(y0-a.dy)+'L'+(x1-a.dx)+' '+(y1-a.dy)).join(''));
-       ghost.style.display='block';ghost.style.color=why?'#b02d20':'#086795';
+       paint(out.measures);ghost.style.display='block';ghost.style.color=why?'#b02d20':'#086795';
        ghost.setAttribute('transform',at(u,b));
        ghost.firstElementChild.setAttribute('d','M'+(-u)+' 0H0V'+(-b));
        refusal=why&&irisLanguage.english?T('invalid'):why;
@@ -78,7 +103,7 @@ const DrawingDrag34=(()=>{
        cancel=null;svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=null;
        window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',key,true);window.removeEventListener('blur',abort);
        if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
-       lines.setAttribute('d','');g.style.opacity='';ghost.style.display='none'
+       marks.replaceChildren();lines.setAttribute('d','');g.style.opacity='';ghost.style.display='none'
      }
      function abort(){stop();idle(h,T('cancel'))}
      function key(v){
