@@ -23,6 +23,16 @@ if not __debug__:
     raise RuntimeError("Assertions are required")
 a,b,c,d=[m["input"] for m in fixtures[:4]]
 bad=[]
+slot=deepcopy(a)
+slot['ducts'][0]['geometry']=dict(kind='face-slot',width_m=.08,height_m=.045,length_m=.18,end_over_d=.732)
+validator.validate(slot)
+for bad_key in ['width_m','height_m','length_m']:
+    y=deepcopy(slot)
+    y['ducts'][0]['geometry'][bad_key]=0
+    bad.append(y)
+y=deepcopy(b)
+y['ducts'][0]=slot['ducts'][0]
+bad.append(y)
 for item,key,value in [(a,"schema","v29"),(a,"heads",[]),(b,"ducts",a["ducts"]),
                        (c,"ducts",b["ducts"]),(d,"connection","single"),
                        (d,"heads",a["heads"]),(b,"listener",{}),(d,"version",2)]:
@@ -54,4 +64,4 @@ g["contour"]={"height_m":.24,"depth_m":.32,"cutArea_m2":.0473}
 validator.validate(alt)
 for item in bad:
     assert not validator.is_valid(item)
-print("Draft 2020-12:",len(fixtures)+2,"valid,",len(bad),"invalid. Runtime checks additional physical invariants.")
+print("Draft 2020-12:",len(fixtures)+3,"valid,",len(bad),"invalid. Runtime checks additional physical invariants.")

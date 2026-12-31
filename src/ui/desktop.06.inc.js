@@ -75,7 +75,7 @@
    lines.splice(1,0,[window.irisLanguage?.english?'Top / bottom':'Верх / низ',
      [edges.top,edges.bottom].map(e=>n18(e.length,2)).join(' / ')+' мм'])
   }
-  if(p.bp22)lines.push(['Перегородка',l(r?.bp22?.panel)],['Трубы',l(r?.portLitres)],['Передняя поправка',l(p.bp22.extra)],['Задняя камера',l(r?.bp22?.rear.V)],['Передняя камера',l(r?.bp22?.front.V)]);
+  if(p.bp22)lines.push(['Перегородка',l(r?.bp22?.panel)],[BPPort41.active(p)?'Порт':'Трубы',l(r?.portLitres)],['Передняя поправка',l(p.bp22.extra)],['Задняя камера',l(r?.bp22?.rear.V)],['Передняя камера',l(r?.bp22?.front.V)]);
   if(p.activePR25)lines.push(['ПИ × '+p.pr25.n,l(p.pr25.n*p.pr25.disp)],['Груз на каждый',fmt(p.pr25.add)+' г'],...p.pr25.spots.map((s,i)=>['ПИ '+(i+1)+' · '+PR25.names[s.face],'U '+fmt(s.u)+' / V '+fmt(s.v)+' мм']));
   if(p.fold)lines.push(['Перегородки',l(g?.wood)]);
   if(p.vent){

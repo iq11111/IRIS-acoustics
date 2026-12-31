@@ -118,10 +118,15 @@ function bp22Clean(b){
   if(!Number.isFinite(b[k])||b[k]<a||b[k]>z)throw Error('Проверьте поле бандпасса '+k);
   out[k]=b[k];
  }
+ if(b.slot41)out.slot41={...b.slot41};
  return out
 }
 function bp22Default(q,order){
- if(q.bp22&&[4,6].includes(order))return {...q,bp22:{...q.bp22,order}};
+ if(q.bp22&&[4,6].includes(order)){
+   if(order===6&&BPPort41.active(q))throw Error(BPPort41.T('unavailable'));
+   const b={...q.bp22,order};if(order===6)delete b.slot41;
+   return {...q,bp22:b}
+ }
  // This is a geometric starter, not a purported optimal alignment.
  const {t,diam:A}=q,df=Math.min(300,Math.max(25,Math.round(A*.27))),dr=Math.round(df*.84);
  const h=Math.min(3000,Math.ceil(Math.max(100,2*t+1.12*A,2*t+df+25)));
@@ -156,6 +161,9 @@ function bp22Fault(q,g=bp22Layout(q)){
   const issue=Frame29.mounted({...q,t:0},g.Z,g.H,{x:g.Z/2,y:g.H/2});
   if(issue)return issue
  }else if(Math.min(g.H,g.Z)<Math.max(q.diam,q.cut||0))return 'Динамик не помещается на перегородке. Увеличьте высоту или глубину.';
+ if(g.front.slot){
+   const why=BPPort41.scope(q)||BPPort41.fault(q,g);if(why)return why
+ }
  for(const a of [g.front,g.rear]){
   const front=a===g.front,name=front?'Передняя камера':'Задняя камера';
   if(a.width<=0||a.V<=0)return name+' не имеет свободного объёма. '+(front?'Увеличьте ширину короба.':'Отодвиньте перегородку вправо.');
@@ -203,15 +211,16 @@ function bp22Editor(){
   return '<label class="field">'+label+'<div class="entry"><input type="number" step="any" min="'+a+'" max="'+z+'" required data-bp="'+k+'" id="bp22_'+k+'" value="'+b[k]+'"><span>'+u+'</span></div></label>'
  };
  return group('Размеры корпуса','<div id="bp22warning" role="status"></div><div class="grid">'+gridB()+'</div>'+
- '<p>Тяните за стенку, перегородку или трубу. Щёлкните по детали для точного ввода. За свободное поле можно вращать короб.</p>'+
+ (BPPort41.active(p)?'<p translate="no">'+BPPort41.T('hint')+'</p>':'<p>Тяните за стенку, перегородку или трубу. Щёлкните по детали для точного ввода. За свободное поле можно вращать короб.</p>')+
  '<div id="bp29info"><div id="bp22readr"></div><div id="bp22readf"></div></div>'+
  '<details class="bp22loss"><summary>Вытеснение, торцы и потери</summary><div class="grid">'+fieldB('extra','Спереди ±','л')+field('brace').replace('Распорки','Распорки сзади')+
- fieldB('end','Поправка','×D')+fieldB('qf','QL передней','')+fieldB('qr','QL задней','')+fieldB('pf','Qp спереди','')+(b.order===6?fieldB('pr','Qp сзади',''):'')+
+ (BPPort41.active(p)?'':fieldB('end','Поправка','×D'))+fieldB('qf','QL передней','')+fieldB('qr','QL задней','')+(BPPort41.active(p)?'':fieldB('pf','Qp спереди',''))+(b.order===6?fieldB('pr','Qp сзади',''):'')+
  '</div><p>Корзина вычтена сзади. Спереди задайте вычет со знаком плюс или добавочный объём под конусом со знаком минус. QL задаёт потери камеры, Qp — трубы. Чем меньше Q, тем сильнее потери.</p></details>'+
- '<small id="bp3dNetwork" translate="no"></small><div id="bp22band"></div><button id="bp22about" type="button" class="outline full">Как читать результат</button>')
+ '<small id="bp3dNetwork" translate="no"></small><div id="bp22band"></div><button id="bp22about" type="button" class="outline full">Как читать результат</button>')+(b.order===4?BPPort41.panel():'')
  function gridB(){return field('w')+field('h')+field('d')+field('t')+field('airlimit')}
 }
 function bp22Bind(){
+ BPPort41.bind();
  for(const el of all('#editor input[data-bp]')){
   const k=el.dataset.bp;
   el.onfocus=()=>{el.dataset.initial='1';el.select()};
@@ -253,7 +262,7 @@ function bp22Target(type,key){
   q.x=q.w/2;
   message=message||bp22Fault(q)||bp29Conflict(q);
   const a=bp22Layout(q)[front?'front':'rear'];
-  $('bp22test').textContent=message||('Корпус '+fmt(q.w,1)+' мм · '+fmt(a.V,2)+' л'+(a.D?' · L '+fmt(a.L,1)+' мм · Fb '+fmt(a.fb,1)+' Гц':''));
+  $('bp22test').textContent=message||('Корпус '+fmt(q.w,1)+' мм · '+fmt(a.V,2)+' л'+(a.area?' · L '+fmt(a.L,1)+' мм · Fb '+fmt(a.fb,1)+' Гц':''));
   apply.disabled=!!message;
   apply.onclick=()=>{if(!message){$('dialog').close();replace(q)}}
  }
@@ -267,10 +276,11 @@ function bp22Band(r){
 function bp22Stats(){
  if(!$('bp22warning')||!p.bp22)return;
  const g=bp22Layout(p),warn=bp22Fault(p,g);
+ BPPort41.sync(g,warn);
  $('bp22warning').textContent=warn;
  $('bp22warning').hidden=!warn;
  for(const [id,a] of [['f',g.front],['r',g.rear]]){
-  $('bp22read'+id).textContent=(id==='f'?'Передняя':'Задняя')+' · '+(a.V>0?fmt(a.V,2)+' л':'—')+' · '+(a.D?'Fb '+bp22Hz(a.fb)+(result?' · '+fmt(valueAt(result,id==='f'?'airF':'airR'),2)+' м/с':''):'закрыта');
+  $('bp22read'+id).textContent=(id==='f'?'Передняя':'Задняя')+' · '+(a.V>0?fmt(a.V,2)+' л':'—')+' · '+(a.area?'Fb '+bp22Hz(a.fb)+(result?' · '+fmt(valueAt(result,id==='f'?'airF':'airR'),2)+' м/с':''):'закрыта');
  }
  $('bp22band').textContent=result?.bp22?bp22Band(result):'';
  const label=$('bp3dNetwork'),view=result?.chambers3d;
@@ -288,6 +298,7 @@ function bp22Stats(){
  }
 }
 function bp22Physics(){
+ if(BPPort41.active(p))return '<p translate="no">'+BPPort41.T('rule')+' · C = γV/(ρc²), M = ρ(L + ΔL)/S, R = 2π Fb M/Qp, Fb = 1/(2π√(MC))</p>';
  return '<p>Динамик нагружен с двух сторон. Удлинение трубы повышает инерцию воздуха и обычно снижает Fb. Положение перегородки меняет объёмы в противоположных направлениях. В БП‑6 при равных давлениях в противофазе появляется провал.</p>'+
  '<p>Линейная оценка для малых сигналов в дальней зоне портов. В каждой полости применяется схема Тиля — Смолла. Методика потерь описана в работе R. H. Small, Vented-Box Loudspeaker Systems, Part I, JAES 21, 1973. Нужны Fs, Qes, Qms, Re, Vas, Sd, размеры камер и труб. Для уточнения задайте Le, вытеснения и потери по замеру.</p>'+
  '<p>C = γV/(ρc²), M = ρ(L + kD)/S, Fb = 1/(2π√(MC)). Трубы прямые, стенка 3 мм. k — суммарная поправка торцов. Потери трубы R = ωbM/Qp, камеры G = ωbC/QL, для закрытой опорная частота Fs. Qa и γ одинаковы для двух камер. QL и Qp оценочные, потери не излучают.</p>'+
@@ -300,27 +311,29 @@ function bp22Report(){
  const s1=(x,u=' л')=>fmt(x,2)+u;
  return '<p><b>'+bp22Name(p)+'</b> · '+bp22Band(r)+' · компактная модель до '+bp22Hz(r.chambers3d.compact_Hz)+' · окно поиска полосы до '+bp22Hz(r.limitHz)+'.</p>'+
  table(['Камера','Справа · перед','Слева · тыл'],[
- ['Брутто',s1(g.front.gross),s1(g.rear.gross)],['Труба внутри',s1(g.front.port),s1(g.rear.port)],
+ ['Брутто',s1(g.front.gross),s1(g.rear.gross)],[g.front.slot?'Порт внутри':'Труба внутри',s1(g.front.port),s1(g.rear.port)],
  ['Нетто',s1(g.front.V),s1(g.rear.V)],['Fb',bp22Hz(g.front.fb),bp22Hz(g.rear.fb)],
- ['Зазор трубы',s1(g.front.gap,' мм'),g.rear.D?s1(g.rear.gap,' мм'):'—'],
+ [g.front.slot?'Зазор порта':'Зазор трубы',s1(g.front.gap,' мм'),g.rear.D?s1(g.rear.gap,' мм'):'—'],
  ['Первая мода',...([g.front,g.rear].map(a=>bp22Hz(p.speed*500/Math.max(a.width,g.H,g.Z))))],
  ['QL',g.front.ql,g.rear.ql],['Qp',g.front.qp,g.rear.D?g.rear.qp:'—']])+
- '<p>Перегородка '+s1(g.panel)+' · вычет сзади '+s1(p.disp+p.brace)+' · поправка спереди '+s1(p.bp22.extra)+'. При двух трубах на графике скорости показан максимум. Без сравнения видны обе кривые, зелёная для передней трубы и синяя для задней. В CSV они записаны отдельно.</p>'
+ (g.front.slot?'<p translate="no">'+BPPort41.info(p,g)+' · '+BPPort41.T('rule')+'</p>':'')+
+ (g.front.slot?'':'<p>Перегородка '+s1(g.panel)+' · вычет сзади '+s1(p.disp+p.brace)+' · поправка спереди '+s1(p.bp22.extra)+'. При двух трубах на графике скорости показан максимум. Без сравнения видны обе кривые, зелёная для передней трубы и синяя для задней. В CSV они записаны отдельно.</p>')
 }
 function bp22Issues(){
  const b=result?.bp22,out=[],add=(s,level='warn',target='box')=>out.push({s,level,bp22:target});
  addRibWarnings(out,p);
  if(!b){add(bp22Fault(p)||'Проверьте параметры модели.','bad');return out}
  const rows=result.rows.filter(a=>a.f<=result.limitHz);
- for(const [k,v,n,u] of [['exc',p.xmax,'Ход','мм'],['power',p.pe,'Нагрев Re','Вт'],['airF',p.airlimit,'Передняя труба','м/с'],['airR',p.airlimit,'Задняя труба','м/с']]){
+ for(const [k,v,n,u] of [['exc',p.xmax,'Ход','мм'],['power',p.pe,'Нагрев Re','Вт'],['airF',p.airlimit,b.front.slot?BPPort41.T('slot'):'Передняя труба','м/с'],['airR',p.airlimit,'Задняя труба','м/с']]){
   const a=rows.reduce((m,z)=>z[k]>m[k]?z:m);
-  if(v>0&&a[k]>v)add(n+' · '+fmt(a[k],1)+' '+u+' при '+bp22Hz(a.f)+' выше порога '+fmt(v)+'. Уменьшите сигнал'+(k.startsWith('air')?' или увеличьте Ø и пересчитайте Fb.':'.'),'warn','signal')
+  if(v>0&&a[k]>v)add(n+' · '+fmt(a[k],1)+' '+u+' при '+bp22Hz(a.f)+' выше порога '+fmt(v)+'. Уменьшите сигнал'+(k.startsWith('air')&&b.front.slot?' или увеличьте сечение и пересчитайте Fb.':k.startsWith('air')?' или увеличьте Ø и пересчитайте Fb.':'.'),'warn','signal')
  }
  for(const [n,a] of [['Передняя',b.front],['Задняя',b.rear]])if(a.D){
   if(a.gap<a.D)add(n+' труба ближе одного диаметра к стенке. Увеличьте глубину и проверьте Fb по замеру.');
   if(a.fb>result.limitHz)add(n+' настройка выше применимого диапазона. Пересмотрите геометрию.');
   if(a.free<a.D/2)add(n+' труба близко к стенке. Проверьте концевую поправку по замеру.')
  }
+ if(b.front.slot&&b.front.fb>result.limitHz)add('Передняя настройка выше применимого диапазона. Пересмотрите геометрию.');
  if(!b.rear.D&&cooling.minGap<p.ventMin)add('Мал зазор за магнитом. Увеличьте ширину задней камеры.');
  if(b.split)add('В полосе есть провал ниже −3 дБ. Границы показаны для сильнейшего пика.');
  if(b.cancelled)add('Полное гашение. Фаза, задержка и полоса не определены. −240 дБ — численный порог отображения.');
@@ -335,7 +348,7 @@ function bp22Details(errors){
  if(page==='layout')html+=parts();
  else if(page==='limits'&&r){
   const useful=r.rows.filter(z=>z.f<=r.limitHz);
-  const lim=[['Ход','exc',p.xmax,'мм'],['Нагрев Re','power',p.pe,'Вт'],['Передняя труба','airF',p.airlimit,'м/с']];
+  const lim=[['Ход','exc',p.xmax,'мм'],['Нагрев Re','power',p.pe,'Вт'],[r.bp22.front.slot?BPPort41.T('slot'):'Передняя труба','airF',p.airlimit,'м/с']];
   if(p.bp22.order===6)lim.push(['Задняя труба','airR',p.airlimit,'м/с']);
   html+=table(['Пики до '+bp22Hz(r.limitHz),'Значение','Частота','Порог'],lim.map(([n,k,v,u])=>{
    const a=useful.reduce((m,z)=>z[k]>m[k]?z:m);return [n,fmt(a[k],2)+' '+u,bp22Hz(a.f),v||'—']
@@ -349,6 +362,13 @@ function bp22Parts(only){
  const {w,h,t,d,cut}=p,{front,rear,H,Z}=bp22Layout(p),rows=[
   ['Фасад и задняя',2,w,h],['Верх и дно',2,w,Z],['Боковины',2,Z,H],['Перегородка БП',1,Z,H]
  ];
+ if(front.slot){
+   const s=front.slot;
+   rows.push([BPPort41.T('plates')+' A',2,s.width+2*t,s.length-t],[BPPort41.T('plates')+' B',2,s.height,s.length-t]);
+   if(only)return rows;
+   return '<p translate="no">'+BPPort41.T('blocked')+'</p>'+table(['Деталь · '+fmt(t)+' мм','Размер, мм','Кол-во'],rows.map(([k,n,x,y])=>[k,fmt(x,2)+' × '+fmt(y,2),n]))+
+     '<p translate="no">'+BPPort41.info(p,bp22Layout(p))+'</p>'
+ }
  if(only)return rows;
  return table(['Деталь · '+fmt(t)+' мм','Размер, мм','Кол-во'],rows.map(([k,n,x,y])=>[k,fmt(x,1)+' × '+fmt(y,1),n]))+
  '<p>Перегородка перпендикулярна фасаду. Левая грань на '+fmt(t+rear.width,1)+' мм от левого края. Центр выреза перегородки от её переднего верхнего угла '+fmt(Z/2,1)+' × '+fmt(H/2,1)+' мм. '+(p.contour29?'Вырез '+FrameSheets29.desc(p.contour29.cut)+' мм.':cut?'Вырез Ø '+fmt(cut,1)+' мм.':'Уточните Ø выреза по чертежу головки.')+' Магнит направлен влево. Монтаж относительно правой плоскости · '+offsetLabel(p.mount)+'.</p>'+
@@ -470,6 +490,10 @@ function bp22Plan(q){
   text(ax,ay-136,label);rect(x,y,W*k,H*k);fn(x,y,k);text(ax,ay+146,s)
  }
  project(239,170,w,h,fmt(w,1)+' × '+fmt(h,1)+' мм','Фасад',(x,y,k)=>{
+  if(front.slot){
+    const {width,height}=front.slot;
+    rect(x+k*(front.x-width/2),y+k*(front.y-height/2),k*width,k*height,'#aae0d7')
+  }
   for(const a of [front,rear])if(a.D)circle(x+k*a.x,y+k*a.y,k*(a.D/2+3));
  });
  project(717,170,Z,H,fmt(Z,1)+' × '+fmt(H,1)+' мм','Перегородка · со стороны конуса',(x,y,k)=>{
@@ -479,6 +503,11 @@ function bp22Plan(q){
  project(239,520,w,d,'Левая грань перегородки · X '+fmt(cut,1)+' мм','Горизонтальный разрез',(x,y,k)=>{
   rect(x+t*k,y+t*k,(w-2*t)*k,(d-2*t)*k,'white');
   rect(x+cut*k,y+t*k,t*k,Z*k,'#ecd19d');
+  if(front.slot){
+    rect(x+k*(front.x-front.slot.width/2),y+(d-front.L)*k,front.slot.width*k,front.L*k,'#aae0d7');
+    for(const [u,v,z,U,V,K] of front.slot.boards)if(v<front.y&&V>front.y)
+      rect(x+u*k,y+(d-K)*k,(U-u)*k,(K-z)*k,'#ecd19d')
+  }
   for(const a of [rear,front])if(a.D)rect(x+k*(a.x-a.D/2-3),y+(d-a.L)*k,(a.D+6)*k,a.L*k,a===front?'#aae0d7':'#aacfea');
   rect(x+(cut+t-q.depth)*k,520-q.diam*k*.24,Math.max(0,q.depth-t)*k,k*q.diam*.48,'#678093');
   const span=q.contour29?2*Frame29.ext(q.contour29.frame,q.contour29.angle)[0]:q.diam;
@@ -494,7 +523,7 @@ function bp22Plan(q){
 let bp29Visible=false;
 function bp29Snap(node){
  if(!node.bp29PreviousTitle)node.bp29PreviousTitle=node.getAttribute('aria-label');
- node.setAttribute('aria-label','Бандпасс. Потяните стенку, перегородку или трубу. Выберите деталь для точного ввода.')
+ node.setAttribute('aria-label',BPPort41.active(p)?BPPort41.T('hint'):'Бандпасс. Потяните стенку, перегородку или трубу. Выберите деталь для точного ввода.')
 }
 function bp29Ribs(q,front){
  return (q.stiffeners||[]).reduce((v,r)=>{
@@ -503,6 +532,7 @@ function bp29Ribs(q,front){
  },0)
 }
 function bp29Conflict(q){
+ if(BPPort41.active(q)&&q.stiffeners?.length)return BPPort41.T('scope');
  for(let i=0;i<(q.stiffeners||[]).length;i++){
   const e=ribProblem(q,i);if(e)return 'Ребро №'+(i+1)+' · '+e
  }
@@ -544,7 +574,7 @@ function bp29Exact(key){
  const form=$('bp29form'),entry=$('bp29num');
  const test=()=>{
    const r=bp29Build(src,key,entry.valueAsNumber,pipe?$('bp29diam').valueAsNumber:undefined);
-   const desc=c=>fmt(c.V,2)+' л'+(c.D?' · '+bp22Hz(c.fb):'');
+   const desc=c=>fmt(c.V,2)+' л'+(c.area?' · '+bp22Hz(c.fb):'');
    $('bp29preview').textContent=r.error||('Задняя '+desc(r.geometry.rear)+' / передняя '+desc(r.geometry.front));
    $('bp29apply').disabled=!!r.error;
    return r

@@ -12,6 +12,13 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
     // The editor format has no routing fields. Never silently discard a
     // bridge, alternate diaphragm, loss model or future module setting.
     const keys=['order','rear','df','dr','lf','lr','qf','qr','pf','pr','end','extra'];
+    if(Object.hasOwn(b,'slot41')){
+      const s=b.slot41;
+      if(b.order!==4||!s||Array.isArray(s)||typeof s.active!=='boolean'||
+         Object.keys(s).length!==6||![['width',1,3000],['height',1,3000],['length',3,3000],
+         ['end',.1,2],['qp',.2,1000]].every(([k,l,h])=>Object.hasOwn(s,k)&&Number.isFinite(s[k])&&s[k]>=l&&s[k]<=h))return null;
+      keys.push('slot41')
+    }
     if(Object.keys(b).some(k=>!keys.includes(k)))return null;
     return b.order===4?'bp4':'bp6-parallel';
   }
@@ -29,6 +36,13 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
     const port=(id,from,D,L,Q)=>({id,from,to:'outside',geometry:{
       kind:'face-round',length_m:L/1000,bore_m:D/1000,wall_m:.003,end_over_d:b.end},loss:{kind:'fixed-Q',q:Q}});
     const ducts=[port('fp','front',b.df,b.lf,b.pf)];
+    if(b.slot41?.active){
+      if(q.contour29||q.stiffeners?.length||frontRibs_L||rearRibs_L)basis.bad('bp22.slot41','TOPOLOGY');
+      const a=b.slot41;
+      ducts[0]={id:'fp',from:'front',to:'outside',geometry:{kind:'face-slot',
+        width_m:a.width/1000,height_m:a.height/1000,length_m:a.length/1000,end_over_d:a.end},
+        loss:{kind:'fixed-Q',q:a.qp}}
+    }
     if(b.order===6)ducts.push(port('rp','rear',b.dr,b.lr,b.pr));
     return {topology,geometry,ducts,
       chambers:[{id:'rear',gamma,qa,ql:b.qr},{id:'front',gamma,qa,ql:b.qf}],
@@ -51,12 +65,15 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
       const a=v.cells[index],front=index===1,port=v.routes.find(p=>p.seat===a.id);
       const inset=a.inset_m*1000,width=a.width_m*1000;
       const x=port?port.centre_m[0]*1000:q.t+(width-inset)/2;
-      return {D:port?(front?b.df:b.dr):0,L:port?(front?b.lf:b.lr):0,width,gross:a.gross_m3*1000,
+      const slot=port?.slot?b.slot41:null;
+      return {...(slot?{slot:{...slot,boards:port.slot.boards.map(a=>a.box_m.map(v=>v*1000)),
+        correction:port.correction_m*1000,reference:port.gapReference_m*1000}}:{}),
+        D:slot?0:port?(front?b.df:b.dr):0,L:slot?slot.length:port?(front?b.lf:b.lr):0,width,gross:a.gross_m3*1000,
         port:a.displacedByDucts_m3*1000,ribs:front?extras.frontRibs_L:extras.rearRibs_L,
         V:a.net_m3*1000,leff:port?port.effective_m*1000:0,fb:a.isolated_Hz??0,
         area:port?.area_m2??0,x,y:q.h/2,path:port?.range_m??null,inset,
         gap:port?port.clearances_m[0]*1000:q.d-q.t,free:port?port.freeWidth_m*1000:width-inset,
-        ql:front?b.qf:b.qr,qp:front?b.pf:b.pr};
+        ql:front?b.qf:b.qr,qp:slot?slot.qp:front?b.pf:b.pr};
     }
     return {front:view(1),rear:view(0),H:q.h-2*q.t,Z:q.d-2*q.t,cut:q.t+b.rear,
       panel:v.dividerEnvelope_m3*1000,gross:v.internalGross_m3*1000,qa,gamma,order:b.order};
@@ -107,7 +124,7 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
     Object.assign(g,{fHi:b.upper_Hz,peakHz:b.gridPeak_Hz,peakDb:b.peak_dB,
       threshold:b.threshold_dB,openPeak:b.edgePeak,split:b.split,cancelled:plan.mirrorNull});
     const net=front.V+rear.V;
-    return {bp22:g,gross,net,netEq:net*gamma,gamma,qa,portLitres:front.port+rear.port,eqD:front.D,
+    return {bp22:g,gross,net,netEq:net*gamma,gamma,qa,portLitres:front.port+rear.port,eqD:front.slot?Math.sqrt(4*front.area/Math.PI)*1000:front.D,
       leff:front.leff,fb:front.fb,fc:null,qtc:null,qts,f3:b.lower_Hz,rows,mms:M*1000,cms:C*1000,bl,
       portR:front.Rp,portQ:front.qp,limitHz,rDriver:dist,rPort:front.path,refSpl:db(volts*ref/2e-5),
       chambers3d:{topology:s.topology,model:'chambers.compact/1',...plan.applicability,diagnostics:plan.diagnostics}};

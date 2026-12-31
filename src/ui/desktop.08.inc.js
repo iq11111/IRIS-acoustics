@@ -6,7 +6,7 @@
      (p.fold?line('line','line','Перегородки канала'):p.vent&&p.slot?line('fins','parts','Перегородки в порту'):'')+
      (!p.fold&&!p.horn?line('brace','settings','Подбор ребра'):'')+
      (p.horn?note('Для рупора проверьте заполнение камеры отдельно.'):''):
-    area==='box'&&sub==='port'?line('ports','port','Несколько труб','До четырёх выходов. Для каждой трубы можно выбрать стенку, длину, ширину, высоту и координаты.'):
+    area==='box'&&sub==='port'&&p.bp22?'':area==='box'&&sub==='port'?line('ports','port','Несколько труб','До четырёх выходов. Для каждой трубы можно выбрать стенку, длину, ширину, высоту и координаты.'):
     area==='speaker'&&sub==='speaker'?line('twin','speaker','+ Добавить динамик')+line('source','size','Профиль диффузора','Диффузор, подвес и колпачок задают геометрию передней полости.'):'';
    if(p.bp22&&((area==='box'&&sub==='fill')||(area==='speaker'&&sub==='speaker')))panel.innerHTML=area==='speaker'?line('source','size','Профиль диффузора'):note('Одинаковые материал и заполнение в обеих камерах.');
    if(area==='box'&&sub==='size'&&!p.activePR25&&!p.fold&&!p.horn&&!p.bp22)panel.innerHTML=line('solid','box','Выбор формы и импорт STL / STEP','Задайте нестандартную геометрию и оцените её внутренний объём.')+line('twin','speaker','+ Добавить динамик');

@@ -57,11 +57,13 @@ function model(q){
     for(const a of q.ducts){
       const z=a.geometry,inner=z.kind==='divider-round';
       const port=inner?-1:[a.from,a.to].includes('front')?1:0;
-      const bore=Math.PI*(z.bore_m/2)**2,outer=Math.PI*(z.bore_m/2+z.wall_m)**2;
+      const slot=z.kind==='face-slot';
+      const bore=slot?z.height_m*z.width_m:Math.PI*(z.bore_m/2)**2;
+      const outer=slot?bore+2*t*(z.height_m+z.width_m)+4*t*t:Math.PI*(z.bore_m/2+z.wall_m)**2;
       const tails=inner?[z.rear_m,z.front_m]:[0,0];
       if(!inner)tails[port]=z.length_m-t;
       const L=tails[0]+tails[1]+(inner?b:t);
-      const length=L+z.end_over_d*z.bore_m;
+      const length=L+z.end_over_d*(slot?Math.sqrt(4*bore/Math.PI):z.bore_m);
       volumes[0]-=tails[0]*outer;volumes[1]-=tails[1]*outer;
       const offset=inner?null:(port?s/2-g.frontDepth_m/2:-r/2+g.rearDepth_m/2);
       const dx=inner?null:(port?W/2-t:-W/2+t)-offset;

@@ -112,12 +112,19 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
       if(!['front',series?'divider':'rear'].includes(seat)||seats.includes(seat)||
          s.topology==='bp4'&&seat!=='front')fail('DUCT_TOPOLOGY','ducts');
       seats.push(seat);
-      const dims=through?['y_m','z_m','front_m','rear_m']:['length_m'];
-      record(p,'duct.geometry',['kind','bore_m','wall_m','end_over_d',...dims]);
-      equal(p.kind,through?'divider-round':'face-round','duct.geometry.kind');
-      pos(p.bore_m,'duct.bore_m');nonnegative(p.wall_m,'duct.wall_m');
+      if(p?.kind==='face-slot'){
+        if(s.topology!=='bp4'||from!=='front'||to!=='outside'||g.contour||g.frontObjects_m3)
+          fail('DUCT_TOPOLOGY','ducts');
+        record(p,'duct.geometry',['kind','width_m','height_m','length_m','end_over_d']);
+        fields(p,'duct',['width_m','height_m','length_m']);
+      }else{
+        const dims=through?['y_m','z_m','front_m','rear_m']:['length_m'];
+        record(p,'duct.geometry',['kind','bore_m','wall_m','end_over_d',...dims]);
+        equal(p.kind,through?'divider-round':'face-round','duct.geometry.kind');
+        pos(p.bore_m,'duct.bore_m');nonnegative(p.wall_m,'duct.wall_m');
+        fields(p,'duct',dims,nonnegative);
+      }
       nonnegative(p.end_over_d,'duct.end_over_d');
-      fields(p,'duct',dims,nonnegative);
       if(loss?.kind==='fixed-Q'&&!through){
         record(loss,'duct.loss',['kind','q']);pos(loss.q,'duct.loss.q');
       }else{
@@ -148,7 +155,7 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
         p.range_m=Math.hypot(l.distance_m*Math.cos(l.angle_rad),l.distance_m*Math.sin(l.angle_rad)-dx);
         if(a.net_m3>0)a.isolated_Hz=1/(tau*Math.sqrt((p.mass_kg_m4+p.added_kg_m4)*a.compliance_m3_Pa));
       }
-      p.gapReference_m=s.ducts[i].geometry.bore_m/4;
+      p.gapReference_m=p.slot?p.area_m2/p.perimeter_m:s.ducts[i].geometry.bore_m/4;
     }
     return v;
   }
@@ -211,6 +218,7 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
       endModel:iso?'none':'specified-total-end-over-d',lossModel:'shunt-G-series-Ra-fixed-port-R',
       firstAxial_Hz:mode,legacyWindow_Hz:axial,compact_Hz:limit,
       restrictedEnd:diagnostics.some(x=>x.code==='RESTRICTED_END_FIXED_TERMINATION')};
+    if(links[0]?.slot)applicability.endModel='v29-area-total-over-equal-area-diameter';
     if(pr){
       applicability.radiation='rigid-baffle-2pi-finite-disks-common-delay-removed';
       applicability.endModel='none';

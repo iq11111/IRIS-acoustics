@@ -403,6 +403,7 @@
     "src/geometry/wall-shape.inc.js",
     "src/ui/bell-editor.inc.js",
     "src/ui/driver-bank.inc.js",
+    "src/ui/bp-port-r41.inc.js",
     "src/core/bandpass.01.inc.js",
     "src/ui/desktop.01.inc.js",
     {
@@ -1294,6 +1295,7 @@
     ]
   },
   "previewOnly": [
+    "src/ui/bp-port-r41.inc.js",
     "src/ui/wizard-quality.cjs",
     "src/ui/wizard-draft.cjs",
     "src/ui/variant-r2.inc.css",

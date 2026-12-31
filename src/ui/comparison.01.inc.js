@@ -6,6 +6,7 @@ const metrics={fb:'Fb, Гц',fbRear:'Fb сзади, Гц',fc:'Fc, Гц',qtc:'Qtc
 const fields={fs:'Fs, Гц',vas:'Vas, л',qes:'Qes',qms:'Qms',re:'Re, Ом',le:'Le, мГн',sd:'Sd, см²',xmax:'Xmax, мм',pe:'Pe, Вт',rs:'Rs, Ом',net:'Vb нетто, л',pd:'Ø, мм',pl:'Длина, мм',ql:'QL',qp:'Qp',qa:'Qa',gamma:'γ',end:'k / D',speed:'c, м/с',volts:'В RMS',hp:'ФВЧ, Гц',lp:'ФНЧ, Гц',dist:'Дистанция, м',angle:'Угол, °'};
 const get=(o,key)=>key.split('.').reduce((a,k)=>a?.[k],o);
 function context(q,r){
+ if(BPPort41.active(q))throw Error(BPPort41.T('unavailable'));
  if(!r||!r.rows?.length)throw Error('Для сравнения нужен рассчитанный проект. Проверьте раздел «Риски».');
  const b=r.bp22,kind=b?'bp'+b.order:q.activePR25||q.fold||q.horn?'other':q.vent?'vented':'sealed',a=working(q),faults=[];
  if(kind==='other')faults.push(q.activePR25?'Для ПИ сравните импортированную АЧХ. Автоматический перенос в другие оформления отключён.':'Для рупоров и линий доступны импорт нормированной АЧХ и отдельные контрольные примеры.');

@@ -39,6 +39,11 @@ def check_worker(page,spec,ref):
 
 def variant(info,kind):
     q=info["params"]
+    # 3C starter used 2*t+1.12*diam and 2*t+1.14*diam rounded up.
+    # R7 keeps the current external box on switching if it fits. Pin the
+    # historical fixture dimensions here, after testing that live project.
+    assert q['diam']==316 and q['t']==18 and q['bp22']['rear']==290
+    q.update(w=470,h=390,d=397,x=235,y=195)
     if kind=="cut":
         q.update(cut=0)
     else:

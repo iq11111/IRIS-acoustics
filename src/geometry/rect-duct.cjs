@@ -160,6 +160,25 @@ const RectDuctSI=((tube,ops)=>{
      sections:[{width_m:g.outer_m[0]-2*g.wall_m,height_m:h,length_m:r.length_m}]};
    return {...input,ducts:[{...input.ducts[0],port}]}
  }
+ // Freestanding duct behind the baffle. The face itself contains only
+ // the clear opening. Shared with the single front outlet of BP4.
+ function straightBoards(x,y,w,h,t,L,shell){
+   const boards=[],B=w+2*t;
+   for(const sign of [-1,1]){
+       const u=x+sign*w/2,v=y+sign*h/2;
+       boards.push({role:sign<0?'top':'bottom',width_m:B,length_m:L-t,box_m:shell(x-B/2,v,x+B/2,v+sign*t)},
+         {role:sign<0?'left':'right',width_m:h,length_m:L-t,box_m:shell(u,y-h/2,u+sign*t,y+h/2)});
+     }
+   return boards
+ }
+ function straightFront(x,y,t,L,width_m,height_m,factor){
+   const {parts:[a]}=integrals([{width_m,height_m,length_m:L}]);
+   const end=termination({kind:'v29-area',factor},a.area_m2,1);
+   const boards=straightBoards(x,y,width_m,height_m,t,L,
+     (u,v,U,V)=>pair([u,v,t],[U,V,L]));
+   return {area:a.area_m2,perimeter:a.perimeter_m,boards,
+     outside:(width_m+2*t)*(height_m+2*t),correction:end.inside_m+end.outside_m}
+ }
  function measure(g,p){
    const edit=p?.route==='rear-offset';
    record(p,['schema','kind','route','face','edge','x_m','y_m','sections','end',
@@ -226,11 +245,7 @@ const RectDuctSI=((tube,ops)=>{
      blocks=[shell(x-B/2,y-F/2,x+B/2,y+F/2)];
      hull_m3=B*F*(L-t);
      // A step is bored in a constant outer solid. Do not invent butt joints.
-     if(parts.length===1)for(const sign of [-1,1]){
-       const u=x+sign*w/2,v=y+sign*h/2;
-       boards.push({role:sign<0?'top':'bottom',width_m:B,length_m:L-t,box_m:shell(x-B/2,v,x+B/2,v+sign*t)},
-         {role:sign<0?'left':'right',width_m:h,length_m:L-t,box_m:shell(u,y-h/2,u+sign*t,y+h/2)});
-     }
+     if(parts.length===1)boards=straightBoards(x,y,w,h,t,L,shell);
    }
    if(clearance< -eps)fail('INTERSECTS_WALL','port.sections');
    if(Math.abs(clearance)<=eps)clearance=0;
@@ -340,7 +355,7 @@ const RectDuctSI=((tube,ops)=>{
      parts.push({face:a.face,x:a.x_m,y:a.y_m,R,solids});
    }
  }
- return Object.freeze({schema,axes,point,frame,turn,integrals,measure,rearVariant,separation,checkMounts});
+ return Object.freeze({schema,axes,point,frame,turn,integrals,straightFront,measure,rearVariant,separation,checkMounts});
 })(typeof module!=='undefined'&&module.exports?require('./tube.cjs'):TubeSI,
    typeof module!=='undefined'&&module.exports?require('../core/acoustic-ops.cjs'):AcousticOpsSI);
 if(typeof module!=='undefined'&&module.exports)module.exports=RectDuctSI;

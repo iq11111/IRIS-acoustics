@@ -163,7 +163,7 @@
         "geometry": {"$ref":"#/$defs/mount"},
         "chambers": {"$ref":"#/$defs/airPair"},
         "heads": {"$ref":"#/$defs/bandHeads"},
-        "ducts": {"type":"array","items":{"$ref":"#/$defs/front"},"minItems":1,"maxItems":1}
+        "ducts": {"type":"array","items":{"oneOf":[{"$ref":"#/$defs/front"},{"$ref":"#/$defs/bp4Slot"}]},"minItems":1,"maxItems":1}
       }
     },
     {
@@ -570,6 +570,26 @@
       "additionalProperties": false,
       "if": {"properties":{"qa":{"type":"null"}}},
       "then": {"properties":{"gamma":{"const":1}}}
+    },
+    "bp4Slot": {
+      "type":"object","additionalProperties":false,
+      "required":["id","from","to","geometry","loss"],
+      "properties":{
+        "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
+        "from":{"const":"front"},"to":{"const":"outside"},
+        "geometry":{
+          "type":"object","additionalProperties":false,
+          "required":["kind","width_m","height_m","length_m","end_over_d"],
+          "properties":{
+            "kind":{"const":"face-slot"},
+            "width_m":{"type":"number","exclusiveMinimum":0},
+            "height_m":{"type":"number","exclusiveMinimum":0},
+            "length_m":{"type":"number","exclusiveMinimum":0},
+            "end_over_d":{"type":"number","minimum":0}
+          }
+        },
+        "loss":{"oneOf":[{"$ref":"#/$defs/resistance"},{"$ref":"#/$defs/fixedQ"}]}
+      }
     },
     "front": {
       "allOf": [

@@ -536,6 +536,9 @@ function wallHoles(id){
  const t=p.t,holes=[];
  if(p.bp22){
   const g=bp22Layout(p);
+  if(g.front.slot&&id==='front'){
+    const {x,y,slot}=g.front;return [{x:x-t,y:y-t,w:slot.width,h:slot.height}]
+  }
   return id==='front'?[g.rear,g.front].filter(a=>a.D).map(a=>({x:a.x-t,y:a.y-t,r:a.D/2+3})):[]
  }
  if(p.vent&&!p.slot)for(const a of tubes20(p)){

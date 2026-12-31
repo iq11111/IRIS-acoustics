@@ -354,6 +354,12 @@ function d21Note(){
 }
 function d21Render(){
  const bp=$('blueprint'),key=JSON.stringify([p,issues?.length]);
+ if(BPPort41.active(p)){
+   d21LastKey='';d21Output=null;
+   bp.innerHTML='<section id="bpReview41"><h2 translate="no">'+BPPort41.T('blocked')+'</h2>'+
+     window.irisLanguage.svg(bp22Plan(p))+bp22Parts(false)+'</section>';
+   return
+ }
  if(key===d21LastKey&&$('d21view'))return;
  const y=bp.scrollTop;
  displayCuts20();
@@ -377,6 +383,7 @@ function preview22(){
  }catch(err){dest.textContent=err.message;d21LastKey=null}
 }
 function d21Check(){
+ if(BPPort41.active(p)){notify(BPPort41.T('blocked'));return false}
   const drill=shape29.drillIssue(p);
   if(drill){notify(drill);return false}
  if(Bell29.any(p)){

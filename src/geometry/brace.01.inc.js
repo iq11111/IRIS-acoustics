@@ -131,6 +131,7 @@ const BraceGeometry = (()=>{
     if(!a)return 'Проверьте размеры ребра';
     for(let i=0;i<index;i++)
       if(overlap(a,stock(p,legs[i])))return 'Пересечение с ребром №'+(i+1);
+    if(p.bp22?.slot41?.active)return 'БП4 · щель без дополнительных рёбер';
     if(p.bp22){
       const {t,w,h,d,bp22:b}=p,x=t+b.rear;
       if(overlap(a,box(x,t,t,x+t,h-t,d-t)))return 'Пересечение с перегородкой БП';

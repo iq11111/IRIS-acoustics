@@ -355,6 +355,9 @@ function validate(data){
   if(shape29.active(q)&&multi20(q)){
    const why=shape29.fit({...q});if(why)throw Error(why)
   }else if(Bell29.any(q)){const why=bellIssue29(q);if(why)throw Error(why)}
+  if(BPPort41.active(q)){
+    const why=BPPort41.scope(q)||bp22Fault(q);if(why)throw Error(why)
+  }
   if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=VariantsR2.read(data.workspaceR2,Format20.migrate);
   return q
 }

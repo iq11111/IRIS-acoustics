@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Interior ledger, physical passage and actual intersections, all lengths in SI.
-const ChamberGeometrySI=((tube)=>{
+const ChamberGeometrySI=((tube,rect)=>{
   'use strict';
   const tau=2*Math.PI;
   // Split along X. The driver is centred on the divider. Both external
@@ -27,6 +27,19 @@ const ChamberGeometrySI=((tube)=>{
       const p=link.geometry,through=p.kind==='divider-round';
       const sleeve=through?b:t;
       const length=through?b+p.front_m+p.rear_m:p.length_m;
+      if(p.kind==='face-slot'){
+        const x=front.left_m+(front.width_m+front.inset_m)/2;
+        const sec=rect.straightFront(x,h/2,t,length,p.width_m,p.height_m,p.end_over_d);
+        const width=p.width_m+2*t,height=p.height_m+2*t;
+        const inside=Math.max(0,length-t),occupied=occupy(front,inside,sec);
+        return {id:link.id,from:link.from,to:link.to,internal:false,seat:'front',centre_m:[x,h/2,0],
+          length_m:length,area_m2:sec.area,perimeter_m:sec.perimeter,
+          slot:{width_m:p.width_m,height_m:p.height_m,outerWidth_m:width,outerHeight_m:height,boards:sec.boards},
+          correction_m:sec.correction,effective_m:length+sec.correction,
+          throughPanelAir_m3:t*sec.area,air_m3:length*sec.area,solid_m3:occupied.solid_m3,
+          throughPanelSolid_m3:0,freeWidth_m:front.width_m-front.inset_m-width,
+          clearances_m:[d-t-length],occupancy:[occupied]};
+      }
       const bore=p.bore_m,outer=bore+2*p.wall_m;
       const sec=tube.section(bore,p.wall_m,length,sleeve,p.end_over_d);
       const common={id:link.id,from:link.from,to:link.to,internal:through,
@@ -70,6 +83,12 @@ const ChamberGeometrySI=((tube)=>{
       if(!(a.area_m2>0&&a.effective_m>0&&Number.isFinite(a.effective_m)))
         fail('DUCT_DIMENSIONS',a.id);
       if(a.clearances_m.some(x=>x<=e))fail('PORT_END_INTERSECTION',a.id);
+      if(a.slot){
+        if(a.length_m<=t+e||a.freeWidth_m<=e||a.slot.outerHeight_m>=h-2*t-e)
+          fail('MOUTH_OR_MOTOR_OVERLAP',a.id);
+        if(a.clearances_m[0]+e<a.area_m2/a.perimeter_m)fail('RESTRICTED_SLOT_END',a.id);
+        continue
+      }
       const [x,y,z]=a.centre_m,r=a.outer_m/2;
       if(!a.internal){
         if(a.length_m<t||a.freeWidth_m< -e||2*r>h-2*t+e)fail('MOUTH_OR_MOTOR_OVERLAP',a.id);
@@ -95,5 +114,6 @@ const ChamberGeometrySI=((tube)=>{
     return {cells,routes:[],net_m3:g.rearNet_m3+g.linkNet_m3,netAlreadyMeasured:true};
   }
   return Object.freeze({split,check,pair});
-})(typeof module!=='undefined'&&module.exports?require('./tube.cjs'):TubeSI);
+})(typeof module!=='undefined'&&module.exports?require('./tube.cjs'):TubeSI,
+   typeof module!=='undefined'&&module.exports?require('./rect-duct.cjs'):RectDuctSI);
 if(typeof module!=='undefined'&&module.exports)module.exports=ChamberGeometrySI;

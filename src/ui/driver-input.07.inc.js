@@ -1272,9 +1272,9 @@ function portNote10(r){
 }
 function buildBoxPanel10(){
  const editor=$('editor'),els=[...editor.children].slice(1);
- const kind=p.activePR25?'pi':p.fold?'line':p.horn?'horn':p.vent?'vent':'closed';
+ const kind=p.bp22?'bp'+p.bp22.order:p.activePR25?'pi':p.fold?'line':p.horn?'horn':p.vent?'vent':'closed';
  const items=[['size','Внешние размеры','M3 4H21V20H3ZM7 4V9M12 4V7M17 4V9M3 14H7']];
- if(p.vent)items.push(['port','Порт','M3 4H21V20H3ZM3 14H15V8H21M9 14V20']);
+ if(p.vent||p.bp22?.order===4)items.push(['port','Порт','M3 4H21V20H3ZM3 14H15V8H21M9 14V20']);
  if(!p.horn&&!p.fold)items.push(['fill','Заполнение','M4 4H20V20H4ZM4 9L9 4M4 15L15 4M5 20L20 5M11 20L20 11M17 20L20 17']);
  if(p.fold||p.horn)items.push(['line',p.fold?'Канал':'Рупор',p.fold?'M3 3H21V21H3ZM3 9H15M21 15H9':'M3 9H8L21 3V21L8 15H3ZM8 9V15']);
  if(boxKind10!==kind||!items.some(([k])=>k===boxTab10))boxTab10='size';
@@ -1283,7 +1283,7 @@ function buildBoxPanel10(){
  '<button id="box10_'+k+'" type="button" data-section="'+k+'" aria-controls="pane10_'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'+label+'</button>').join('')+'</nav>'+
  items.map(([k])=>'<section data-box="'+k+'" id="pane10_'+k+'"></section>').join('')+'</div>');
  for(const el of els){
-  const key=el.hasAttribute('data-rog-size')||el.querySelector('#v_w,#v_x')?'size':el.querySelector('#tube')?'port':'line';
+  const key=el.hasAttribute('data-rog-size')||el.querySelector('#v_w,#v_x')?'size':el.id==='bpPort41'||el.querySelector('#tube')?'port':'line';
   $('pane10_'+key).append(el)
  }
  if(p.vent){
@@ -1310,6 +1310,7 @@ function buildBoxPanel10(){
 function switchPanel10(key,refresh=true){
  if(!$('pane10_'+key))return;
  if(boxTab10!==key)GuideMotion40.cancel();
+ if(boxTab10!==key&&key==='port')$('bpForm41')?.resetPreview41?.();
  boxTab10=key;
  for(const el of all('#panels10>section'))el.hidden=el.dataset.box!==key;
  for(const b of all('#boxNav10 button'))b.setAttribute('aria-pressed',String(b.dataset.section===key));
