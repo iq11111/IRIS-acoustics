@@ -218,7 +218,7 @@ function editor(){
     }
     if(!adjusted||shape29.active(adjusted)&&!shape29.calc(adjusted))return;
     if(shape29.active(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','sw','sh','diam','depth','cut'].includes(k)
-       &&shape29.invalidChange(adjusted,p)){el.setCustomValidity(shape29.fit({...adjusted}));return}
+       &&shape29.invalidChange(adjusted,p)){const why=shape29.fit({...adjusted});el.setCustomValidity(why);if(Isobaric29.wedge(adjusted))notify(why);return}
     el.setCustomValidity('');
     if(adjusted.vent&&Bell29.any(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','diam','depth','cut'].includes(k)){
      const why=BellUI29.issue(adjusted);

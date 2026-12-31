@@ -66,10 +66,10 @@ const Isobaric29=(()=>{
  const review=q=>DW29.sidePair(q)||wedge(q);
  function wedgeIssue(q){
   const s=q.shape29;
-  if(s.kind!=='wedge'||s.rear||s.headFacet&&s.headFacet!=='front'||s.vent||q.vent||q.mount!=='front'||
+  if(s.kind!=='wedge'||s.rear||s.headFacet&&s.headFacet!=='front'||!!s.vent!==!!q.vent||q.mount!=='front'||
      DW29.key(q)!=='front'||!shape29.active(q)||q.twin21||q.contour29||(q.isoLayout22||'face')!=='face'||
      q.stiffeners?.length||q.foam20||q.brace||q.boards?.length||q.dims?.square)
-   return t('Для пары на клине нужен ЗЯ со скосом сзади без рёбер и облицовки. Две круглые головки на фасаде, диффузор к диффузору.','Use a sealed rear wedge without braces or lining. Mount two round drivers cone to cone on the front.');
+   return t('Для пары на клине нужен ЗЯ или ФИ со скосом сзади без рёбер и облицовки. Две круглые головки на фасаде, диффузор к диффузору.','Use a sealed or vented rear wedge without braces or lining. Mount two round drivers cone to cone on the front.');
   const a=shape29.calc(q);
   if(!a?.sec||!(q.disp>0&&a.L>q.disp))return t('Проверьте объём клина и вычет одной головки.','Check wedge volume and one driver displacement.');
   const m=RISSceneSolids.mounting(q),v=isoDimensions29(q);
@@ -91,21 +91,44 @@ const Isobaric29=(()=>{
    return t('Мало места для вентиляции у скоса. Проверьте глубину и высоту центра.','Insufficient vent clearance at the slope. Check depth and centre height.');
   if(!(q.dist*1000*Math.cos(q.angle*Math.PI/180)>v.plane))
    return t('Слушатель за плоскостью наружной головки.','Listener behind the outer driver plane.');
+  if(!q.vent)return '';
+  if(q.slot||q.bend||multi20(q)||Tube29.oval(q)||Bell29.on(q)||(q.portWall26||'front')!=='front'||(s.portFacet||'front')!=='front')
+   return t('Для пары в клине нужна одна круглая труба на фасаде без раструбов.','Use one straight round front tube without flares in the wedge.');
+  const pipe=duct28(q,q),radius=Math.max(pipe.r,pipe.flange);
+  // Parallel axes. The flange disk bounds the spacer, basket, motor
+  // and vent reserve throughout their depth, including the outer mate.
+  if(!(Math.hypot(q.px-q.x,q.py-q.y)>m.r+radius))
+   return t('Труба заходит на габарит проставки или головки. Разнесите центры.','Tube reaches the spacer or driver envelope. Move the centres apart.');
+  if(!(Math.min(q.px,q.w-q.px,q.py,q.h-q.py)>q.t+radius))
+   return t('Контур трубы касается стыка фасада.','Tube touches a front panel joint.');
+  const why=portProblem20(q);
+  if(why||!(q.pl>q.t))return !en()&&why||t('Проверьте размеры трубы за фасадом.','Check tube dimensions behind the baffle.');
+  const gap=wedgeGap(q,pipe.r);
+  if(!(gap>=q.pd))return t('До скоса по краю трубы ','Clearance at tube rim ')+fmt(gap,2)+t(' мм. Укоротите или опустите трубу. Нужен запас не меньше Ø прохода.',' mm. Shorten or lower the tube. Allow at least one bore diameter.');
+  const g=portGeometry(q);
+  if(!g.valid||g.gap13?.active||g.gap13?.blocked||!(g.leff>0))
+   return t('Проверьте сечение и свободный конец трубы.','Check tube section and inner end clearance.');
+  if(!(a.L>q.disp+g.dispMm3/1e6))return t('Нет объёма после вычета головки и трубы.','No volume remains after driver and tube displacement.');
   return ''
+ }
+ function wedgeGap(q,r){
+  return shape29.depthLimit(q,shape29.mount(q,true),q.px,q.py,r)-q.pl
  }
  function wedgeNote(q){
   const a=shape29.calc(q),m=RISSceneSolids.mounting(q),v=isoDimensions29(q);
   const r=q.dims?.d>0&&q.dims?.e>0?m.m:m.cut;
   const mm=x=>(en()?x.toFixed(2):fmt(x,2))+t(' мм',' mm');
-  return '<p id="isoWedge45" translate="no">'+t('ЗЯ · клин сзади · фасад','Sealed rear wedge · front')+' · '+(en()?a.L.toFixed(3):fmt(a.L,3))+t(' л до вычетов',' L gross')+
+  return '<p id="isoWedge45" translate="no">'+(q.vent?t('ФИ · клин сзади · фасад','Vented rear wedge · front'):t('ЗЯ · клин сзади · фасад','Sealed rear wedge · front'))+' · '+(en()?a.L.toFixed(3):fmt(a.L,3))+t(' л до вычетов',' L gross')+
     ' · '+t('плоскость излучения +','radiating plane +')+mm(v.plane)+
     ' · '+t('запас по оси у скоса','axial clearance to slope')+' '+mm(shape29.depthLimit(q,shape29.mount(q),q.x,q.y,r)-q.depth)+
-    ' (Ø '+mm(2*r)+'). '+t('Без размеров мотора проверяем полный диаметр выреза.','Without motor dimensions the entire cutout diameter is checked.')+'</p>'
+    ' (Ø '+mm(2*r)+'). '+t('Без размеров мотора проверяем полный диаметр выреза.','Without motor dimensions the entire cutout diameter is checked.')+
+    (q.vent?'<br>'+t('Труба · запас до скоса по оси / по наружному краю ','Tube clearance to slope, axis / outer rim ')+mm(wedgeGap(q,0))+' / '+mm(wedgeGap(q,duct28(q,q).r))+portPath(q):'')+'</p>'
  }
  function wedgeDrawing(q){
   const a=shape29.calc(q),{faces,front}=shape29.cutGeometry29(q,a.sec),stock=faces.get(front),hole=stock.holes[0];
   return '<section id="isoReview45" translate="no"><h2>'+t('Клин сзади · проверка посадки','Rear wedge · mounting review')+'</h2><p>'+blocked(q)+'</p>'+
    '<p>'+t('Фасад снаружи, от левого верхнего угла детали','Outside front, from upper left of panel')+' · '+fmt(stock.w,2)+' × '+fmt(stock.h,2)+' · X '+fmt(hole.u,2)+' / Y '+fmt(hole.v,2)+' · Ø '+fmt(hole.diam,2)+t(' мм',' mm')+'</p>'+
+   (q.vent?'<p>'+t('Труба от того же угла детали','Tube from same panel corner')+' · X '+fmt(stock.holes[1].u,2)+' / Y '+fmt(stock.holes[1].v,2)+' · Ø '+fmt(stock.holes[1].diam,2)+' · L '+fmt(q.pl,2)+t(' мм, за фасадом ',' mm, behind baffle ')+fmt(q.pl-q.t,2)+t(' мм',' mm')+'</p>':'')+
    shape29.sheet(q)+wedgeNote(q)+'<p>'+t('Проставка','Spacer')+' '+fmt(q.isoGap,2)+' · '+t('Наружный выступ','External projection')+' '+fmt(isoDimensions29(q).extension,2)+t(' мм',' mm')+'</p>'+'</section>'
  }
  function sideIssue(q){

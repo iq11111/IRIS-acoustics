@@ -4315,7 +4315,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     g.restore()
   }
   function portHandles(){
-    if(DW29.sidePair(current))return;
+    if(DW29.sidePair(current)||current.shape29&&['parallel','series'].includes(current.isobaric))return;
     const {px,py,pl,pd,sw,sh,slot,ribH}=current;
     const target=drag?drag.target:hover,hot=editing(target)&&!target.startsWith('tube28:'),front=ca>.13&&ce>.1;
     g.save();

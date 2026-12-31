@@ -1170,7 +1170,7 @@ const shape29=(()=>{
      throw Error('Сначала явно снимите вторую трубу перед сменой формы. / Remove the second tube before changing the profile.');
    if(q.shape29){
      if(pairedHead(source)){
-       if(source.vent)throw Error(en12()?'Select the sealed alignment before creating a wedge pair.':'Перед установкой пары в клин выберите закрытый ящик.');
+       if(!!source.vent!==!!q.vent)throw Error(en12()?'Change alignment in the pair panel.':'Меняйте тип корпуса на панели пары.');
        const why=Isobaric29.issue(q);if(why)throw Error(why)
      }
      if(DW29.any(source))throw Error('Для этой формы выберите стенку динамика заново.');
@@ -1970,7 +1970,7 @@ const shape29=(()=>{
    const label=(x,y,s,size=15)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="#214557">'+esc(String(s))+'</text>';
    let body='<rect x="1" y="1" width="958" height="552" fill="#fbfdff" stroke="#a9bccb"/>';
    const pairEN=pairedHead(q)&&en12();
-   if(pairEN)body+=label(20,30,'Rear wedge · sealed · '+[q.w,q.h,q.d].map(f).join(' × ')+' mm · '+fmt(a.L,3)+' L gross',18);
+   if(pairEN)body+=label(20,30,'Rear wedge · '+(q.vent?'vented':'sealed')+' · '+[q.w,q.h,q.d].map(f).join(' × ')+' mm · '+fmt(a.L,3)+' L gross',18);
    else body+=label(20,30,(a?.name||'Корпус')+'  ·  '+(q.vent?'ФИ':'ЗЯ')+'  ·  '+[q.w,q.h,q.d].map(f).join(' × ')+' мм'+(a?'  ·  '+fmt(a.L,3)+' л до вычетов':''),18);
    if(b&&!why){
      const {plan,faces,blank,front}=cutGeometry29(q,b),[W,H]=blank;

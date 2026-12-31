@@ -10,7 +10,6 @@ function firstTypeR2(fold,vent,horn,pi,mode,wire){
  const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  if(mode==='keep'&&vent!==before.vent&&DW29.sidePair(before))return notify(t('Для смены корпуса сначала верните пару на фасад.','Return the pair to the front before changing enclosures.'));
  if(hasTwin21(before)&&(fold||horn||introducing||pi))return notify(t('Для этой схемы сначала выберите одну головку. Проект группы сохранён.','Select a single driver for this alignment first. The group is unchanged.'));
- if(mode==='keep'&&Isobaric29.wedge(before)&&vent)return notify(t('Пара на клине доступна только в ЗЯ.','Wedge pair requires a sealed box.'));
  if(introducing&&shape29.active(before)&&before.mount!=='front')return notify(t('Сначала выберите наружный монтаж.','Select outside mounting first.'));
  if(!introducing&&!leaving&&!!before.activePR25===pi&&!before.bp22&&fold===before.fold&&vent===before.vent&&horn===before.horn)return;
  if(fold&&before.stiffeners.length&&!confirm(t('Создать канал без рёбер исходного корпуса? Рёбра сохранятся в его варианте.','Create the new line without the original braces? Its previous alignment will retain them.')))return;
@@ -30,7 +29,9 @@ function firstTypeR2(fold,vent,horn,pi,mode,wire){
  if(introducing)q=Isobaric29.convert(q,wire||(isPair(q)?q.isobaric:'parallel'),q.isoLayout22||'face',q.isoGap??40);
  if(shape29.active(q)){
   q.shape29={...q.shape29,vent:!!vent};
-  if(shape29.fit(q)&&shape29.active(before))return openSolid18({alignment:!!vent})
+  const reason=shape29.fit(q);
+  if(reason&&Isobaric29.wedge(q))return notify(reason);
+  if(reason&&shape29.active(before))return openSolid18({alignment:!!vent})
  }
  if(pi&&!q.pr25)q.pr25=PR25.preset(q);
  if(isElbow(q)&&!fitElbow(q,true))return notify(t('Увеличьте высоту или глубину для Г-порта.','Increase the height or depth for the L-port.'));
