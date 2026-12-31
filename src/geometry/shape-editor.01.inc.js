@@ -1801,6 +1801,42 @@ const shape29=(()=>{
    detail()
  }
 
+ // Exterior assembly edges, in mm. Never measure an inset strip, a
+ // triangulation chord or an air-cavity percentage as an outside edge.
+ function edgeDimensions(q){
+   const a=calc(q);
+   if(!a||q.shape29.cuts29||(!a.sec&&!pyramids.has(a.kind))||
+      ['wedge','front','twin'].includes(a.kind))return null;
+   const m=model(q),groups=[],eps=1e-6;
+   const lo=[0,1,2].map(k=>Math.min(...m.verts.map(v=>v[k])));
+   const hi=lo.map((_,k)=>Math.max(...m.verts.map(v=>v[k])));
+   function edge(from,to,strip){
+     const delta=minus(to,from),mm=Math.hypot(...delta);
+     if(!(mm>eps))return;
+     const axis=delta.findIndex((_,i)=>delta.every((v,k)=>i===k||Math.abs(v)<eps));
+     let group=groups.find(g=>g.axis===axis&&Math.abs(g.mm-mm)<eps);
+     if(!group){
+       group={mm,axis,strip,lines:[]};
+       groups.push(group)
+     }
+     group.lines.push({from,to})
+   }
+   if(a.sec){
+     const [left,right]=m.faces.filter(f=>f.cap!=null).map(f=>f.pts);
+     for(const ring of [left,right])ring.forEach((v,i)=>edge(v,ring[(i+1)%ring.length],i));
+     left.forEach((v,i)=>edge(v,right[i],null))
+   }else{
+     // Offset pyramid planes can meet in a short ridge, not a point.
+     for(const {pts} of m.faces)pts.forEach((v,i)=>edge(v,pts[(i+1)%pts.length],null))
+   }
+   // Keep missing overall spans explicitly separate from panel edges.
+   for(let axis=0;axis<3;axis++){
+     const mm=hi[axis]-lo[axis];
+     if(mm>eps&&!groups.some(g=>g.axis===axis&&Math.abs(g.mm-mm)<eps))
+       groups.push({axis,mm,span:true,lines:[]})
+   }
+   return {groups,lo,hi,plan:a.sec?.plan}
+ }
  // Millimetres in the assembled exterior section [Z,Y]. Values already
  // include the offset of BOTH adjoining planes at each mitre.
  function wedgeEdges(q){
@@ -2046,7 +2082,7 @@ const shape29=(()=>{
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="404" viewBox="0 0 960 404">'+body+'</svg>'
  }
 
- return {active,calc,tubeOn,tubeIssue,tubeScope,wedgeEdges,drillIssue,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
+ return {active,calc,tubeOn,tubeIssue,tubeScope,edgeDimensions,wedgeEdges,drillIssue,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
    projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,portMessage,wallFailure17,slotMode17,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;

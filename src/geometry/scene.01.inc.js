@@ -2711,6 +2711,91 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     }
   }
   const wedgeLabels=[];
+  // Only attach dimension arrows to silhouette segments. A foreshortened
+  // or hidden edge still has its true length in the compact reference list.
+  function outlineSizes({groups,lo,hi,plan}){
+    const en=globalThis.irisLanguage?.english,unit=en?' mm':' мм';
+    const value=mm=>String(Number(mm.toFixed(2))).replace('.',en?'.':',');
+    const number=({strip})=>strip==null?'':(en?' #':' №')+(strip+1);
+    function title(row){
+      const {axis,span,lines}=row;
+      if(span)return (en?'Overall ':'Габарит ')+'XYZ'[axis];
+      if(axis===-1)return (en?'Slope':'Скос')+number(row);
+      const v=lines[0].from;
+      if(row.strip==null&&plan!==undefined)
+        return (en?['Width','Height','Depth']:['Ширина','Высота','Глубина'])[axis];
+      const pairs=en?[['Left','Right'],['Top','Bottom'],['Front','Rear']]:
+        [['Слева','Справа'],['Верх','Низ'],['Фасад','Сзади']];
+      const k=plan?(axis===0?2:0):axis===1?2:1;
+      const name=Math.abs(v[k]-lo[k])<1e-6?pairs[k][0]:Math.abs(v[k]-hi[k])<1e-6?pairs[k][1]:(en?'Edge':'Ребро');
+      return name+' · '+'XYZ'[axis]
+    }
+    const pts=groups.flatMap(row=>row.lines.map(l=>P(...l.from)));
+    const busy=(x,y,rx,ry)=>x-rx<4||x+rx>W-4||y-ry<4||y+ry>H-4||
+      (y-ry<50&&x+rx>W-240)||(x-rx<54&&y-ry<116)||
+      wedgeLabels.some(l=>Math.abs(l.x-x)<l.rx+rx+5&&Math.abs(l.y-y)<l.ry+ry+4);
+    g.save();
+    g.font='600 '+(W<400?10:12)+'px "Segoe UI", Arial, sans-serif';
+    g.textAlign='center';g.textBaseline='middle';
+    const dark=darkStage(),ink=dark?'#eaf7ff':'#253d4a',stroke=dark?'#bbd4df':'#4c6472';
+    function tag(x,y,angle,half,text,row,ref){
+      g.save();g.translate(x,y);g.rotate(angle);
+      g.fillStyle=dark?'#162b39ef':'#f9fcfbed';
+      g.beginPath();g.roundRect(-half,-9,2*half,18,4);g.fill();
+      g.fillStyle=ink;g.fillText(text,0,-.5);g.restore();
+      const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+      wedgeLabels.push({x,y,rx:c*half+s*9,ry:s*half+c*9,mm:row.mm,text,ref,span:!!row.span})
+    }
+    // Equal lengths may belong to different directions (regular prisms).
+    // Prefer the visible candidate, retaining the correct axis for its label.
+    const unique=items=>items.filter((r,i)=>!items.slice(0,i).some(b=>Math.abs(b.mm-r.mm)<1e-6));
+    const pending=[],placed=[];
+    for(const row of groups){
+      if(placed.some(g=>Math.abs(g.mm-row.mm)<1e-6))continue;
+      const label=(row.axis<0?(en?'Slope ':'Скос '):'')+value(row.mm)+unit;
+      const half=(g.measureText(label).width+10)/2;
+      let best=null;
+      for(const l of row.lines){
+        const a=P(...l.from),b=P(...l.to),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+        if(len<2*half+18||best&&len<=best.len)continue;
+        const c=dx/len,s=dy/len;
+        let min=0,max=0;
+        for(const p of pts){
+          const d=(p[0]-a[0])*s-(p[1]-a[1])*c;
+          min=Math.min(min,d);max=Math.max(max,d);
+          if(min<-.01&&max>.01)break
+        }
+        if(min<-.01&&max>.01)continue;
+        const side=max>.01?-1:1,nx=s*side,ny=-c*side;
+        const move=(p,r)=>[p[0]+nx*r,p[1]+ny*r];
+        const u=move(a,22),v=move(b,22),x=(u[0]+v[0])/2,y=(u[1]+v[1])/2;
+        if(busy(x,y,Math.abs(c)*half+Math.abs(s)*9,Math.abs(s)*half+Math.abs(c)*9))continue;
+        if([u,v].some(([x,y])=>x<2||x>W-2||y<2||y>H-2))continue;
+        best={a,b,move,u,v,x,y,len,angle:Math.atan2(dy,dx)}
+      }
+      if(!best){pending.push(row);continue}
+      const {a,b,move,u,v,x,y,angle,len}=best;
+      for(const p of [a,b])line(move(p,4),move(p,26),stroke,.85);
+      line(u,v,stroke,.9);
+      g.save();g.translate(x,y);g.rotate(angle);
+      for(const k of [-1,1]){
+        const t=k*len/2;
+        poly([[t,0],[t-k*5,-1.9],[t-k*5,1.9]],stroke)
+      }
+      g.restore();
+      placed.push(row);
+      tag(x,y,Math.abs(angle)>Math.PI/2?angle-Math.PI:angle,half,label,row,false)
+    }
+    for(const row of unique(pending)){
+      if(placed.some(g=>Math.abs(g.mm-row.mm)<1e-6))continue;
+      const text=title(row)+'   '+value(row.mm)+unit,half=(g.measureText(text).width+12)/2;
+      columns:for(const x of [W-half-12,half+12])for(let y=66;y<H-16;y+=24){
+        if(!busy(x,y,half,9)){tag(x,y,0,half,text,row,true);break columns}
+      }
+    }
+    g.restore()
+  }
+
   function dimension(a,b,mm,prefix="",edge=false){
     const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
     if(length<43)return;
@@ -3501,6 +3586,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if(view.portChanges&&!shaped)changes15(view.portChanges);
     // Dimension the edges forming the silhouette at this camera angle.
     if(view.dims===false||boxMode()||drag?.type==='box')return;
+    if(shaped&&!separation){
+      const profile=globalThis.irisShape29.edgeDimensions(current);
+      if(profile)return outlineSizes(profile)
+    }
     if(shaped&&(current.shape29?.cuts29||globalThis.irisShape29.planar29(current))){
       const size=globalThis.irisShape29.calc(current)?.bounds;
       if(size){
