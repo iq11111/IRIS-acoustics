@@ -294,6 +294,50 @@ function markerControls15(){
 // Project on every camera frame. The overlay has no hit surface except
 // the small labels, so the drag handles on the actual model stay usable.
 function sceneProjection(data){if($('model3d').risProject)$('model3d').risProject(data)}
+// A bore label belongs to the projected mouth, not to the pointer.
+// Test all four padded corners in the projected ellipse's own basis.
+function boreLabel16(el,data,handles,grips,paths){
+ const d=data.diameter16;
+ el.hidden=!d;
+ if(!d)return null;
+ const {o:[x,y],a,b,key,tube}=d,{width:W,height:H}=data;
+ const en=document.documentElement.lang==='en';
+ const mm=v=>String(v).replace('.',en?'.':',');
+ const width=mm(round(d.w)),height=mm(+d.h.toFixed(2));
+ const axis=key==='diam0'?(en?'W ':'Ш '):key==='diam1'?(en?'H ':'В '):'';
+ const value=d.w===d.h?'Ø '+width:axis?axis+(key==='diam0'?width:height):width+' × '+height;
+ el.textContent=(tube?'№'+tube+' · ':'')+value+(en?' mm':' мм');
+ const w=el.offsetWidth,h=el.offsetHeight,det=a[0]*b[1]-a[1]*b[0];
+ const fits=[-1,1].every(sign=>{
+   const u=w/2+3,v=sign*(h/2+3);
+   return Math.hypot(u*b[1]-v*b[0],v*a[0]-u*a[1])<=Math.abs(det)
+ });
+ const options=[];
+ function add(cx,cy,center){
+   const left=clamp(cx-w/2,6,Math.max(6,W-w-6)),top=clamp(cy-h/2,6,Math.max(6,H-h-6));
+   if(center&&(left!==cx-w/2||top!==cy-h/2))return;
+   const gap=([u,v])=>Math.hypot(u-clamp(u,left,left+w),v-clamp(v,top,top+h));
+   const near=handles.filter(p=>gap(p)<14).length;
+   if(center&&near)return;
+   const rank=near*10000+(gap(data.handles[key]||[x,y])<14?50000:0)+
+     (center?0:grips.filter(p=>gap(p)<15).length*5000+Math.hypot(left+w/2-x,top+h/2-y))+
+     (left<64&&top<110?1500:0)+(left+w>W-126&&top<46?1500:0);
+   options.push({x:left,y:top,w,h,center,rank})
+ }
+ if(fits&&Math.abs(det)>1e-6)add(x,y,true);
+ for(const sign of [-1,1])for(const offset of [0,-1,1]){
+   add(x+offset*(w/2+14),y+sign*(h/2+34),false);
+   add(x+sign*(w/2+34),y+offset*(h/2+22),false)
+ }
+ const slot=options.sort((a,b)=>a.rank-b.rank)[0];
+ el.dataset.place=slot.center?'center':'near';
+ el.style.transform='translate('+slot.x+'px,'+slot.y+'px)';
+ if(!slot.center){
+   const X=clamp(x,slot.x+4,slot.x+w-4),Y=clamp(y,slot.y+4,slot.y+h-4);
+   paths.push('<path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="#102438" stroke-width="3"/><path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="#79f9ea" stroke-width="1.5"/>')
+ }
+ return slot
+}
 function initMarkers(){
  for(const id of ['model3d','fold3d','wall3d']){
   const target=$(id),layer=document.createElement('div');
@@ -301,11 +345,13 @@ function initMarkers(){
   target.after(layer);
   const links=document.createElementNS('http://www.w3.org/2000/svg','svg');
   links.setAttribute('aria-hidden','true');layer.appendChild(links);
+  const bore=document.createElement('span');
+  bore.className='diameter16';bore.hidden=true;layer.appendChild(bore);
   const buttons=new Map();
   target.risProject=data=>{
    if(!data||target.hidden||target.closest('[hidden]')||!data.width||!data.height){layer.hidden=true;return}
    const visible=issues.filter(issue=>!hiddenMarkers15.has(markerKey15(issue)));
-   layer.hidden=!visible.length;
+   layer.hidden=!visible.length&&!data.diameter16;
    if(layer.hidden){links.innerHTML='';for(const el of buttons.values())el.remove();buttons.clear();return}
    const W=data.width,H=data.height;
    const groups=new Map();
@@ -320,6 +366,8 @@ function initMarkers(){
    // Protect them even when a warning references a different component.
    const grips=[data.driver,data.outer,...(data.tubes28||[]).filter(t=>t.visible).map(t=>t.outer)].filter(finite);
    const spots=[],paths=[];
+   const badge=boreLabel16(bore,data,handles,grips,paths);
+   if(badge)spots.push(badge);
    for(const g of [...groups.values()].sort((a,b)=>+b.bad-+a.bad)){
     const [x0,y0]=finite(g.at)?g.at:[W/2,H/2];
     const x=clamp(x0,6,W-6),y=clamp(y0,6,H-6),color=g.bad?'#b5312d':'#97520a';
@@ -346,6 +394,7 @@ function initMarkers(){
      const left=clamp(x+(dir<0?-w-40:40),7,Math.max(7,W-7-w)),top=clamp(y-h/2+shift,10,Math.max(10,H-10-h));
      const hit=([cx,cy],gap)=>cx>left-gap&&cx<left+w+gap&&cy>top-gap&&cy<top+h+gap;
      let n=spots.filter(a=>left<a.x+a.w+5&&left+w+5>a.x&&top<a.y+a.h+4&&top+h+4>a.y).length*10000;
+     if(badge&&left<badge.x+badge.w+5&&left+w>badge.x-5&&top<badge.y+badge.h+4&&top+h>badge.y-4)n+=100000;
      n+=handles.filter(a=>hit(a,19)).length*2500+(hit([x,y],20)?700:0);
      n+=grips.filter(a=>hit(a,24)).length*3500;
      for(const a of data.wedgeLabels||[])
@@ -360,7 +409,18 @@ function initMarkers(){
     spots.push(best);
     group.style.transform='translate('+Math.round(best.x)+'px,'+Math.round(best.y)+'px)';
     const X=clamp(x,best.x+5,best.x+w-5),Y=best.y+h/2;
+    const active=badge&&data.handles[data.diameter16.key];
+    const dist=active?Math.hypot(active[0]-clamp(active[0],best.x,best.x+w),active[1]-clamp(active[1],best.y,best.y+h)):Infinity;
+    group.style.opacity=dist<14?'.25':'';
+    // Keep warnings; soften only leaders crossing the active grip or bore.
+    let muted=false;
+    if(active){
+      const dx=X-x,dy=Y-y,t=clamp(((active[0]-x)*dx+(active[1]-y)*dy)/(dx*dx+dy*dy||1),0,1);
+      muted=Math.hypot(x+t*dx-active[0],y+t*dy-active[1])<12||Math.hypot(x-data.diameter16.o[0],y-data.diameter16.o[1])<6
+    }
+    if(muted)paths.push('<g opacity=".18">');
     paths.push('<path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="white" opacity=".8" stroke-width="3"/><path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="'+color+'" stroke-width="1.5"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="'+color+'" stroke="#fff" stroke-width="1.6"/>')
+    if(muted)paths.push('</g>')
    }
    links.innerHTML=paths.join('')
   }

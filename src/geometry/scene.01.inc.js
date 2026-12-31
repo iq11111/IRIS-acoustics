@@ -3123,7 +3123,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
    }
    if(!current.slot&&facing25(current.portWall26)>.13){
      const hot=active==='mouth26'||typeof active==='string'&&active.startsWith('diam');
-     if(hot)portText26(exitPoint26(),Tube29.text(current,Math.round)+' мм',false);
+     if(hot&&!diameterDrag16())portText26(exitPoint26(),Tube29.text(current,Math.round)+' мм',false);
      for(const [k,x,y] of resizeAnchors())if(k.startsWith('diam'))drawPin29(k,x,y,hot,active===k)
    }
   }
@@ -3778,6 +3778,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   }
   // Overlay clients receive a snapshot of the projection in CSS pixels.
   // project() uses the cabinet datum, named points include panel separation.
+  // Only a captured diameter gesture. Never present a rejected pointer
+  // request, the stock width or the flare opening as the internal bore.
+  function diameterDrag16(){
+    return typeof onProject==='function'&&/^diam[012]$/.test(drag?.target)&&!current.slot
+  }
   function projectInfo(){
     if(shaped&&mountFault){onProject(null);return}
     const {x,y,depth,px,py,pl,vent}=current;
@@ -3793,7 +3798,15 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const mount=RISSceneSolids.mounting(current);
     if(duct29&&!boxMode())handles.slotMove29=slotPoint29(px,py);
     const end=bend?.path[2]||[px,py,pl];
-    onProject({width:W,height:H,scale,project,panel,separation:sep,wedgeLabels:wedgeLabels.slice(),
+    let diameter16=null;
+    if(diameterDrag16()){
+      const at=current.exit26?(u,v)=>exitPoint26(0,u,v):panel;
+      const w=current.pd,h=Tube29.height(current),o=at(px,py);
+      const axis=(u,v)=>at(u,v).map((x,i)=>x-o[i]);
+      diameter16={key:drag.target,tube:(pipes28||multi20(current))?(current.tubeId28??1):null,
+        w,h,o,a:axis(px+w/2+Bell29.outside(current),py),b:axis(px,py+h/2+Bell29.outside(current))}
+    }
+    onProject({width:W,height:H,scale,project,panel,diameter16,separation:sep,wedgeLabels:wedgeLabels.slice(),
       facets29:shaped?globalThis.irisShape29.projected(current,P,[sa*ce,-se,-ca*ce]).map(({id,poly})=>({id,poly})):null,
       driver:DW29.on(current)?P(...DW29.point(current,mount.front-sep)):head(x,y,mount.front),motor:DW29.on(current)?P(...DW29.point(current,depth-sep)):head(x,y,depth),
       tubes28:shaped&&multi20(current)?tubes20(current).map(t=>{
@@ -4187,7 +4200,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       g.fillStyle='#fff';g.fillText(label,x,y,w-10);
     }
     const fp=(x,y)=>P(x,y,-separation);
-    if(hot&&front&&target!=='slotMove29'&&target!=='length'&&target!=='elbow'&&!target.startsWith('bevel')){
+    if(hot&&front&&!diameterDrag16()&&target!=='slotMove29'&&target!=='length'&&target!=='elbow'&&!target.startsWith('bevel')){
       const [u,v]=fp(px,py-(slot?sh:Tube29.height(current)+Bell29.extra(current))*.5);
       const rib=fins().find(f=>target===f.key||target===f.tip);
       if(rib&&view.magnet&&drag){

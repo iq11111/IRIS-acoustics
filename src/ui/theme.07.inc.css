@@ -374,4 +374,6 @@ body:not([data-ortho-section="signal"]) #oside29 .os27>:is(h3,h3+.on27,h3+.on27+
  #driverScene21 .d21Head #d21Name{min-width:88px;flex:1}
  #driverScene21 .d21Head #d21Dims{max-width:95px;white-space:normal}
 }
+.risMarks .diameter16{pointer-events:none;user-select:none;position:absolute;top:0;left:0;z-index:3;width:max-content;white-space:nowrap;box-sizing:border-box;padding:5px 8px;background:#102438;color:#fff;border:1.5px solid #79f9ea;border-radius:7px;box-shadow:0 1px 5px #0008;font:700 14px/17px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.risMarks .diameter16[hidden]{display:none}
 </style></head>
