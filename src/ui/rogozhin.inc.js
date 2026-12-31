@@ -38,7 +38,7 @@ const RogUI=(()=>{
  function fields(){
    return '<section class="group rog3e" translate="no" data-rog-size><h3 id="rogName"></h3><p id="rogBox"></p><button type="button" class="outline full" id="rogSize"></button></section>'+
     '<section class="group rog3e" translate="no"><h3 id="rogNameLine"></h3><p id="rogInfo"></p><button type="button" class="primary full" id="rogEdit"></button>'+
-    '<button id="rogCompare48" type="button" class="outline full"></button><p id="qwEngine3e"></p><div id="rogReference"></div><p id="rogNote"></p><button type="button" class="outline full" id="rogDetach"></button></section>'+
+    '<button id="rogCompare48" type="button" class="outline full"></button><button id="rogBend50" type="button" class="outline full"></button><p id="qwEngine3e"></p><div id="rogReference"></div><p id="rogNote"></p><button type="button" class="outline full" id="rogDetach"></button></section>'+
     group('Среда и потери',grid('loss speed'))
  }
  function box(q,g){
@@ -70,6 +70,7 @@ const RogUI=(()=>{
    if(!$('rogName')||!Rogozhin3e.has(p))return;
    $('rogName').textContent=$('rogNameLine').textContent=title();
    $('rogEdit').textContent=$('rogSize').textContent=say('Изменить размеры и точку ввода','Edit dimensions and driver position');
+   $('rogBend50').textContent=tr('bend');
    $('rogCompare48').textContent=tr('open');
    $('rogDetach').textContent=say('Обычная ЧВ без скосов…','Standard QW without mitres…');
    if(geometry?.rog){
@@ -82,6 +83,7 @@ const RogUI=(()=>{
  function launch(){
    if(Rogozhin3e.has(p)){
      $('rogEdit').onclick=$('rogSize').onclick=open;
+     $('rogBend50').onclick=study50;
      $('rogCompare48').onclick=compareTaps;
      $('rogDetach').onclick=()=>{
        modal(title(),'<p translate="no">'+say('Убрать оба скоса и перейти к обычной ЧВ с одной перегородкой? Изменятся ось и объём. Ctrl+Z вернёт пресет.',
@@ -97,6 +99,172 @@ const RogUI=(()=>{
  }
  // D28-64/65. The project remains the sole owner of the applied tap.
  const tr=k=>irisLanguage.term('rog.'+k);
+ // D28-66. Independent section study, dimensions in mm, L and cm².
+ // Only called on a checked rogozhin-v1. R=0 selects the *original* mitres.
+ function turn50(q,r,grid){
+   const g=checked(q),{H,g:b,divider:a,area}=g.rog,{t,w,d,h,disp}=q;
+   const input=WaveProject.fromEffective(q,g,grid.slice());
+   const check=(ok,key)=>{if(!ok)throw Object.assign(RangeError(key),{bend:key})};
+   check(Number.isFinite(r)&&r>=0&&2*r<=t,'radius');
+   const before={L:g.length,net:g.net,wood:g.wood,isolated:g.isolated,first:g.segments[0].area};
+   if(!r)return {r,b,H,area,...before,input};
+   const straight=a-r,X=t+straight,bridge=t-2*r,ri=r,ro=r+b,rm=r+b/2;
+   // Stay clear of the full projected rim and motor before either fillet.
+   check(straight>=g.tap+q.diam/2,'rim');
+   const z=t+b+r,arc=Math.PI*rm;
+   const L=2*straight+t+bridge+arc;
+   const sector=Math.PI*(ro**2-ri**2)*H/2e6;
+   // Two solid outside corner fillers and two quarter-rounds removed
+   // from the original rectangular divider tip. No captive air.
+   const C=2-Math.PI/2,divider=(a*t-C*r*r)*H/1e6,fill=C*ro**2*H/1e6;
+   const wood=divider+fill,net=g.gross-wood-disp;
+   const first=area-disp*1e4/straight;
+   check(first>0&&net>0&&Math.abs(net+disp-sector-(2*straight+bridge)*area/1e4)<1e-8,'ledger');
+   // The solver uses endpoint distances, not curved CAD coordinates.
+   // Encode each uniform quarter as equal-length-equivalent tangents plus
+   // a diagonal: 2u+sqrt(2)(rm-u)=pi*rm/2. Internal knots are 1D only.
+   // Keep real tangent endpoints, feed, mouth and final normal fixed.
+   const u=rm*(Math.PI/2-Math.SQRT2)/(2-Math.SQRT2);
+   const x=X+rm,z0=t+b/2;
+   const nodes=[[X,z0],[X+u,z0],[x,z-u],[x,d-z+u],[X+u,d-z0],[X,d-z0],[0,d-z0]];
+   const path=input.geometry;
+   path.segments=nodes.map(([x,z],i)=>({end_m:[x/1000,h/2000,z/1000],
+     section:{kind:'rect',width_m:i===0?first/(10*H):b/1000,height_m:H/1000}}));
+   Object.assign(path.cabinet,{kind:'traced',partitions_m3:wood/1000,isolated_m3:0});
+   return {r,b,H,area,L,net,wood,isolated:0,first,straight,bridge,ri,ro,rm,arc,sector,divider,fill,
+     centres:[[X,z],[X,d-z]],input}
+ }
+ function study50(){
+   const q=working(structuredClone(p)),g=checked(q),{w,h,d,t,x,cut}=q;
+   const ceiling=500*q.speed/Math.max(g.rog.g,g.rog.H),F=250*q.speed/g.length;
+   const top=Math.min(.98*ceiling,6*F);
+   if(top<=F/2){notify(tr('error'));return}
+   const grid=Array.from({length:101},(_,i)=>F/2+(top-F/2)*i/100);
+   const modal=document.createElement('dialog');
+   modal.id='bend50';modal.setAttribute('translate','no');modal.setAttribute('aria-labelledby','heading50');
+   modal.innerHTML=`<style>
+   #bend50{width:min(825px,95vw);max-height:94dvh;overflow:auto;box-sizing:border-box;border:0;border-radius:14px;padding:16px;background:#f5f8fb;color:#183649;font:14px/1.45 system-ui}
+   #bend50::backdrop{background:#162536aa}
+   #bend50 button,#bend50 input{width:auto;background:white;color:#174057;border:1px solid #a6bac4;font:600 14px system-ui;min-height:34px;border-radius:8px;padding:5px 9px;margin:3px}
+   #bend50 button:disabled{opacity:.5}
+   #bend50 button.primary{color:white;background:#006d66}
+   #bend50 p{font:14px/1.45 system-ui;color:inherit;margin:6px 0}
+   #bend50 svg{display:block;width:100%;max-height:216px}
+   #bend50 table{background:white;width:100%;font:13px system-ui;color:#183649;font-variant-numeric:tabular-nums;white-space:nowrap}
+   #bend50 td,#bend50 th{text-align:right;padding:5px}
+   #bend50 #freq50{width:96%}#err50{color:#962c05}
+   </style>
+   <button id="close50" style="float:right">${tr('close')}</button><b id="heading50" style="font-size:18px">${tr('bend')}</b>
+   <p>${tr('scope')}</p>
+   <label>R (0 … ${num(t/2,3)} ${tr('unit')}) <input style="width:90px" id="r50" inputmode="decimal"></label>
+   <button id="set50" class="primary">${tr('recalc')}</button>
+   <button id="back50">${tr('undo')}</button><button id="next50">${tr('redo')}</button>
+   <div id="err50" role="alert"></div><div id="view50"></div>
+   <button id="save50">${tr('savebend')}</button><button id="open50">${tr('restore')}</button>
+   <input hidden type="file" id="file50" accept=".json">
+   <p>${tr('law')}</p>`;
+   document.body.append(modal);
+   modal.onclose=()=>modal.remove();
+   $('close50').onclick=()=>modal.close();
+   const field=$('r50'),err=$('err50'),view=$('view50'),history=[0];
+   let pos=0,freq=25,active;
+   const schema='iris.qw-bend-study/1';
+   function run(r){
+     const c=turn50(q,r,grid);
+     c.result=WaveguideSI.solve(c.input);
+     if(!c.result.rows.every(v=>v.planeWave&&v.response?.field))throw RangeError();
+     return c
+   }
+   let base;
+   try{base=run(0)}catch{modal.remove();notify(tr('error'));return}
+   function section(c){
+     const {b,r,rm}=c;
+     const str=m=>m.map(v=>v.x+','+v.z).join(' ');
+     const [X,Z]=r?c.centres[0]:[0,0];
+     const axis=r?`M${t} ${t+b/2} H${X} A${rm} ${rm} 0 0 1 ${X+rm} ${Z} V${d-Z} A${rm} ${rm} 0 0 1 ${X} ${d-t-b/2} H0`:
+       'M'+str(g.path);
+     // Sweeping the actual width around the axis gives both concentric boundaries.
+     return `<svg viewBox="0 0 ${w} ${d}" role="img" aria-label="${tr('scheme')}">
+       <rect width="${w}" height="${d}" fill="#42596c"/>
+       <rect x="${t}" y="${t}" width="${w-2*t}" height="${d-2*t}" fill="${r?'#bc9564':'#fff'}"/>
+       ${r?'<path d="'+axis+'" fill="none" stroke="#fff" stroke-width="'+b+'"/>':
+        '<rect y="'+(d-t-b)+'" width="'+t+'" height="'+b+'" fill="white"/><rect x="'+t+'" y="'+(t+b)+'" width="'+g.rog.divider+'" height="'+t+'" fill="#bc9564"/>'+
+        g.rog.mitres.map(m=>'<polygon points="'+str(m)+'" fill="#bc9564"/>').join('')}
+       <rect x="${x-cut/2}" width="${cut}" height="${t}" fill="#18ac9c"/>
+       <path d="${axis}" stroke="#ba4916" stroke-width="${w/400}" stroke-dasharray="${w/90} ${w/180}" fill="none"/>
+       <path d="M${x} 0V${t+b/2}" stroke="#006e69" stroke-width="${w/350}"/>
+       <circle cx="${x}" cy="${t+b/2}" r="${w/145}" fill="#006e69"/>
+       ${r?c.centres.map(([a,z],j)=>'<path d="M'+a+' '+(j?d-t:t)+' V'+z+' H'+(w-t)+'" stroke="#006e69" stroke-width="'+w/700+'" fill="none"/>').join(''):''}
+       </svg>`
+   }
+   const list=(...v)=>v.map(n=>num(n,3)).join(' / ');
+   function draw(c){
+     const rows=c.r?[base,c]:[base],label=v=>v.r?'R '+num(v.r,3):tr('baseline');
+     const table=(head,values)=>'<div style="overflow:auto"><table><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr>'+
+       rows.map(v=>'<tr><th>'+label(v)+'</th>'+values(v).map(n=>'<td>'+num(n,4)+'</td>').join('')+'</tr>').join('')+'</table></div>';
+     view.innerHTML='<p>'+tr('unitstudy')+' · '+tr('scheme')+'</p>'+section(c)+
+       '<p>W × H × D = '+dim(w,h,d)+' · x = '+num(g.tap)+' · S = '+dim(c.b,c.H)+' = '+num(c.area)+area()+'</p>'+
+       (c.r?'<p>Rᵢ / Rₘ / Rₒ = '+list(c.ri,c.rm,c.ro)+' · t = '+num(t)+'<br>'+tr('lengths')+' = '+list(c.straight,c.arc,c.bridge,c.straight+t)+'<br>'+tr('volume')+' = '+list(c.sector,c.divider,c.fill)+'</p>':'')+
+       table(['','L','Vnet',tr('wood'),tr('isolated'),tr('first')],v=>[v.L,v.net,v.wood,v.isolated,v.first])+
+       '<input id="freq50" type="range" min="0" max="100" aria-label="'+tr('hz')+'"><div id="read50"></div>';
+     const probe=$('freq50');
+     probe.value=freq;
+     probe.oninput=()=>{
+       freq=probe.valueAsNumber;
+       $('read50').innerHTML=table([num(grid[freq],3)+' '+tr('hz'),'SPL, dB','|Z|, Ω',tr('motion'),tr('angle')],v=>{
+         const a=v.result.rows[freq].response;
+         return [a.field.spl_dB,Math.hypot(...a.electrical.impedance_ohm),1000*a.cone.displacementPeak_m,
+           a.field.pressurePhase_rad===null?null:a.field.pressurePhase_rad*180/Math.PI]
+       })
+     };
+     probe.oninput()
+   }
+   function show(index,r){
+     try{
+       const c=r===0?base:run(r);
+       draw(c);
+       if(index===null&&history[pos]!==r){history.splice(pos+1,Infinity,r);pos++}
+       if(index!==null)pos=index;
+       active=c;err.textContent='';field.value=String(r).replace('.',en()?'.':',');
+       $('back50').disabled=!pos;$('next50').disabled=pos===history.length-1;
+       $('save50').disabled=false
+     }catch(e){
+       err.textContent=e.bend==='radius'?tr('radius'):e.bend==='rim'?tr('rim'):e.bend==='ledger'?tr('ledger'):tr('error');
+       field.value=String(history[pos]);$('save50').disabled=false
+     }
+   }
+   field.oninput=()=>{$('save50').disabled=true;err.textContent=''};
+   $('set50').onclick=()=>{
+     const s=field.value.trim().replace(',','.');
+     show(null,/^\d+(?:\.\d+)?$/.test(s)?Number(s):NaN)
+   };
+   $('back50').onclick=()=>show(pos-1,history[pos-1]);
+   $('next50').onclick=()=>show(pos+1,history[pos+1]);
+   modal.onkeydown=e=>{
+     e.stopPropagation();
+     if(e.key==='Enter'&&e.target===field)$('set50').click();
+     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+       e.preventDefault();$(e.shiftKey?'next50':'back50').click()
+     }
+   };
+   const source={w,h,d,t,x,cut,diam:q.diam,depth:q.depth,disp:q.disp,input:base.input};
+   $('save50').onclick=()=>download('IRIS-bend-study.json',JSON.stringify({schema,source,
+     note:'mm, L, cm2. R=0: original mitres. Positive R: exact circular CAD, auxiliary equal-length 1D knots only. No cutting data.',
+     radius_mm:active.r,cases:active.r?[base,active]:[base]}),'application/json');
+   $('open50').onclick=()=>$('file50').click();
+   $('file50').onchange=async e=>{
+     const f=e.target.files[0];e.target.value='';if(!f)return;
+     try{
+       if(f.size>8e6)throw RangeError();
+       const doc=JSON.parse(await f.text());
+       if(!modal.open)return;
+       if(doc.schema!==schema||JSON.stringify(doc.source)!==JSON.stringify(source)||!Number.isFinite(doc.radius_mm))throw RangeError();
+       show(null,doc.radius_mm)
+     }catch{err.textContent=tr('wrong')}
+   };
+   show(0,0);modal.showModal()
+ }
+
  function compareTaps(){
    const source=p,snapshot=JSON.stringify(source),g=checked(source);
    const L=g.length,lo=p.diam/2,hi=g.rog.divider-lo,F=250*p.speed/L;

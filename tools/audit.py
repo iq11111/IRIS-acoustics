@@ -168,6 +168,7 @@ def public_files():
         "docs/STAGE3E3.md", "docs/ROGOZHIN-PC.md", "tools/chambers/rogozhin-cases.cjs",
         "tests/rogozhin.cjs", "tests/rogozhin-browser.py", "tests/rogozhin-transport.cjs",
         "tests/rog-taps-r48.py", "tests/rog-taps-r48.cjs",
+        "tests/bend-r50.py", "tests/bend-r50.cjs",
         "tests/transport-history-r49.json", "tests/taper-packets-r49.json",
         "tests/rogozhin-fixture.cjs", "tests/rogozhin-acceptance.json",
         "docs/STAGE3E2.md", "docs/TAPER-PC.md", "tools/chambers/taper-cases.cjs", "tools/chambers/replay-taper.cjs",
