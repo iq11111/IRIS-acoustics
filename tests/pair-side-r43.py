@@ -101,7 +101,7 @@ def check(p,name):
     p.click('#go20_box');tick(p)
     assert params(download(p))==a and download(p,'csv')==csv,'reload'
     if name=='Car':
-        for bad in [dict(driverDepth=480,depth=480),dict(ventMin=330),dict(isoGap=26),dict(cut=0),dict(driverWall29='top'),dict(isoLayout22='back'),dict(disp=50),dict(vent=True)]:
+        for bad in [dict(driverDepth=480,depth=480),dict(ventMin=330),dict(isoGap=26),dict(cut=0),dict(driverWall29='top'),dict(isoLayout22='back'),dict(disp=50),dict(vent=True,slot=True)]:
             doc=json.loads(raw);doc['params'].update(bad)
             p.click('[data-menu="0"]')
             with p.expect_file_chooser() as job:p.click('#menu20 [data-do="open"]')

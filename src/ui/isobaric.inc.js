@@ -5,10 +5,66 @@ const Isobaric29=(()=>{
  const t=(ru,us)=>en()?us:ru;
  const options=(key,table)=>Object.entries(table).map(([val,name])=>'<option value="'+val+'" '+(val===key?'selected':'')+'>'+name+'</option>').join('');
  const active=q=>isPair(q)&&!q.bp22&&!q.fold&&!q.horn&&!q.activePR25&&!q.ortho27;
+ // The front tube and the side assembly are perpendicular. Keep the
+ // clearance sweep separate from the solid used for volume and inertia.
+ function ventIssue(q){
+  if(q.slot||q.bend||multi20(q)||Tube29.oval(q)||Bell29.on(q)||(q.portWall26||'front')!=='front')
+   return t('Для боковой пары нужна одна прямая круглая труба на фасаде без раструбов.','A side pair needs one straight round front tube without flares.');
+  const pipe=duct28(q,q),end=q.d-q.t-q.pl;
+  if(!(q.pl>q.t&&end>=q.pd))
+   return t('Труба должна войти в полость. Оставьте за устьем минимум один внутренний диаметр.','Tube must enter the cavity. Leave one bore diameter beyond its inner end.');
+  if(!(Math.min(q.px,q.w-q.px,q.py,q.h-q.py)>q.t+pipe.r))
+   return t('Наружный контур трубы касается стенки.','The outside of the tube touches a wall.');
+  // A full cutout cylinder bounds the inner chassis, including its motor.
+  // Continue the vent by the required axial clearance. With no reported
+  // bore, reserve the whole footprint for a specified rear clearance.
+  if(q.ventDia>=(q.dims?.d||q.magnetDiam||q.cut))
+   return t('Вентиляционное отверстие не помещается в габарит мотора.','Vent bore does not fit the motor envelope.');
+  const body=DW29.envelopes(q,q)[0];
+  if(!body)return t('Проверьте глубину корзины за стенкой.','Check basket depth inside the box.');
+  const right=DW29.key(q)==='right',reserve=Math.max(1,q.ventMin||0,(q.ventDia||0)/4);
+  const lo=right?body.lo-reserve:body.hi;
+  const radius=(q.ventDia||q.cut)/2;
+  const vent={...body,lo,hi:lo+reserve,r:radius,ry:radius};
+  // Reject tangency too. One micrometre skin is a numeric guard, not a
+  // manufacturing allowance. An extra bore of clear run is a scope limit.
+  const hit=(a,b)=>crossed28({...a,r:a.r+.001,ry:a.ry+.001,lo:a.lo-.001,hi:a.hi+.001},b);
+  if(hit(pipe,body))return t('Труба пересекает габарит корзины или магнита.','Tube intersects the basket or motor envelope.');
+  if(hit(pipe,vent))return t('Труба перекрывает зазор вентиляции мотора.','Tube obstructs motor ventilation clearance.');
+  const outlet={...pipe,lo:pipe.hi,hi:pipe.hi+q.pd};
+  if(hit(outlet,body)||hit(outlet,vent))return t('Перед внутренним концом трубы нет свободного прохода длиной в один диаметр.','Less than one diameter of free passage at the inner tube end.');
+  const why=portProblem20(q);
+  if(why)return en()?'Check front tube dimensions and clearance.':why;
+  const g=portGeometry(q);
+  if(!g.valid||g.gap13?.active||g.gap13?.blocked||!(g.leff>0))
+   return t('Проверьте сечение и свободный конец трубы.','Check tube section and inner end clearance.');
+  if(!((q.w-2*q.t)*(q.h-2*q.t)*(q.d-2*q.t)>q.disp*1e6+g.dispMm3))
+   return t('После вычета головки и трубы нет свободного объёма.','No volume remains after driver and tube displacement.');
+  if(!(q.dist*Math.cos(q.angle*Math.PI/180)>0))
+   return t('Слушатель за фасадом.','Listener behind the front panel.');
+  return ''
+ }
+ function portPath(q){
+  if(!q.vent)return '';
+  const a=q.angle*Math.PI/180,r=1000*q.dist;
+  const path=Math.hypot(q.w/2+r*Math.sin(a)-q.px,q.h/2-q.py,r*Math.cos(a));
+  return t(' · путь от порта ',' · port path ')+fmt(path,2)+t(' мм',' mm')
+ }
+ function frontPlan(q){
+  if(!q.vent)return '';
+  const mm=v=>fmt(v,2)+t(' мм',' mm'),r=duct28(q,q).r;
+  return '<h3>'+t('Фасад снаружи · труба','Front from outside · tube')+'</h3>'+
+   '<svg id="isoPort44" style="display:block;width:100%;max-height:22vh" viewBox="-4 -4 '+(q.w+8)+' '+(q.h+8)+'" fill="none" stroke="currentColor" stroke-width="2">'+
+   '<rect width="'+q.w+'" height="'+q.h+'"/><g transform="translate('+q.px+' '+q.py+')">'+
+   '<circle r="'+r+'"/><circle r="'+q.pd/2+'" stroke-dasharray="5 4"/><path d="M-6 0h12M0 -6v12"/></g></svg>'+
+   '<p>'+mm(q.w)+' × '+mm(q.h)+' × '+mm(q.t)+' · '+t('От левого верхнего угла','From top left')+' X '+mm(q.px)+' / Y '+mm(q.py)+
+   ' · '+t('Вырез Ø','Cutout Ø')+mm(2*r)+' · '+t('Проход Ø','Bore Ø')+mm(q.pd)+' · L '+mm(q.pl)+
+   ' · '+t('Внутри ','Inside ')+mm(q.pl-q.t)+' · '+t('До тыла ','To rear ')+mm(q.d-q.t-q.pl)+'</p>'
+ }
  function sideIssue(q){
-  if(q.vent||q.fold||q.horn||q.bp22||q.activePR25||q.ortho27||q.shape29||q.twin21||q.contour29||
+  if(q.fold||q.horn||q.bp22||q.activePR25||q.ortho27||q.shape29||q.twin21||q.contour29||
      q.mount!=='front'||(q.isoLayout22||'face')!=='face'||q.stiffeners?.length||q.foam20||q.brace||q.rib||q.boards?.length)
-   return t('Боковая пара — только круглая, диффузор к диффузору, на прямоугольном ЗЯ без распорок.','Side pair requires round cone-to-cone drivers on an unbraced rectangular sealed box.');
+   return t('Боковая пара — только круглая, диффузор к диффузору, на прямоугольном ЗЯ или ФИ без распорок и облицовки.','Side pair requires round cone-to-cone drivers on an unbraced, unlined rectangular sealed or vented box.');
   const f=DW29.pairFrame(q),v=isoDimensions29(q);
   if(![q.x,q.y,q.w,q.h,q.d,q.t].every(Number.isFinite))return t('Проверьте размеры и центр.','Check dimensions and centre.');
   if(!(q.cut>0&&q.diam>q.cut&&q.flange>0&&q.depth===q.driverDepth&&q.depth>0)||
@@ -23,7 +79,7 @@ const Isobaric29=(()=>{
   if(!(q.disp>0&&f.width*f.height*(q.w-2*q.t)>q.disp*1e6))
    return t('Проверьте вычет внутренней головки и объём ЗЯ.','Check inner driver displacement and sealed volume.');
   if(!(f.axial>0))return t('Слушатель за плоскостью пары. Задайте угол в сторону выбранной стенки или увеличьте расстояние.','Listener behind pair plane. Aim towards the chosen wall or increase distance.');
-  return ''
+  return q.vent?ventIssue(q):''
  }
  const faces=()=>({front:t('Фасад','Front'),left:t('Левая','Left'),right:t('Правая','Right')});
  const blocked=()=>t('Боковая пара · схема для сверки. Раскрой и производственный экспорт недоступны.','Side pair · review only. No cut list or manufacturing export.');
@@ -31,18 +87,18 @@ const Isobaric29=(()=>{
   if(!DW29.sidePair(q))return '';
   const f=DW29.pairFrame(q);
   return '<p translate="no" id="isoPath43">'+faces()[DW29.key(q)]+' · Z '+fmt(q.x,2)+' / Y '+fmt(q.y,2)+
-    ' · '+t('плоскость +','plane +')+fmt(f.plane,2)+t(' мм · путь ',' mm · path ')+fmt(f.path,2)+t(' мм',' mm')+
+    ' · '+t('плоскость +','plane +')+fmt(f.plane,2)+t(' мм · путь ',' mm · path ')+fmt(f.path,2)+t(' мм',' mm')+portPath(q)+
     '. '+t('Без затенения мотором и дифракции. Проверьте габариты магнита и свободное место снаружи.','No motor shading or diffraction. Verify motor dimensions and external clearance.')+'</p>'
  }
  function drawing(q){
   const f=DW29.pairFrame(q),v=isoDimensions29(q),mm=n=>fmt(n,2)+t(' мм',' mm');
   return '<section id="isoReview43" translate="no"><h2>'+faces()[q.driverWall29]+' · '+mm(f.width)+' × '+mm(f.height)+' × '+mm(q.t)+'</h2>'+
-   '<p>'+blocked()+'</p><svg style="display:block;width:100%;max-height:36vh" viewBox="-4 -4 '+(f.width+8)+' '+(f.height+8)+'" fill="none" stroke="currentColor">'+
+   '<p>'+blocked()+'</p><svg style="display:block;width:100%;max-height:'+(q.vent?24:36)+'vh" viewBox="-4 -4 '+(f.width+8)+' '+(f.height+8)+'" fill="none" stroke="currentColor">'+
    '<rect width="'+f.width+'" height="'+f.height+'"/><g transform="translate('+f.u+' '+f.v+')">'+
    '<circle r="'+q.diam/2+'" stroke-dasharray="4 3"/><circle r="'+q.cut/2+'" stroke-width="2"/><path d="M-6 0h12M0 -6v12"/></g></svg>'+
    '<p>'+(f.sign<0?t('Вид изнутри. ','Inside view. '):t('Вид снаружи. ','Outside view. '))+t('На детали от переднего края вправо и от верха вниз','On stock from front edge to right and top down')+' · Z '+mm(f.u)+' / Y '+mm(f.v)+
    ' · '+t('Вырез и проход Ø','Cutout and bore Ø')+mm(q.cut)+' · '+t('Фланец пунктиром Ø','Dashed flange Ø')+mm(q.diam)+'</p>'+
-   '<p>'+t('Проставка','Spacer')+' '+mm(v.length)+' · '+t('Наружный выступ','Outer extension')+' '+mm(f.tip)+' · '+t('За мотором','Behind motor')+' '+mm(q.w-q.t-q.depth)+'</p>'+isoSketch22(q)+pathNote(q)+'</section>'
+   '<p>'+t('Проставка','Spacer')+' '+mm(v.length)+' · '+t('Наружный выступ','Outer extension')+' '+mm(f.tip)+' · '+t('От мотора до стенки','Motor to wall')+' '+mm(q.w-q.t-q.depth)+'</p>'+frontPlan(q)+isoSketch22(q)+pathNote(q)+'</section>'
  }
  function move(){
   const field=(id,label,value)=>'<label>'+label+'<input class="full" type="number" step="any" id="'+id+'" value="'+value+'"></label>';
@@ -61,9 +117,8 @@ const Isobaric29=(()=>{
    apply.disabled=true;
    try{
     if(![angle,u,y].every(el=>Number.isFinite(el.valueAsNumber)))throw Error(t('Заполните числа.','Complete all values.'));
-    const next={...p,driverWall29:face.value,x:u.valueAsNumber,y:y.valueAsNumber,angle:angle.valueAsNumber};
-    validate(next);
-    const q=next;
+    const q={...p,driverWall29:face.value,x:u.valueAsNumber,y:y.valueAsNumber,angle:angle.valueAsNumber};
+    validate(q);
     const why=issue(q)||DW29.problem(q);
     if(why)throw Error(why);
     info.innerHTML=pathNote(q)||faces().front;
@@ -143,7 +198,7 @@ const Isobaric29=(()=>{
     select('isoLayout29',t('Расположение','Orientation'),q.isoLayout22,{face:t('Диффузор к диффузору','Cone to cone'),back:t('Магнит к магниту','Magnet to magnet'),tandem:t('Тандем','Tandem')})+
     select('isoWire29',t('Соединение','Wiring'),q.isobaric,{parallel:t('Параллельное','Parallel'),series:t('Последовательное','Series')})+
     '<label><span id="isoGapLabel29">'+gap(q)+'</span><input id="isoGap29" type="number" required min="1" max="500" step="any" value="'+q.isoGap+'"></label>'+
-    (!q.vent?'<button id="isoWall43" type="button" class="outline full" translate="no">'+t('Стенка пары','Pair wall')+' · '+faces()[DW29.key(q)]+'</button>':'')+
+    '<button id="isoWall43" type="button" class="outline full" translate="no">'+t('Стенка пары','Pair wall')+' · '+faces()[DW29.key(q)]+'</button>'+
     '<div id="isoIssue29" role="alert"></div><div id="isoScheme29">'+isoSketch22(q)+'</div><div id="isoFacts29">'+note(q)+'</div></section>'
  }
  function sync(){

@@ -4312,6 +4312,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     g.restore()
   }
   function portHandles(){
+    if(DW29.sidePair(current))return;
     const {px,py,pl,pd,sw,sh,slot,ribH}=current;
     const target=drag?drag.target:hover,hot=editing(target)&&!target.startsWith('tube28:'),front=ca>.13&&ce>.1;
     g.save();
@@ -4483,13 +4484,12 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     return pickObject(e)||edge();
   }
   function pickObject(e){
+    if(DW29.sidePair(current))return false;
     if(shaped)return pickShaped(e);
     const wallHit=pickExit26(e);if(wallHit)return wallHit;
     const piHit=pickPr25(e);if(piHit)return piHit;
     const handle=hitHandle(e);
     if(handle)return handle;
-    // Pairs use the staged wall dialog. Never project a side drag onto the front.
-    if(DW29.sidePair(current))return false;
     if(DW29.any(current))for(const [i,d] of Drivers29.all(current).entries()){
       const f=DW29.key(d);if(facing25(f)<=.05)continue;
       const [u,v]=PR25.project(current,f,P,separation).uv(position(e));

@@ -714,6 +714,7 @@ function alignPortRibs(q){
  return q
 }
 function resizePort(patch){
+ if(DW29.sidePair(p))return;
  if(isElbow(p)&&patch&&'ribH' in patch)return;
  if(!p.vent||!patch||!Object.values(patch).every(Number.isFinite))return;
  let q={...p,...patch};
@@ -769,6 +770,11 @@ function ovalIssue29(q,old){
  return ''
 }
 function slotControls(){
+ if(DW29.sidePair(p)){
+  const hint=document.documentElement.lang==='en'?'One front tube. X from left, Y from top. Keep one bore diameter clear inside. Return the pair to the front to change the port type.':
+   'Одна труба на фасаде. X слева, Y сверху. Оставьте за устьем один диаметр. Для смены типа порта верните пару на фасад.';
+  return group('Порт фазоинвертора','<p id="tube" translate="no">'+hint+'</p>'+grid('pd pl px py airlimit')+portResistance10())
+ }
  const a=portRibLayout(p),two=a.n===2,hor=a.horizontal;
  const btn=(id,label,active)=>'<button type="button" id="'+id+'" class="'+(active?'active':'')+'" aria-pressed="'+active+'">'+label+'</button>';
  const mode='<nav class="seg portKinds" aria-label="Количество рёбер">'+btn('ribOne','Одно ребро',!two)+btn('ribTwo','Два ребра',two)+'</nav>'+
@@ -822,6 +828,7 @@ function compareStraightSlot(q,apply){
  $('keepElbow29').focus()
 }
 function bindPorts(){
+ if(DW29.sidePair(p))return;
  bindExit26();BellUI29.bind();
  if($('round29'))$('round29').onclick=()=>{
    if(!Tube29.oval(p))return;

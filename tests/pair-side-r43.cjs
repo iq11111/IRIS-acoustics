@@ -37,8 +37,11 @@ function check(format,dw,dimensions,scene,stock,solve){
   near(r.net,V);near(r.fc,36*Math.sqrt(1+19/V));
   assert.equal(r.rows.length,513);
   for(const valid of [{x:150.5},{y:209.5},{ventMin:327},{isoGap:26.001}])load(valid);
-  for(const bad of [{x:150.499},{y:209.501},{ventMin:327.001},{isoGap:26},{angle:-s*30},{vent:true},{brace:.1},{isoLayout22:'tandem'}])
+  for(const bad of [{x:150.499},{y:209.501},{ventMin:327.001},{isoGap:26},{angle:-s*30},{vent:true,slot:true},{brace:.1},{isoLayout22:'tandem'}])
     assert.throws(()=>load(bad));
+  // R43 used to refuse vent:true outright. Its stored front tube is
+  // clear on the left, but crosses the right-hand basket.
+  if(s<0)load({vent:true});else assert.throws(()=>load({vent:true}),/basket/);
   count++;
  }
  console.log('PASS',count,'side and wiring combinations, 20 world points, Vb/Fc, air and path, 16 accepted boundaries, 32 refusals');
