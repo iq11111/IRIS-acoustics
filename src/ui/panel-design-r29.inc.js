@@ -5,7 +5,7 @@ const PanelDesign29=(()=>{
  'use strict';
  const S=WallShellR29,L=k=>irisLanguage.term('wall.'+k);
  const N=(n,d=2)=>irisLanguage.number(n,d,true),mm=x=>N(x*1000);
- const message=e=>/^wall\.(invalid|range|scope|fit|deep)$/.test(e.message)?irisLanguage.term(e.message):L('invalid');
+ const message=e=>/^wall\.(invalid|range|scope|fit|deep|tube|density|edge|space|overlap|alignment|pending)$/.test(e.message)?irisLanguage.term(e.message):L('invalid');
  const tint=['#6197ae','#6197ae','#90c2ca','#90c2ca','#25878b','#25878b'];
  function view(g,selected,flip){
    const right=flip?-1:1, up=flip?-1:1;
@@ -52,16 +52,31 @@ const PanelDesign29=(()=>{
        '<circle r="'+rim*1000+'" fill="#163447"/><circle r="'+bore*1000+'" fill="#35576b" stroke="white" stroke-dasharray="4 3"/>'+
        '<circle r="'+bore*340+'" fill="#193544"/></g>'
    }
+   if(flip&&g.port){
+     const {mouth,r,R}=g.port;
+     body+='<g data-face="back" transform="matrix(-.866 .171 0 .94 '+point(mouth)+')">'+
+       '<circle r="'+1000*R+'" fill="#e9e8de"/><circle r="'+1000*r+'" fill="#142433"/></g>'
+   }
    return '<svg viewBox="'+box.join(' ')+'" style="display:block;width:100%;height:210px;cursor:pointer" stroke="#172e42" stroke-width="1.5">'+body+'</svg>'
  }
  function section(g,f){
-   // Horizontal slice through Y of the driver. X down the page, depth to the right.
-   const {center:[x,,z],rim:R,bore:r,ring,rebate,flange}=g.seat;
+   // Horizontal slice. X down the page, depth to the right.
+   const {center:[x,y,z],rim,bore,ring,rebate,flange}=g.seat;
+   // With a vent, slice at the port axis and show only actual seat chords.
+   const dy=g.port?g.port.inner[1]-y:0;
+   const chord=r=>dy===0?r:Math.sqrt(Math.max(0,r*r-dy*dy));
+   const R=chord(rim),r=chord(bore);
    const left=Math.min(z-flange,g.lo[2]);
    const rect=(a,b,c,d,fill)=>c>a&&d>b?'<rect x="'+a*1000+'" y="'+b*1000+'" width="'+(c-a)*1000+'" height="'+(d-b)*1000+'" fill="'+fill+'"/>':'';
    const card=(id,a,b,c,d)=>rect(a,b,c,d,id===f?'#e69737':tint[S.faces.indexOf(id)]);
    let body='';
    for(const id of ['left','right','back']){
+     if(id==='back'&&g.port){
+       const {inner:[u,,v],R:B,r:A}=g.port,D=g.inside[2],end=g.hi[2];
+       body+=card(id,D,g.lo[0],end,u-B)+card(id,D,u+B,end,g.hi[0])+
+         rect(v,u-B,end,u-A,'#50b6b0')+rect(v,u+A,end,u+B,'#50b6b0');
+       continue
+     }
      const {min,max}=g.boards[id];body+=card(id,min[2],min[0],max[2],max[0])
    }
    const start=-g.wall.front;
@@ -71,7 +86,7 @@ const PanelDesign29=(()=>{
    }
    return '<svg style="width:100%;height:142px;display:block" stroke="#173042" stroke-width=".9" viewBox="'+
      [left*1000-4,g.lo[0]*1000-4,(g.hi[2]-left)*1000+8,g.outer[0]*1000+8].join(' ')+'">'+body+
-     '<path d="M'+left*1000+' '+x*1000+'H'+g.hi[2]*1000+'" stroke="#8095ab" stroke-dasharray="6 5"/></svg>'
+     '<path d="M'+left*1000+' '+(g.port?g.port.inner[0]:x)*1000+'H'+g.hi[2]*1000+'" stroke="#8095ab" stroke-dasharray="6 5"/></svg>'
  }
  // Geometry, mass and the plate reference are derived only on refresh.
  function response30(g,face,raw,illustrate){
@@ -88,7 +103,7 @@ const PanelDesign29=(()=>{
        (r.E_Pa?' · E '+N(r.E_Pa/1e9,6)+' '+T('gpa')+' · ν '+N(r.nu,6):'')+'</small>'+
        '<div class="cells30">'+cell('plate',r.panel_kg,kg)+cell('shell',r.shell_kg,kg)+
        (r.ring_kg>0?cell('ring',r.ring_kg,kg):r.rebateRemoved_kg>0?cell('rebate',r.rebateRemoved_kg,kg):'')+
-       '</div><small>'+T('massNote')+'</small>'
+       '</div><small>'+T('massNote')+'</small>'+(g.port?'<small>'+L('stocknote')+'</small>':'')
    }
    if(r.E_Pa){
      html+='<div class="span30">'+T('span')+' '+mm(r.a_m)+' × '+mm(r.b_m)+' '+unit+' · t '+mm(r.t_m)+' '+unit+'</div>';
@@ -132,16 +147,16 @@ const PanelDesign29=(()=>{
  #shell29 [hidden]{display:none}
  @media(max-width:620px){#shell29{padding:10px}#shell29 .panes29{grid-template-columns:1fr}#shell29 #plan29{display:none}#shell29 #preview29 svg{height:135px!important}}
  `;
- function launch(base,mm0,initial){
+ function launch(doc,initial){
    if($('shell29'))return;
-   const doc={schema:S.schema,base,panels_mm:mm0};
-   const {q,mm:initialMM}=S.read(doc,Format20.migrate);
+   const {base}=doc,port=doc.schema===S.ventSchema;
+   const {q,mm:initialMM}=S.read(doc,Format20.migrate,VentedProject.solveProject);
    if(!BoxTurn25.supported(q))throw Error('wall.scope');
    if(DW29.problem(q))throw Error('wall.fit');
-   // The analytical box has the original empty cavity, seating plane, air
-   // through the bore and listener. No wall transfer or panel load is added.
-   const result=solveModel(working(VariantsR2.bare(q)));
-   function model(m){
+   const result=port?null:solveModel(working(VariantsR2.bare(q)));
+   let rho=doc.tube_kg_m3;
+   function model(m,density=rho){
+     if(port)return S.vented(q,m,VentedProject.solveProject,density);
      const g=S.geometry(q,m);
      if(!(result?.fc>0&&Math.abs(result.gross-g.gross*1000)<1e-7&&Math.abs(result.net-g.net*1000)<1e-7))
        throw Error('wall.fit');
@@ -150,18 +165,20 @@ const PanelDesign29=(()=>{
    model(initialMM);
    let overrides=initialMM,face=initial,flip=['left','bottom','back'].includes(face);
    const past=[],future=[];
-   let saved=JSON.stringify(initialMM),pending=false;
+   const signature=()=>JSON.stringify([overrides,rho]);
+   let saved=signature(),pending=false;
    const d=document.createElement('dialog');d.id='shell29';d.setAttribute('translate','no');
    d.setAttribute('aria-labelledby','wallTitle29');
    const btn=(id,key,main=false)=>'<button type="button" id="wall'+id+'29" class="'+(main?'main29':'')+'">'+L(key)+'</button>';
    const cancel=id=>'<button type="button" id="wall'+id+'29">'+irisLanguage.term('action.cancel')+'</button>';
    d.innerHTML='<style>'+css+'</style><header><strong id="wallTitle29" style="font-size:19px;margin-right:auto">'+L('title')+'</strong>'+
-     btn('Undo','undo')+btn('Redo','redo')+'</header><small>'+L('note')+'</small>'+
+     btn('Undo','undo')+btn('Redo','redo')+'</header><small>'+ (port?L('portnote'):L('note'))+'</small>'+
      '<small id="designName29"></small><div class="panes29" style="margin:12px 0"><div class="tile29"><small>'+L('demo')+'</small>'+
      '<div id="preview29"></div><div class="bar29">'+btn('Flip','flip')+'</div>'+
-     '<div id="plan29"><small>'+L('section')+'</small><div id="section29"></div></div></div>'+
+     '<div id="plan29"><small>'+ (port?L('ventsection'):L('section'))+'</small><div id="section29"></div></div></div>'+
      '<div class="tile29"><label>'+L('selector')+'<select id="wallFace29"></select></label>'+
      '<small id="inherit29"></small><label>'+L('thick')+'<input type="text" inputmode="decimal" autocomplete="off" id="wallValue29"></label>'+
+     (port?'<label>'+L('material')+'<input id="density31" type="text" inputmode="decimal"></label>':'')+
      '<div class="bar29">'+btn('Apply','apply',true)+btn('Reset','reset')+cancel('Cancel')+'</div>'+
      '<div id="wallError29" role="alert"></div><div id="wallStats29" aria-live="polite" class="stats29"></div></div></div>'+
      '<div id="response30" aria-live="polite"></div>'+
@@ -187,6 +204,7 @@ const PanelDesign29=(()=>{
      $('preview29').innerHTML=view(g,face,flip);
      $('section29').innerHTML=section(g,face);
      menu.replaceChildren(...S.faces.map(id=>new Option(L(id)+' · '+mm(g.wall[id])+unit+(Object.hasOwn(overrides,id)?' *':''),id)));
+     if(port)$('density31').value=rho==null?'':String(rho).replace('.',N(.5).includes(',')?',':'.');
      menu.value=face;input.value=String(overrides[face]??q.t).replace('.',N(.5).includes(',')?',':'.');
      $('inherit29').textContent=L('common')+' '+N(q.t)+unit+' · '+L(Object.hasOwn(overrides,face)?'custom':'inherited');
      $('wallUndo29').disabled=!past.length;$('wallRedo29').disabled=!future.length;
@@ -197,8 +215,17 @@ const PanelDesign29=(()=>{
      stats.innerHTML='<b>'+L('outside')+'</b><br>'+dims(g.outer)+'<br>'+L('inside')+' · '+dims(g.inside)+
        '<br>'+L(face)+' · '+dims(g.boards[face].size)+'<br>'+L('drill')+'<br>Ø'+mm(2*s.bore)+' · '+dims(s.local)+
        '<br>'+seat+' · Ø'+mm(2*s.rim)+unit+'<br>'+L('projection')+' '+mm(s.depth+s.flange-g.wall.front)+unit+'<br>'+L('gap')+' '+mm(s.gap)+unit+
-       '<hr><small>'+L('acoustic')+'</small>'+L('cavity')+' '+N(g.gross*1000,4)+litre+' · '+L('net')+' '+N(g.net*1000,4)+litre+
-       '<br>Fc '+N(result.fc)+' '+irisLanguage.term('unit.hz')+' · Qtc '+N(result.qtc,3);
+       '<hr>'+L('cavity')+' '+N(g.gross*1000,4)+litre+' · '+L('net')+' '+N(g.net*1000,4)+litre+
+       (port?ventStats(g.port,unit,litre,dims):'<br><small>'+L('acoustic')+'</small>Fc '+N(result.fc)+' '+irisLanguage.term('unit.hz')+' · Qtc '+N(result.qtc,3));
+   }
+   function ventStats(v,unit,litre,dims){
+     return '<div id="vent31"><b>Fb '+N(v.fb)+' '+irisLanguage.term('unit.hz')+'</b> · '+L('bore')+' '+mm(2*v.r)+unit+
+       '<br>'+L('portcut')+'<br>Ø'+mm(2*v.R)+' · '+dims(v.local)+
+       '<br>'+L('reach')+' '+mm(v.reach)+unit+' · '+L('clearance')+' '+mm(v.inner[2])+unit+
+       '<br>'+L('length')+' '+mm(v.length)+unit+' · L_eff '+mm(v.effective)+unit+' (+'+mm(v.correction)+')'+
+       '<br>'+L('occupied')+' '+N(v.displaced*1000,5)+litre+
+       '<br>'+L('unitstock')+' · '+N(v.stock*1e6,3)+(v.kg==null?'':' · '+N(v.kg,4)+' '+irisLanguage.term('plate.kg'))+
+       '<small>'+L('portmount')+' '+L('tuning')+'</small></div>'
    }
    function choose(f){
      if(pending){err.textContent=L('pending');menu.value=face;return}
@@ -211,9 +238,10 @@ const PanelDesign29=(()=>{
    }
    $('preview29').onclick=hit;$('preview29').oncontextmenu=hit;
    $('wallFlip29').onclick=()=>choose(S.faces[S.faces.indexOf(face)^1]);
-   function snapshot(){return {overrides,face}}
+   function snapshot(){return {overrides,face,rho}}
    function change(reset){
      try{
+       if(port&&reset&&pending)throw Error('wall.pending');
        const next={...overrides};
        if(reset)delete next[face];
        else{
@@ -221,9 +249,12 @@ const PanelDesign29=(()=>{
          if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v))throw Error('wall.range');
          next[face]=Number(v)
        }
-       model(next);
-       if(JSON.stringify(next)!==JSON.stringify(overrides)){
-         past.push(snapshot());future.length=0;overrides=next
+       const str=port?$('density31').value.trim().replace(',','.'):'';
+       if(str&&!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(str))throw Error('wall.density');
+       const nextRho=port?(str?Number(str):null):undefined;
+       model(next,nextRho);
+       if(JSON.stringify(next)!==JSON.stringify(overrides)||rho!==nextRho){
+         past.push(snapshot());future.length=0;overrides=next;rho=nextRho
        }
        refresh()
      }catch(e){err.textContent=message(e)+(e.message==='wall.deep'?' ('+N(q.t+q.flange)+' '+irisLanguage.term('unit.mm')+')':'')}
@@ -231,9 +262,10 @@ const PanelDesign29=(()=>{
    function move(from,to){
      if(pending){err.textContent=L('pending');return}
      if(!from.length)return;
-     to.push(snapshot());const state=from.pop();overrides=state.overrides;choose(state.face)
+     to.push(snapshot());const state=from.pop();overrides=state.overrides;rho=state.rho;choose(state.face)
    }
    input.oninput=()=>{pending=true;err.textContent='';$('wallConfirm29').hidden=true};
+   if(port)$('density31').oninput=input.oninput;
    $('wallApply29').onclick=()=>change(false);
    $('wallReset29').onclick=()=>change(true);
    $('wallCancel29').onclick=refresh;
@@ -241,14 +273,14 @@ const PanelDesign29=(()=>{
    $('wallRedo29').onclick=()=>move(future,past);
    function save(){
      if(pending){err.textContent=L('pending');return}
-     const text=JSON.stringify({...doc,panels_mm:overrides});
+     const text=JSON.stringify({...doc,panels_mm:overrides,...(port?{tube_kg_m3:rho}:{})});
      if(new Blob([text]).size>32000000){err.textContent=L('invalid');return}
-     download(q.project+'-panels.json',text,'application/json');saved=JSON.stringify(overrides);
+     download(q.project+'-panels.json',text,'application/json');saved=signature();
      $('wallConfirm29').hidden=true
    }
    function leave(){
      if(pending){err.textContent=L('pending');return}
-     if(JSON.stringify(overrides)===saved){d.close();return}
+     if(signature()===saved){d.close();return}
      $('wallConfirm29').hidden=false;$('wallStay29').focus()
    }
    $('wallSave29').onclick=save;$('wallExit29').onclick=leave;
@@ -258,7 +290,7 @@ const PanelDesign29=(()=>{
    d.oncancel=e=>{e.preventDefault();if(pending)refresh();else leave()};
    d.onkeydown=e=>{
      e.stopPropagation();
-     if(e.key==='Enter'&&e.target===input){e.preventDefault();change(false)}
+     if(e.key==='Enter'&&(e.target===input||port&&e.target===$('density31'))){e.preventDefault();change(false)}
      if(e.ctrlKey||e.metaKey){
        const key=e.code;
        if(key==='KeyS'){e.preventDefault();save()}
@@ -275,24 +307,24 @@ const PanelDesign29=(()=>{
  function open(face){
    try{
      if(pendingSignal21())throw Error('wall.pending');
-     launch(Format20.project(structuredClone(p)),{},face)
+     launch({schema:p.vent?S.ventSchema:S.schema,base:Format20.project(structuredClone(p)),panels_mm:{},
+       ...(p.vent?{tube_kg_m3:null}:{})},face)
    }catch(e){issue(e)}
  }
  function read(doc){
    try{
-     if(Object.keys(doc).sort().join()!=='base,panels_mm,schema')throw Error('wall.invalid');
-     launch(doc.base,doc.panels_mm,'front')
+     launch(doc,doc.schema===S.ventSchema?'back':'front')
    }catch(e){issue(e)}
  }
  let projection;
  function bind(){
-   if(!SealedProject.accepts(p)||!$('pane10_size'))return;
+   if(!(SealedProject.accepts(p)||VentedProject.accepts(p))||!$('pane10_size'))return;
    $('pane10_size').insertAdjacentHTML('beforeend','<button id="wallOpen29" class="outline full" type="button" translate="no" aria-haspopup="dialog" data-term28="wall.title"></button>');
    $('wallOpen29').onclick=()=>open('front')
  }
  function context(e){
    const z=projection,c=e.currentTarget;
-   if(!SealedProject.accepts(p)||!z||z.separation||z.section29||c.hidden)return;
+   if(!(SealedProject.accepts(p)||VentedProject.accepts(p))||!z||z.separation||z.section29||c.hidden)return;
    const r=c.getBoundingClientRect();
    const f=S.pick(p,z.project,(e.clientX-r.left)*z.width/r.width,(e.clientY-r.top)*z.height/r.height);
    if(!f)return;

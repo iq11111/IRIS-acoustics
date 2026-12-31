@@ -9,8 +9,8 @@ const WallShellR29=(()=>{
  const thickness=v=>Number.isFinite(v)&&v>=3&&v<=90;
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
  const volume=v=>v.reduce((a,b)=>a*b,1);
- function geometry(q,mm){
-   check(record(q)&&q.vent===false&&q.isobaric==='single'&&q.mount==='front'&&
+ function shell(q,mm){
+   check(record(q)&&q.isobaric==='single'&&q.mount==='front'&&
     (q.driverWall29??'front')==='front'&&!q.twin21&&!q.contour29&&!q.fold&&!q.horn&&!q.bp22&&!q.ortho27&&
     !q.shape29&&!q.solid18&&!q.duo29&&!q.stiffeners?.length&&!q.brace&&!q.rib&&!q.foam20&&!q.activePR25&&
     !q.nosov26&&!q.free&&!q.source13&&!q.bevelOuter&&!q.bevelInner&&!q.dims?.square,'scope');
@@ -51,11 +51,66 @@ const WallShellR29=(()=>{
        ring_m3:(land-bore)*ring,cut_m3:bore*front+(land-bore)*rebate,
        flange:q.flange/1000,motorEnd:q.depth/1000-t}}
  }
- function read(doc,decode){
-   check(record(doc)&&doc.schema===schema&&Object.keys(doc).sort().join()==='base,panels_mm,schema'
+ // A separate schema keeps older readers from interpreting a vent as sealed.
+ const ventSchema='iris.vented-panels/1';
+ function geometry(q,mm){
+   check(q?.vent===false,'scope');
+   return shell(q,mm)
+ }
+ function vented(q,mm,solve,rho=null){
+   check(q?.vent===true&&q.portWall26==='back'&&q.slot===false&&!q.floor&&!q.bend&&
+     !q.ports20?.length&&!q.fins18?.length&&!q.flare29?.in&&!q.flare29?.out&&
+     (q.ph29==null||q.ph29===q.pd)&&q.fill==='none'&&!q.flex13,'tube');
+   check(rho===null||Number.isFinite(rho)&&rho>=1&&rho<=25000,'density');
+   const g=shell(q,mm),[w,h,d]=g.inside,t=g.wall.back;
+   const {center:[a,b],rim}=g.seat;
+   check([q.pd,q.pl,q.px,q.py,q.end].every(Number.isFinite)&&q.pd>0&&q.end>=0&&q.pl>q.t,'tube');
+   const x=(q.px-q.t)/1000,y=(q.py-q.t)/1000,r=q.pd/2000,R=r+.003;
+   const reach=(q.pl-q.t)/1000, length=reach+t;
+   const z=d-reach,edge=Math.min(x,w-x,y,h-y)-R;
+   // Conservative projected exclusion, including a full bore-width path
+   // to the opposite plane. Do not infer clearance from a basket profile.
+   const separation=Math.hypot(x-a,y-b)-R-rim;
+   check(edge>1e-9,'edge');
+   check(z>=2*r-1e-12,'space');
+   check(separation>1e-9,'overlap');
+   const area=Math.PI*R**2,displaced=area*reach;
+   g.boards.back.solid_m3-=area*t;
+   g.net-=displaced;
+   check(g.net>0&&g.boards.back.solid_m3>0,'space');
+   // WaveCore /1 expects one common thickness. Encode the SAME clear
+   // cavity using the port wall as its datum. The synthetic outer envelope
+   // is for alignment only: never export it as CAD or use listener rows.
+   const u=t*1000,shift=u-q.t;
+   const input={...q,t:u,w:q.w+2*shift,h:q.h+2*shift,d:q.d+2*shift,
+     x:q.x+shift,y:q.y+shift,px:q.px+shift,py:q.py+shift,pl:q.pl+shift};
+   // The single grid sample is required by the API. Fb is analytic, not a grid peak.
+   const result=solve(input,{grid:[50],clearance_mm:g.seat.gap*1000});
+   const duct=result.duct,fb=result.alignment.fb_Hz;
+   const close=(m,n)=>Math.abs(m-n)<1e-12;
+   check(!duct.blocked&&!duct.restricted&&Number.isFinite(fb)&&fb>0&&
+     close(result.volume.gross_m3,g.gross)&&close(result.volume.net_m3,g.net)&&
+     close(duct.displacement_m3,displaced)&&close(duct.clearance_m,z)&&
+     close(duct.area_m2,Math.PI*r*r)&&close(duct.effectiveLength_m,length+duct.endCorrection_m)&&
+     fb<duct.quarter_Hz&&fb<q.speed/(2*Math.max(w,h,d)),'alignment');
+   const stock=(area-duct.area_m2)*length;
+   g.port={face:'back',inner:[x,y,z],mouth:[x,y,d+t],local:[x+g.wall.left,y+g.wall.top],
+     r,R,edge,separation,length,reach,displaced,stock,kg:rho===null?null:stock*rho,
+     effective:duct.effectiveLength_m,correction:duct.endCorrection_m,fb};
+   return g
+ }
+ function read(doc,decode,solve){
+   const port=doc?.schema===ventSchema;
+   check(record(doc)&&(port||doc.schema===schema)&&Object.keys(doc).sort().join()===(port?'base,panels_mm,schema,tube_kg_m3':'base,panels_mm,schema')
     &&doc.base?.format==='iris.box-project'&&record(doc.panels_mm));
    const q=decode(doc.base);
-   geometry(q,doc.panels_mm);
+   if(port){
+     const raw=doc.base.params;
+     check(raw?.vent===true&&raw.portWall26==='back'&&raw.slot===false&&
+       !raw.flare29?.in&&!raw.flare29?.out&&!raw.ports20?.length&&(raw.ph29==null||raw.ph29===raw.pd)&&
+       ['px','py','pd','pl','end','w','h','d','t','x','y','disp'].every(k=>raw[k]===q[k]),'tube');
+     vented(q,doc.panels_mm,solve,doc.tube_kg_m3)
+   }else geometry(q,doc.panels_mm);
    return {q,mm:{...doc.panels_mm}}
  }
  // Pick the near plane of the six projected outer quads. Derivatives are
@@ -73,6 +128,6 @@ const WallShellR29=(()=>{
    }
    return null
  }
- return Object.freeze({geometry,faces,schema,read,pick})
+ return Object.freeze({geometry,faces,schema,read,pick,vented,ventSchema})
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=WallShellR29;

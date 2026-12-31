@@ -45,6 +45,7 @@ const PanelResponseR30=(()=>{
    const rebate=Math.PI*(seat.rim**2-seat.bore**2)*seat.rebate;
    Object.assign(row,{rho_kg_m3:rho,panel_kg:rho*g.boards[face].solid_m3,
      ring_kg:rho*seat.ring_m3,rebateRemoved_kg:rho*rebate,shell_kg:rho*(solid+seat.ring_m3)});
+   if(g.port?.face===face)return {...row,reason:'port'};
    if(face==='front')return {...row,reason:'front'};
    if(tag==='ply'||tag==='birch')return {...row,reason:'ply'};
    if(tag!=null&&!['mdf','chip','custom'].includes(tag))return {...row,reason:'missing'};

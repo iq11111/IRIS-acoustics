@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,98);
+ assert.equal(r.keys.length,118);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -24,10 +24,10 @@ test('shipped languages, coverage and read-only metadata',()=>{
  }
  const panel=read('src/ui/panel-design-r29.inc.js');
  const geometry=require('../src/geometry/panel-shell-r29.cjs');
- for(const f of [...geometry.faces,'ring','rebate','flush','custom','inherited','range','scope','invalid','fit','deep','pending'])keys.add('wall.'+f);
+ for(const f of [...geometry.faces,'ring','rebate','flush','custom','inherited','range','scope','invalid','fit','deep','pending','tube','density','space','edge','overlap','alignment'])keys.add('wall.'+f);
  for(const m of panel.matchAll(/(?:\bL\('|btn\('[A-Za-z]+',')([a-z]+)'/g))keys.add('wall.'+m[1]);
  for(const m of panel.matchAll(/(?:\bT\('|\bcell\(')([a-zA-Z]+)'/g))keys.add('plate.'+m[1]);
- for(const reason of ['front','ply','support','missing','large','thick'])keys.add('plate.'+reason);
+ for(const reason of ['front','port','ply','support','missing','large','thick'])keys.add('plate.'+reason);
  assert.deepEqual([...keys].sort(),[...r.keys].sort());
 });
 test('selection and formatting are presentation only',()=>{
