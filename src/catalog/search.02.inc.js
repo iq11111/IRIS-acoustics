@@ -135,6 +135,7 @@ async function openProjectFile10(f){
  const bytes=await f.arrayBuffer();let s=new TextDecoder().decode(bytes);if(s.includes('�'))s=new TextDecoder('windows-1251').decode(bytes);
  if(/\.json$/i.test(f.name)){
  const data=JSON.parse(s);
+ if(data?.schema===Tandem47.schema)return TandemView47.open(data);
  if(data?.schema===WallShellR29.schema||data?.schema===WallShellR29.ventSchema)return PanelDesign29.read(data);
  if(typeof data?.schema==='string'&&data.schema.startsWith('iris.wizard-draft/')){
    if(f.size>WizardDraftR8.maxBytes)throw Error('Черновик превышает 4 МБ.');

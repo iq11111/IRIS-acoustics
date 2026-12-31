@@ -1301,7 +1301,7 @@ function buildBoxPanel10(){
    button.insertAdjacentHTML('beforebegin','<h4 class="part14">Потери и настройка</h4>'+portResistance10());
   }
  }
- BoxTurn25.bind();PanelDesign29.bind();
+ BoxTurn25.bind();PanelDesign29.bind();TandemView47.bind();
  if($('pane10_fill'))$('pane10_fill').innerHTML=filling10();
  for(const b of all('#boxNav10 button'))b.onclick=()=>switchPanel10(b.dataset.section);
  switchPanel10(boxTab10,false)

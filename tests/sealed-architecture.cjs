@@ -10,6 +10,7 @@ const extras=[
  ['../geometry/panel-response-r30','PanelResponseR30',[]],
  ['../geometry/panel-sheets-r33','PanelSheets33',['PanelResponseR30']],
  ['../geometry/panel-shell-r29','WallShellR29',[]],
+ ['../geometry/inner-tandem-r47','Tandem47',['WallShellR29','SealedProject','ChambersSI']],
  ['../geometry/hardware-order','HardwareOrder29',[]],
  ['../geometry/rogozhin','Rogozhin3e',[]],
  ['../room/frequency','RoomFrequencySI',[]],

@@ -230,6 +230,7 @@ def public_files():
         "tests/bp-slot-r41.cjs", "tests/bp-slot-r41.py",
         "tests/bp-parallel-r42.cjs", "tests/bp-parallel-r42.py", "tests/pair-side-r43.py", "tests/pair-side-r43.cjs",
         "tests/pair-fi-r46.py", "tests/pair-fi-r46.cjs", "tests/pair-fi-oracle-r46.py",
+        "tests/tandem-r47.py", "tests/tandem-r47.cjs", "tests/tandem-oracle-r47.py",
         "tests/pair-wedge-r45.cjs", "tests/pair-wedge-r45.py", "tests/pair-wedge-oracle-r45.py",
         "tests/pair-vent-r44.cjs", "tests/pair-vent-r44.py", "tests/pair-vent-oracle-r44.py",
         "tests/driver-spacing-r36.py", "tests/driver-spacing-r36.cjs",
