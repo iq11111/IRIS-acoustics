@@ -949,6 +949,11 @@ function bindPorts(){
 let rigidity=null;
 function syncRoute26(){
  const root=$('route26');if(!root)return;
+ if(shape29.active(p)){
+  root.dataset.value='';
+  root.textContent=multi20(p)?tubes20(p).map(t=>'№'+t.tubeId28+' · '+tubeNames28[t.portWall26]).join(' / '):'Порт · '+(shape29.mount(p,true)?.name||'—');
+  return
+ }
  const m=multi20(p),key=[m,p.portWall26,p.tubeId28,...(m?p.ports20.map(t=>t.tubeId28+t.portWall26):[])].join('|');
  if(root.dataset.value===key)return;
  root.dataset.value=key;

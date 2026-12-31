@@ -1637,7 +1637,14 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       g.restore()
     });
     for(const part of shapedParts(inside)){
-      if(part.pipe)port();
+      if(part.tube){
+        const old=current,prior=pipeFace;
+        try{
+          current=part.tube;
+          pipeFace=globalThis.irisShape29.projection(current,P,[sa*ce,-se,-ca*ce],true);
+          port()
+        }finally{current=old;pipeFace=prior}
+      }else if(part.pipe)port();
       else driver(part.q,part.index?target==='driver21'&&pickedHead29===part.index:target==='driver')
     }
   }
@@ -1655,7 +1662,12 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       index,q:index?{...current,...d}:current,
       ...axis(head,d.x,d.y,inside?m.base:m.front,inside?m.base+m.G:m.paired?m.tip:0,radius)
     }));
-    if(current.vent&&pipeFace){
+    if(current.vent&&pipeFace&&multi20(current)){
+      for(const t of tubes20(current)){
+        const tube=shape.tubeOn(current,t),frame=shape.mount(tube,true);
+        parts.push({tube,...axis(frame,t.px,t.py,0,inside?t.pl:0,Math.max(Bell29.rim(t),Bell29.width(t)/2))})
+      }
+    }else if(current.vent&&pipeFace){
       const r=current.slot?Math.hypot(current.sw,current.sh)/2:
         Math.max(Bell29.rim(current),Bell29.rim(current,true));
       parts.push({pipe:true,...axis(shape.mount(current,true),current.px,current.py,0,inside?current.pl:0,r)});
@@ -3695,7 +3707,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     onProject({width:W,height:H,scale,project,panel,separation:sep,wedgeLabels:wedgeLabels.slice(),
       facets29:shaped?globalThis.irisShape29.projected(current,P,[sa*ce,-se,-ca*ce]).map(({id,poly})=>({id,poly})):null,
       driver:DW29.on(current)?P(...DW29.point(current,mount.front-sep)):head(x,y,mount.front),motor:DW29.on(current)?P(...DW29.point(current,depth-sep)):head(x,y,depth),
-      tubes28:(pipes28||[]).map((t,i)=>({id:t.tubeId28??i+1,wall:wall28(t),outer:point28(t),inner:point28(t,t.pl),visible:facing25(wall28(t))>.05})),
+      tubes28:shaped&&multi20(current)?tubes20(current).map(t=>{
+        const f=globalThis.irisShape29.model(current).byId.get(t.portWall26);
+        const at=z=>P(...f.point(t.px,t.py,z-sep));
+        return {id:t.tubeId28,wall:t.portWall26,outer:at(0),inner:at(t.pl),visible:f.n[0]*sa*ce-f.n[1]*se-f.n[2]*ca*ce<-.05}
+      }):(pipes28||[]).map((t,i)=>({id:t.tubeId28??i+1,wall:wall28(t),outer:point28(t),inner:point28(t,t.pl),visible:facing25(wall28(t))>.05})),
       outer:duct29?slotPoint29(px,py):current.exit26?exitPoint26():vent?panel(px,py):null,
       inner:duct29?slotPoint29(...end):current.exit26?exitPoint26(pl):vent?panel(...end):null,
       slot29:duct29?{wall:duct29.face,edge:duct29.edge,tag:slotPoint29(px+.28*current.sw,py)}:null,
@@ -4279,7 +4295,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       }
       if(!p.bp22&&canvas.bp29PreviousTitle){canvas.setAttribute('aria-label',canvas.bp29PreviousTitle);delete canvas.bp29PreviousTitle;delete canvas.bp29Anchors}
       view=options?{...options}:{};current={...p};
-      pipes28=multi20(p)&&!p.bp22?[p,...p.ports20]:null;
+      pipes28=multi20(p)&&!p.bp22&&!p.shape29?[p,...p.ports20]:null;
       if(p.horn)current.vent=false;
       duct29=Elbow29.on(p)?Elbow29.frame(p):null;
       if(duct29)Elbow29.sync(current);

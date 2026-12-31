@@ -45,6 +45,14 @@ const ProjectInputs2=((bridge)=>{
     const a=shape.apertures29;
     if(!frame(a?.head)||raw.vent&&!frame(a.pipe)||raw.twin21&&!frame(a.second)||
         raw.twin21?.more?.some((_,i)=>!frame(a.more?.[i])))invalid('apertures29');
+    if(raw.vent&&raw.ports20?.length&&!a.pipeIssue){
+      const rows=[raw,...raw.ports20];
+      if(!Array.isArray(a.pipes)||a.pipes.length!==rows.length||rows.some((r,i)=>{
+        const f=a.pipes[i];
+        return !frame(f)||f.id!==(i?r.portWall26:raw.shape29.portFacet||'front')||
+          f.tubeId28!==r.tubeId28||!Number.isFinite(f.reach)||f.reach<=r.pl
+      }))invalid('apertures29.pipes');
+    }
     if(raw.foam20){
       const l=shape.liningAir29;
       if(!Array.isArray(l?.slabs)||!(Number.isFinite(l.solid)&&l.solid>=0)||

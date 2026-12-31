@@ -134,7 +134,12 @@ const PanelDomain29=(()=>{
      if(!q.contour29&&!(q.cut>0))panel.reason='cutout';
      else holes.push(q.contour29?Frame29.opening(q.contour29,x,y):{x,y,r:q.cut/2,ry:q.cut/2,role:'driver'})
    }
-   if(q.vent&&f===shape29.mount(q,true)){
+   if(q.vent&&q.ports20?.length&&multi20(q)){
+     for(const t of tubes20(q))if(t.portWall26===f.id){
+       const [x,y]=local(t.px,t.py);
+       holes.push({x,y,r:Bell29.bore(t)/2,ry:Bell29.bore(t,true)/2,role:'port'})
+     }
+   }else if(q.vent&&f===shape29.mount(q,true)){
      const [x,y]=local(q.px,q.py);
      holes.push(q.slot?{x,y,w:q.sw,h:q.sh,role:'port'}:
        {x,y,r:Bell29.bore(q)/2,ry:Bell29.bore(q,true)/2,role:'port'})

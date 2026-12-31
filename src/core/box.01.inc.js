@@ -180,6 +180,7 @@ function tube20({pd,ph29=null,pl,px,py,portWall26='front',tubeId28=1,flare29=nul
 function tubes20(p){
  const first=tube20(p),list=[first];
  if(multi20(p)){
+  if(p.shape29)first.portWall26=p.shape29.portFacet||'front';
   const used=new Set([first.tubeId28]);
   for(const a of p.ports20){
    const tubeId28=a.tubeId28??[1,2,3,4].find(n=>!used.has(n));
@@ -240,6 +241,10 @@ function driverGap28(p,v){
  return Drivers29.clearance(p,gap)
 }
 function portProblem20(p,list=tubes20(p)){
+ if(p.shape29&&multi20(p)){
+  if(p.apertures29)return p.apertures29.pipeIssue||'';
+  return globalThis.irisShape29?.tubeIssue(p,list)??'Проверьте монтаж труб в профиле.'
+ }
  const {h,t}=p,placed=[];
  for(const [i,v] of list.entries()){
   const {px,py,pl,pd}=v,a=duct28(p,v),label='Труба №'+(v.tubeId28||i+1)+' · ';
@@ -495,7 +500,17 @@ function portGeometry(p) {
   if(multi20(world28)){
    // Geometry is also queried in the editor for invalid drafts.
    // Preserve the active tube's footprint for its individual 3D handles.
-   g.parallel20=tubes20(world28).map(ref=>({ref,shape:portGeometry({...world28,...ref,ports20:null})}));
+   g.parallel20=tubes20(world28).map(ref=>{
+    let one={...world28,...ref,ports20:null};
+    if(world28.shape29){
+      // Dock26 rotates a rectangular box. Profile frames already supply
+      // the normal, available depth and world-space mouth explicitly.
+      const pipes=world28.apertures29?.pipes;
+      if(pipes)one={...one,portWall26:'front',portReach29:pipes.find(a=>a.tubeId28===ref.tubeId28)?.reach};
+      else if(globalThis.irisShape29)one=globalThis.irisShape29.tubeOn(world28,ref)
+    }
+    return {ref,shape:portGeometry(one)}
+   });
    const sum=k=>g.parallel20.reduce((a,t)=>a+t.shape[k],0);
    g.dispMm3=sum('dispMm3');g.airMm3=sum('airMm3');g.boardsMm3=sum('boardsMm3');
    if(g.parallel20.some(a=>a.shape.flareError29))g.valid=false;

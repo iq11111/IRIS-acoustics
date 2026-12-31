@@ -438,9 +438,14 @@ function tubeSpot28(p,existing,tube,draft){
 function openPorts20(){
  if(!p.vent||p.horn||p.fold||p.bp22)return notify('Для нескольких труб выберите фазоинвертор.');
  if(document.getElementById('tubes20'))return;
- const initial=JSON.stringify(p),before=result;
+ const initial=JSON.stringify(p),before=result,profile=shape29.active(p);
+ if(profile&&(p.slot||Dock26.active(p)))return notify('Для профиля сначала выберите прямую трубу. / Select a straight tube first.');
  let list=tubes20(p).sort((a,b)=>a.tubeId28-b.tubeId28),pending=null;
- const d=lab18('Трубы фазоинвертора','Общая камера · до четырёх труб',
+ if(profile)list.find(t=>t.tubeId28===p.tubeId28).portWall26=p.shape29.portFacet||'front';
+ const suggested=new WeakSet();
+ const faces=Object.keys(tubeNames28).filter(k=>!profile||shape29.model(p)?.byId.has(k));
+ if(profile&&list.some(t=>!faces.includes(t.portWall26)))return notify('Эта грань недоступна в редакторе труб. / Unsupported tube face.');
+ const d=lab18('Трубы фазоинвертора',profile?'Общая камера · две круглые трубы':'Общая камера · до четырёх труб',
   '<div id="mp20Top" class="i18note">'+(p.slot?'После применения щель заменят круглые трубы. ':'')+
   'Выберите стенку каждой трубы или перетащите её в 3D через ребро корпуса. Радиусы R задают раструбы. При R = 0 торец прямой.</div>'+
   '<div class="mpGrid"><div id="mp20Face"></div><div><div id="mp20Fields"></div>'+
@@ -452,14 +457,33 @@ function openPorts20(){
   '<p>Расчётная оценка. Перед распилом проверьте реальные габариты, зазоры и допуски. Сверьте настройку по импедансу, скорости и шум с замером.</p></details>'+
   '<div class="i18row mpFooter"><button id="mp20Cancel" type="button">Отмена</button><button class="i18primary" id="mp20Apply" type="button">Применить</button></div>');
  d.id='tubes20';
- const el=k=>d.querySelector('#mp20'+k),faces=Object.keys(tubeNames28).filter(k=>!p.shape29||!PR25.dirs[k][1]);
+ const el=k=>d.querySelector('#mp20'+k);
+ if(profile){
+   el('Top').textContent='Клин и трапеция · до двух круглых труб. Для новой трубы центр предлагается до ручной правки. X и Y (Z на крышке и дне) как в редакторе грани. / Wedge and plan trapezoid · up to two round tubes. New centres are suggested until edited. Use face coordinates.';
+   el('Fields').parentNode.querySelector('p').textContent='Размеры в мм, L включает панель. Проверка по габаритам с раструбами. Для переноса используйте список стенок. / Dimensions in mm including panel thickness. Flares included in clearance checks.';
+
+ }
  const valid=t=>['px','py','pl','pd'].every(k=>Number.isFinite(t[k]))&&Number.isFinite(Tube29.height(t))&&
    (!t.flare29||[t.flare29.out,t.flare29.in].every(n=>Number.isFinite(n)&&n>=0&&n<=1500));
  const draft=items=>{
   const first=items.find(a=>a.tubeId28===p.tubeId28)||items[0];
-  return {...p,...first,ports20:cleanPorts20(items.filter(a=>a!==first),first.portWall26,first.tubeId28),slot:false,floor:false,bend:false,rib:false,ribUp:false,bevelInner:0,bevelOuter:0,fins18:null,side22:null}
+  const active=profile?shape29.tubeOn(p,first):{...p,...first};
+  return {...active,ports20:cleanPorts20(items.filter(a=>a!==first),first.portWall26,first.tubeId28),slot:false,floor:false,bend:false,rib:false,ribUp:false,bevelInner:0,bevelOuter:0,fins18:null,side22:null}
  };
- const findSpot=(existing,tube)=>tubeSpot28(p,existing,tube,draft);
+ const check=items=>profile?shape29.fit(draft(items)):portProblem20(p,items);
+ const findSpot=(existing,tube)=>{
+   if(!profile)return tubeSpot28(p,existing,tube,draft);
+   const f=shape29.model(p)?.byId.get(tube.portWall26);
+   if(!f||shape29.tubeScope(p)||Tube29.oval(tube))return null;
+   // Probe only the selected face in local coordinates. Every accepted
+   // candidate gets the complete mounting check, including other tubes.
+   const [[l,r],[u,b]]=f.bounds;
+   for(const y of [.5,.75,.25,.82,.18])for(const x of [.5,.33,.67,.2,.8]){
+     const v={...tube,px:Math.round(l+x*(r-l)),py:Math.round(u+y*(b-u))};
+     if(!check([...existing,v]))return v
+   }
+   return null
+ };
  if(p.slot){
   const a=duct28(p,list[0]),first={...list[0],pl:Math.max(p.t,Math.min(p.pl,a.length-p.t-25)),pd:Math.max(10,Math.min(p.pd,Math.floor(Math.min(a.width,p.h)/5)))};
   list=[findSpot([],first)||first]
@@ -476,17 +500,30 @@ function openPorts20(){
  }
  function paint(){
   el('Fields').innerHTML=list.map((t,i)=>{
-   const a=duct28(p,t),defs=[['pd','Ш',10,600],['ph29','В',10,600],['pl','L',p.t,a.length-p.t],['px','X',0,a.width],['py',a.flat?'Z':'Y',0,a.height]];
+   const a=duct28(p,t);
+   if(profile){
+     const f=shape29.model(p)?.byId.get(t.portWall26);
+     if(f){a.width=f.bounds[0][1];a.height=f.bounds[1][1];a.length=5000+p.t}
+   }
+   const defs=[['pd','Ш',10,600],['ph29','В',10,600],['pl','L',p.t,a.length-p.t],['px','X',0,a.width],['py',a.flat?'Z':'Y',0,a.height]];
    return '<div class="mpTube">'+tag28(t.tubeId28)+'<label>Стенка<select data-wall28="'+i+'" aria-label="Стенка трубы №'+t.tubeId28+'">'+faces.map(k=>'<option value="'+k+'" '+(a.face===k?'selected':'')+'>'+tubeNames28[k]+'</option>').join('')+'</select></label>'+
     defs.map(([k,label,lo,hi])=>'<label>'+label+'<input type="number" step="any" min="'+lo+'" max="'+hi+'" data-k="'+k+'" data-j="'+i+'" aria-label="Труба '+t.tubeId28+' · '+label+'" value="'+(k==='ph29'?+Tube29.height(t).toFixed(2):Number.isFinite(t[k])?t[k]:'')+'"></label>').join('')+
     '<button type="button" aria-label="Убрать трубу №'+t.tubeId28+'" data-out="'+i+'" '+(list.length===1?'disabled':'')+'>×</button></div>'+
     '<div class="mpBell29">'+[['out','R снаружи'],['in','R внутри']].map(([key,title])=>
      '<label>'+title+', мм<input type="number" step="any" min="0" max="1500" data-bell="'+key+'" data-j="'+i+'" aria-label="Труба '+t.tubeId28+' · '+title+'" value="'+(t.flare29?.[key]??0)+'"></label>').join('')+'</div>'
   }).join('');
-  el('Add').disabled=list.length>=4;refresh()
+  el('Add').disabled=list.length>=(profile?2:4);refresh()
  }
- function message(s){el('Preview').textContent=s;el('Preview').className='i18warn'}
+ function message(s){if(profile){pending=null;el('Apply').disabled=true}el('Preview').textContent=s;el('Preview').className='i18warn'}
  function preview(face){
+  if(profile){
+    const f=shape29.model(p)?.byId.get(face);if(!f)return '';
+    const poly=f.poly.map(([x,y])=>[x/f.sx,y/f.sy]),[[l,r],[u,b]]=f.bounds;
+    const circle=(x,y,rad,fill,id='')=>'<circle cx="'+x/f.sx+'" cy="'+y/f.sy+'" r="'+rad+'" fill="'+fill+'" stroke="#93adbb" stroke-width="3"/><text text-anchor="middle" x="'+x/f.sx+'" y="'+y/f.sy+'" dy=".34em" font-size="32">'+id+'</text>';
+    return '<figure><svg role="img" aria-label="'+f.name+'" viewBox="'+[l/f.sx,u/f.sy,(r-l)/f.sx,(b-u)/f.sy].join(' ')+'"><polygon points="'+poly.join(' ')+'" fill="#284350"/>'+
+      (shape29.mount(p)===f?Drivers29.all(p).map(d=>circle(d.x,d.y,p.diam/2,'#0c1a21')).join(''):'')+
+      list.filter(t=>valid(t)&&t.portWall26===face).map(t=>circle(t.px,t.py,Bell29.bore(t)/2,palette28[t.tubeId28],t.tubeId28)).join('')+'</svg><figcaption>'+f.name+'</figcaption></figure>'
+  }
   const [w,h]=PR25.dims(p,face);
   return '<figure><svg role="img" aria-label="'+Dock26.names[face]+'" viewBox="0 0 '+w+' '+h+'"><rect width="100%" height="100%" fill="#132632"/><rect x="'+p.t+'" y="'+p.t+'" width="'+Math.max(1,w-2*p.t)+'" height="'+Math.max(1,h-2*p.t)+'" fill="#284350" stroke="#7193a5" stroke-width="3"/>'+
   (Drivers29.onFace(p,face).length?Drivers29.onFace(p,face).map(c=>p.contour29?Frame29.marks(p.contour29,c.x,c.y,1,1.6,{frame:true,fill:'#0c1a21',col:'#93adbb',accent:'#8ac6c1'}):'<circle fill="#0c1a21" stroke="#93adbb" stroke-width="5" cx="'+c.x+'" cy="'+c.y+'" r="'+p.diam/2+'"/>').join(''):'')+
@@ -496,14 +533,14 @@ function openPorts20(){
   pending=null;el('Apply').disabled=true;el('Report').replaceChildren();el('Face').innerHTML=faces.map(preview).join('');
   try{
    if(!list.every(valid))throw Error('Заполните размеры и координаты труб. Радиусы от 0 до 1500 мм.');
-   const issue=portProblem20(p,list);if(issue)throw Error(issue);
+   const issue=check(list);if(issue)throw Error(issue);
    const q=draft(list);
    for(let i=0;i<q.stiffeners.length;i++){const c=braceConflict(q,i);if(c)throw Error('Ребро '+(i+1)+' · '+c)}
    const r=simulate(working(q));
    const peaks=r.ports20?.map(v=>Math.max(v.peak,v.gapPeak))||[Math.max(...r.rows.map(z=>z.air))];
    const notes=[];
    if(Math.max(...peaks)>q.airlimit)notes.push('Поток выше порога '+n18(q.airlimit)+' м/с. Проверьте шум.');
-   if(list.some(v=>duct28(p,v).length-q.t-v.pl<Tube29.major(v)))notes.push('До стенки меньше диаметра. Проверьте выход.');
+   if(profile?(r.ports20||[{gap:port(q).topGap,pd:q.pd}]).some(v=>v.gap<v.pd):list.some(v=>duct28(p,v).length-q.t-v.pl<Tube29.major(v)))notes.push('До стенки меньше диаметра. Проверьте выход.');
    if(closeMouths28(q))notes.push('Устья сближены. Взаимное влияние может изменить настройку.');
    if(r.fb>=r.limitHz)notes.push('Настройка вне рабочей полосы модели.');
    el('Preview').className=notes.length?'i18warn':'i18note';
@@ -515,6 +552,7 @@ function openPorts20(){
  el('Fields').oninput=e=>{
   const t=e.target;if(t.tagName!=='INPUT')return;
   const tube=list[+t.dataset.j],key=t.dataset.k,v=t.valueAsNumber;
+  suggested.delete(tube);
   if(t.dataset.bell){
     const a={out:0,in:0,...tube.flare29,[t.dataset.bell]:v};
     tube.flare29=a.out===0&&a.in===0?null:a;refresh();return
@@ -528,16 +566,27 @@ function openPorts20(){
   const t=e.target;if(t.tagName!=='SELECT')return;
   const i=+t.dataset.wall28,v={...list[i],portWall26:t.value};
   const others=list.filter((_,k)=>k!==i);
-  list[i]=portProblem20(p,[v,...others])?(findSpot(others,v)||v):v;
+  // Keep explicitly selected local coordinates. Automatic repositioning
+  // of an existing profile tube requires the separate Arrange action.
+  const auto=suggested.has(list[i]);
+  list[i]=(!profile||auto)&&check([v,...others])?(findSpot(others,v)||v):v;
+  if(auto)suggested.add(list[i]);
   paint()
  };
  el('Fields').onclick=e=>{const k=e.target.dataset.out;if(k!=null&&list.length>1){list.splice(+k,1);paint()}};
  el('Add').onclick=()=>{
-  if(list.length===4)return;
+  if(list.length>=(profile?2:4))return;
   if(!list.every(valid))return message('Заполните строку перед добавлением трубы.');
   const tubeId28=[1,2,3,4].find(n=>!list.some(t=>t.tubeId28===n)),last={...list.at(-1),tubeId28};
+  if(profile){
+   const why=shape29.tubeScope(p);
+   if(why||Tube29.oval(last))return message(why||'Выберите круглую трубу. / Select a round tube.')
+  }
   const order=[...faces.filter(k=>list.every(t=>t.portWall26!==k)),...faces.filter(k=>list.some(t=>t.portWall26===k))];
+  if(profile&&list[0].portWall26==='top'&&order.includes('back'))
+    order.unshift(...order.splice(order.indexOf('back'),1));
   let t;for(const portWall26 of order){t=findSpot(list,{...last,portWall26});if(t)break}
+  if(profile&&t)suggested.add(t);
   list.push(t||{...last,portWall26:order[0]});list.sort((a,b)=>a.tubeId28-b.tubeId28);paint()
  };
  el('Fit').onclick=arrange;
@@ -552,7 +601,12 @@ function openPorts20(){
 function closeMouths28(q){
  const list=tubes20(q);
  return list.some((v,i)=>list.slice(i+1).some(u=>{
-  const distance=depth=>{const a=Dock26.pos({...q,...v},depth?v.pl:0),b=Dock26.pos({...q,...u},depth?u.pl:0);return Math.hypot(...a.map((x,j)=>x-b[j]))};
+  const distance=depth=>{
+   if(shape29.active(q)){
+     const at=t=>shape29.model(q).byId.get(t.portWall26)?.point(t.px,t.py,depth?t.pl:0);
+     const a=at(v),b=at(u);return a&&b?Math.hypot(...a.map((x,j)=>x-b[j])):Infinity
+   }
+   const a=Dock26.pos({...q,...v},depth?v.pl:0),b=Dock26.pos({...q,...u},depth?u.pl:0);return Math.hypot(...a.map((x,j)=>x-b[j]))};
   return Math.min(distance(false),distance(true))<Tube29.major(v)+Tube29.major(u)
  }))
 }

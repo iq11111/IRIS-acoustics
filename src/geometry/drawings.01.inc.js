@@ -543,7 +543,7 @@ function prPages25(){
 
  if(isElbow(p)){
   elbowCutPage29(p,{add,para,row,text,section,setY:value=>{y=value}})
- }else if(multi20(p)||Bell29.any(p)&&!shape29.active(p)||!p.slot&&(Dock26.active(p)||DW29.any(p)&&p.vent)){
+ }else if((multi20(p)||Bell29.any(p))&&!shape29.active(p)||!p.slot&&(Dock26.active(p)||DW29.any(p)&&p.vent)){
   const tubes=cutTubes28(p);
   for(const face of ['front','back','left','right','top','bottom']){
    const list=tubes.filter(v=>v.face===face);

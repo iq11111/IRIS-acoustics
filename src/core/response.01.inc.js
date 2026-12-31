@@ -322,7 +322,9 @@ function simulate(p) {
     }
     return aperture(u,v,area,false,-1,axial,0,null,ref)
   };
-  const outlets=multi?multi.map(({ref,shape})=>path28(Bell29.mouth(ref),shape.mouthOuter/1e6)):wallZ&&geo.split?geo.areas.map((a,i)=>plates?.pipe?onPlate(plates.pipe,px,py,a/1e6,true,i):aperture(px,py,a/1e6,true,i)):null;
+  const outlets=multi?multi.map(({ref,shape},i)=>plates?.pipes?
+    onPlate(plates.pipes[i],ref.px,ref.py,shape.mouthOuter/1e6,false,-1,0,Bell29.mouth(ref)):
+    path28(Bell29.mouth(ref),shape.mouthOuter/1e6)):wallZ&&geo.split?geo.areas.map((a,i)=>plates?.pipe?onPlate(plates.pipe,px,py,a/1e6,true,i):aperture(px,py,a/1e6,true,i)):null;
   
   // Back face has +d propagation along the normal. For the two sides the
   // local horizontal coordinate is world z (towards the rear), not world x.
@@ -377,7 +379,7 @@ function simulate(p) {
     const waves28=(i>=0||i===-2)&&vent&&!slot?[]:null;
     function contribution28(part,rad,ref){
       const re=-rho*f*part[1]*volts,im=rho*f*part[0]*volts;
-      waves28.push({id:ref?(ref.tubeId28||1):0,wall:ref?(plates?.pipe?.id||ref.portWall26||'front'):(plates?.head?.id||(DW29.on(p)?p.driverWall29:'front')),r:rad.r,
+      waves28.push({id:ref?(ref.tubeId28||1):0,wall:ref?(multi?ref.portWall26:plates?.pipe?.id||ref.portWall26||'front'):(plates?.head?.id||(DW29.on(p)?p.driverWall29:'front')),r:rad.r,
         re,im,spl:dB(Math.hypot(re,im)/2e-5),phase:Math.atan2(im,re)*180/pi})
     }
     function listener(cone,inward,portFlow,capture=false) {

@@ -352,7 +352,9 @@ function validate(data){
   if(!['exp','con'].includes(q.profile)||q.horn&&q.vent)throw Error('Проверьте тип оформления');
   if(Math.min(q.w,q.h,q.d)<=2*q.t)throw Error('Стенки толще короба');
   if(q.shape29&&shape29.active(q)&&!shape29.calc(q))throw Error('При этой толщине стенок у профиля нет внутреннего объёма.');
-  if(Bell29.any(q)){const why=bellIssue29(q);if(why)throw Error(why)}
+  if(shape29.active(q)&&multi20(q)){
+   const why=shape29.fit({...q});if(why)throw Error(why)
+  }else if(Bell29.any(q)){const why=bellIssue29(q);if(why)throw Error(why)}
   if(Object.hasOwn(data,'workspaceR2'))q.workspaceR2=VariantsR2.read(data.workspaceR2,Format20.migrate);
   return q
 }
