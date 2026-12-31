@@ -2,7 +2,7 @@
 // One unbranched rectangular port. World axes: right, down, rear.
 // Public measure() is SI. frame() and turn() are homogeneous, also used
 // directly by the v29 millimetre drawing and by the legacy rib modeller.
-const RectDuctSI=((tube)=>{
+const RectDuctSI=((tube,ops)=>{
  'use strict';
  const schema='iris.rect-duct.si/1',pi=Math.PI,eps=1e-11;
  function fail(code,path){
@@ -114,13 +114,23 @@ const RectDuctSI=((tube)=>{
    positive(e.outside_m,'port.end.outside_m',true);positive(e.inside_m,'port.end.inside_m',true);
    return {...e};
  }
- // Fixed full-span study. Exterior to cavity: rear penetration, ascent,
+ // Full-span rear study. Exterior to cavity: rear penetration, ascent,
  // under-lid reach. The two square corners are each counted once. SI only.
- function rearMid(m,t,h){
-   const [W,H,D]=m,x=W/2,y=H/2,z=D/2,w=W-2*t;
+ const rearRoute=route=>route==='rear-mid'||route==='rear-offset';
+ // Positions are referenced to OUTER planes. The old route has no
+ // coordinates and always denotes the two midpoints. Never infer missing
+ // values in a rear-offset record from its nominal length.
+ function rearPath(m,t,h,anchors){
+   const [W,H,D]=m,x=W/2,w=W-2*t;
+   const y=anchors===undefined?H/2:positive(anchors.outletY_m,'port.anchors.outletY_m');
+   const z=anchors===undefined?D/2:positive(anchors.inletZ_m,'port.anchors.inletZ_m');
    const rear=D-t,top=t+h,end=rear-h,bottom=y+h/2;
-   if(!(w>0&&end-t>z+eps&&y-h/2>top+eps&&bottom+t<H-t-eps&&z-t>=h))
-     fail('BAD_REAR_LEGS','port.sections');
+   const fixed=anchors===undefined;
+   if(!fixed&&(h<.005||h>2))fail('SLOT_HEIGHT','port.sections');
+   if(!(w>0&&end-t>z+eps&&z-t>=h))
+     fail(fixed?'BAD_REAR_LEGS':'INLET_BOUNDS',fixed?'port.sections':'port.anchors.inletZ_m');
+   if(!(y-h/2>top+eps&&bottom+t<H-t-eps))
+     fail(fixed?'BAD_REAR_LEGS':'OUTLET_BOUNDS',fixed?'port.sections':'port.anchors.outletY_m');
    const path=[[x,y,D],[x,y,rear-h/2],[x,t+h/2,rear-h/2],[x,t+h/2,z]];
    const block=(y0,z0,y1,z1)=>[t,y0,z0,W-t,y1,z1];
    const boards=[
@@ -134,23 +144,32 @@ const RectDuctSI=((tube)=>{
  }
  // Explicit construction of a new network. Preserve the existing project
  // and all electrical, acoustic and environmental inputs.
- function rearVariant(input,h){
+ function rearVariant(network,h,position){
+   // A candidate can subsequently be edited or rejected. Keep its driver
+   // positions, clearances and frequency grid separate from the undo state.
+   const input=ops.copy(network);
    const g=input.box.geometry,old=input.ducts[0]?.port;
-   if(input.ducts.length!==1||old?.kind!=='rect-duct'||!['elbow','rear-mid'].includes(old.route))
+   if(input.ducts.length!==1||old?.kind!=='rect-duct'||old.route!=='elbow'&&!rearRoute(old.route))
      fail('DUCT_ROUTE','port.route');
-   const r=rearMid(g.outer_m,g.wall_m,positive(h,'height_m'));
-   const port={...old,route:'rear-mid',face:'back',edge:'top',x_m:null,y_m:null,
+   const edit=position!==undefined||old.route==='rear-offset';
+   const anchors=position===undefined?old.anchors:ops.copy(position,'port.anchors');
+   if(edit)record(anchors,['inletZ_m','outletY_m'],'port.anchors');
+   const r=rearPath(g.outer_m,g.wall_m,positive(h,'height_m'),edit?anchors:undefined);
+   const port={...old,route:edit?'rear-offset':'rear-mid',face:'back',edge:'top',x_m:null,y_m:null,
+     ...(edit?{anchors:{...anchors}}:{}),
      sections:[{width_m:g.outer_m[0]-2*g.wall_m,height_m:h,length_m:r.length_m}]};
    return {...input,ducts:[{...input.ducts[0],port}]}
  }
  function measure(g,p){
+   const edit=p?.route==='rear-offset';
    record(p,['schema','kind','route','face','edge','x_m','y_m','sections','end',
-     'wallFriction','dynamicViscosity_Pa_s','closure','keepouts'],'port');
+     'wallFriction','dynamicViscosity_Pa_s','closure','keepouts',...(edit?['anchors']:[])],'port');
+   if(edit)record(p.anchors,['inletZ_m','outletY_m'],'port.anchors');
    if(p.schema!==schema||p.kind!=='rect-duct')fail('SCHEMA','port');
    const m=g.outer_m,t=positive(g.wall_m,'geometry.wall_m');
    if(!Array.isArray(m)||m.length!==3||m.some(v=>!Number.isFinite(v)||v<=2*t))
      fail('DIMENSIONS','geometry.outer_m');
-   const k=p.face,s=p.edge,elbow=p.route==='elbow',mid=p.route==='rear-mid',attached=s!==null;
+   const k=p.face,s=p.edge,elbow=p.route==='elbow',mid=rearRoute(p.route),attached=s!==null;
    if(mid&&(k!=='back'||s!=='top'||p.closure!=='open'||p.keepouts?.length!==1||
       g.lining?.length||g.brace_m3||g.ribs_m3))fail('REAR_SCOPE','port');
    if((!elbow&&!mid&&p.route!=='straight')||(elbow&&!attached))fail('DUCT_ROUTE','port.route');
@@ -177,8 +196,8 @@ const RectDuctSI=((tube)=>{
      const f=frame(m,t,k,s,slot,L);
      x=f.mouth.u;y=f.mouth.v;nx=+!across;ny=+across;
      if(mid){
-       const r=rearMid(m,t,h);
-       kind='rear-mid';x=W/2;y=H/2;clearance=D/2-t;
+       const r=rearPath(m,t,h,edit?p.anchors:undefined);
+       kind=p.route;x=r.path[0][0];y=r.path[0][1];clearance=r.path[3][2]-t;
        path=r.path;blocks=r.blocks;boards=r.boards;hull_m3=r.hull;
      }else if(elbow){
        if(f.up<=eps||f.end-2*t<=eps)fail('BAD_ELBOW_LEGS','port.sections');
@@ -281,7 +300,7 @@ const RectDuctSI=((tube)=>{
    if(mounts.length!==p.keepouts.length)fail('KEEPOUT_COUNT','port.keepouts');
    const m=g.outer_m,wall=g.wall_m,parts=[];
    for(const [i,a] of mounts.entries()){
-     if(p.route==='rear-mid'&&a.face!=='front')fail('REAR_FRONT_DRIVER','heads.0.mount');
+     if(rearRoute(p.route)&&a.face!=='front')fail('REAR_FRONT_DRIVER','heads.0.mount');
      const key='port.keepouts.'+i;
      const b=p.keepouts[i];
      const keys=['frame_m','cut_m','depth_m','motor_m','vent_m','ventBore_m'];
@@ -293,7 +312,7 @@ const RectDuctSI=((tube)=>{
        fail('BASKET_OUTSIDE',key);
      if(b.vent_m>0&&!b.ventBore_m)fail('MISSING_VENT_BORE',key);
      const {solids,faceGap,bodyGap}=separation(g,t,a,b);
-     if(p.route==='rear-mid'){
+     if(rearRoute(p.route)){
        // Reserve a full slot height at the inner entrance as well.
        const last=t.blocks_m[1].slice();last[2]-=t.mouth.height_m;
        if(separation(g,{...t,blocks_m:[last]},a,b).bodyGap< -eps)
@@ -322,5 +341,6 @@ const RectDuctSI=((tube)=>{
    }
  }
  return Object.freeze({schema,axes,point,frame,turn,integrals,measure,rearVariant,separation,checkMounts});
-})(typeof module!=='undefined'&&module.exports?require('./tube.cjs'):TubeSI);
+})(typeof module!=='undefined'&&module.exports?require('./tube.cjs'):TubeSI,
+   typeof module!=='undefined'&&module.exports?require('../core/acoustic-ops.cjs'):AcousticOpsSI);
 if(typeof module!=='undefined'&&module.exports)module.exports=RectDuctSI;

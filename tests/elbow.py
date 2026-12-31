@@ -31,7 +31,7 @@ def simpson(n):
         yield i/n, (1 if i in (0,n) else 4 if i % 2 else 2)/(3*n)
 
 
-def oracle(q, face, edge, *, rear_mid=False):
+def oracle(q, face, edge, *, rear_mid=False, anchors=None):
     # The baffle is a plane here. A directional / shadow model is out of scope.
     size = q["w"], q["h"], q["d"]
     t, height, length = q["t"], q["sh"], q["pl"]
@@ -47,11 +47,12 @@ def oracle(q, face, edge, *, rear_mid=False):
         # inlet through the vertical run and the rear panel opening.
         assert (face,edge)==('back','top')
         w,h,d=size
-        shelf=d/2-2*t-height
-        rise=h/2-t-height/2
+        z,y=(d/2,h/2) if anchors is None else anchors
+        shelf=d-z-2*t-height
+        rise=y-t-height/2
         sill=height+t
-        free=d/2-t
-        length=(d/2-t)+(h/2-t-height/2)+t
+        free=z-t
+        length=(d-z-t)+(y-t-height/2)+t
     assert min(shelf-t,rise)>0 and free >= height
     # Independently partition the cavity into two boards and a column of air.
     cross = width*height
@@ -66,7 +67,7 @@ def oracle(q, face, edge, *, rear_mid=False):
     port = [x/2 for x in size]
     port[normal] = size[normal]*positive
     port[across] = size[across]-t-height/2 if side else t+height/2
-    if rear_mid:port[1]=size[1]/2
+    if rear_mid:port[1]=y
     driver = [x/2 for x in size]
     dn, dp, da, db = AXES[q.get("driverWall29","front")]
     driver[dn] = size[dn]*dp
