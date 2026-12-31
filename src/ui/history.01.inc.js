@@ -48,7 +48,7 @@ function initHistory22(){
  document.addEventListener('pointerdown',e=>{if(e.target.matches('canvas'))group22=e.target},true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{if(group22?.tagName==='CANVAS')setTimeout(()=>{if(group22?.tagName==='CANVAS')group22=null},60)},true)
 }
-function replace(q,newProject=false,setupView=null){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q);if(DW29.sidePair(q)){const why=Isobaric29.issue(q);if(why)throw Error(why)}}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
+function replace(q,newProject=false,setupView=null){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q);if(Isobaric29.review(q)){const why=Isobaric29.issue(q);if(why)throw Error(why)}}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
  // A stored R2 variant retains its own opening. Never carry a QW-only
  // aperture over to an unrelated alignment created from these parameters.
  if(q.exitSide==='front'&&q.fold!=='qw'&&p.exitSide==='front'&&!newProject){
@@ -224,7 +224,7 @@ function editor(){
      const why=BellUI29.issue(adjusted);
      if(why){el.setCustomValidity(why);return}
     }
-    if(DW29.sidePair(adjusted)){
+    if(Isobaric29.review(adjusted)){
      const why=Isobaric29.issue(adjusted);
      if(why){el.setCustomValidity(why);notify(why);return}
     }

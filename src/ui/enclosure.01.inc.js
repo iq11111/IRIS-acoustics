@@ -1612,7 +1612,7 @@ function stretchCabinet(src,axis,length,negative,magnet){
    const fixed=Frame29.place(q,q[width29],q[height29],q.x,q.y);
    if(fixed)Object.assign(q,fixed)
   }
-  if(DW29.sidePair(q)&&Isobaric29.issue(q))return null;
+  if(Isobaric29.review(q)&&Isobaric29.issue(q))return null;
   if(q.exitSide!=='front'&&DW29.on(q)&&DW29.problem(q))return null;
  }
  if(isElbow(q)&&elbowIssue29(q)&&!elbowIssue29(src))return null;

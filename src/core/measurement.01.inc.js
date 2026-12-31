@@ -839,7 +839,7 @@ if(typeof module!=='undefined'){
    Gap is measured parallel to the driver's axis, from z = depth.
    No thermal or acoustic prediction is inferred from this geometry. */
 function ventClearance(p) {
-  if(globalThis.irisShape29?.active(p)&&!p.fold&&!p.horn&&!isPair(p)){
+  if(globalThis.irisShape29?.active(p)&&!p.fold&&!p.horn&&(!isPair(p)||p.shape29.kind==='wedge'&&(p.isoLayout22||'face')==='face')){
     const c=globalThis.irisShape29.motorClearance(p);
     if(c)return c
   }

@@ -2,6 +2,8 @@ const shape29=(()=>{
  const T=solidTools18(),native=new Set(['wedge','front','twin','half','tri','slant']),rect=new Set(['box','cube','square']);
  const horizontal=new Set(['trap','corner','corner5','bevel','prism','regular','hex','oct']);
  const active=q=>!!(q?.shape29&&!q.bp22&&!q.horn&&!q.fold&&!q.activePR25&&!q.ortho27);
+ // Geometry probes also run without the desktop measurement helpers.
+ const pairedHead=q=>q.isobaric==='parallel'||q.isobaric==='series';
  const cached=new WeakMap(),hints=new WeakMap();
  const pyramids=new Set(['tower','taper','tetra']);
  const planar29=q=>active(q)&&pyramids.has(q.shape29.kind);
@@ -858,6 +860,7 @@ const shape29=(()=>{
  }
  function fit(q,place=false){
    const a=calc(q);if(!a)return 'Проверьте размеры полости.';
+   if(pairedHead(q)){const why=Isobaric29.issue(q);if(why)return why}
    if(rect.has(a.kind))return '';
    const why=surfaceMode(q);if(why)return why;
    const {w,h,t}=q,[hi,hj]=shapeRanges29(q);
@@ -905,6 +908,7 @@ const shape29=(()=>{
  // unchanged. The locator is used for transfers, not for each mouse pixel.
  function targets(q){
    const frames=model(q)?.frames||[];
+   if(pairedHead(q))return frames.filter(f=>f.id==='front');
    if(!curved(q)||!frames.length)return frames;
    return Object.keys(panelAxes29).map(id=>({id,name:panelNames29[id]}))
  }
@@ -956,6 +960,7 @@ const shape29=(()=>{
    memo.set(key,null);return null
  }
  function placeOn(q,id,portPart,at,seek,issue){
+   if(pairedHead(q)&&id!=='front')return null;
    const m=model(q),frame=m?.byId.get(id);
    if(!frame||portPart&&(!q.vent||q.slot)||!portPart&&q.twin21)return null;
    const s={...q.shape29};
@@ -1143,6 +1148,7 @@ const shape29=(()=>{
      }})
    }
    plates.sort((a,b)=>a.depth-b.depth);
+   if(pairedHead(q)&&eye[2]>=0)hardware('behind');
    for(const v of plates)if(!v.near)v.paint();
    if(exposed){foam();showRibs(false);hardware('inside');showRibs(true)}
    for(const v of plates)if(v.near)v.paint();
@@ -1163,14 +1169,17 @@ const shape29=(()=>{
    if(multi20(source)&&source.shape29&&(!q.shape29||q.shape29.kind!==source.shape29.kind||!s.vent))
      throw Error('Сначала явно снимите вторую трубу перед сменой формы. / Remove the second tube before changing the profile.');
    if(q.shape29){
-     if(isPair(source))throw Error(document.documentElement.lang==='en'?'The isobaric editor supports a rectangular cabinet. Select a single-driver variant before applying this shape.':'Для изобарической пары поддержан прямоугольный короб. Перед применением этой формы выберите вариант с одним динамиком.');
+     if(pairedHead(source)){
+       if(source.vent)throw Error(en12()?'Select the sealed alignment before creating a wedge pair.':'Перед установкой пары в клин выберите закрытый ящик.');
+       const why=Isobaric29.issue(q);if(why)throw Error(why)
+     }
      if(DW29.any(source))throw Error('Для этой формы выберите стенку динамика заново.');
      if(multi20(q)){
        const issue=fit(q);if(issue)throw Error(issue)
      }
      if(q.vent&&(q.bend||Dock26.active(q)))throw Error('Для этого корпуса нужен один прямой порт на фасаде. Проверьте конфигурацию порта.');
      if(!model(q))throw Error('Недопустимый профиль. Измените габариты полости.');
-     if(!multi20(q))fit(q,true)
+     if(!multi20(q)&&!pairedHead(q))fit(q,true)
    }else{
      const [r,v]=shapeRanges29(q);
      if(2*r>w||2*v>h||q.depth+t>=d)throw Error('Динамик не помещается. Увеличьте размеры полости.');
@@ -1870,7 +1879,7 @@ const shape29=(()=>{
    }
    return ''
  }
- function cuttingError(q){return drillIssue(q)||layoutError(q)}
+ function cuttingError(q){return pairedHead(q)?Isobaric29.blocked(q):drillIssue(q)||layoutError(q)}
  function layoutError(q){
    if(segmented29(q))return segmentError(q);
    const a=calc(q);
@@ -1933,7 +1942,7 @@ const shape29=(()=>{
    return {plan,width,blank,caps,front,faces,edge,point}
  }
  function panels(q,only){
-   const why=only?cuttingError(q):layoutError(q);
+   const why=only||pairedHead(q)?cuttingError(q):layoutError(q);
    if(why)return only?[]:'<p>'+esc(why)+'</p>';
    if(segmented29(q))return segBlanks(segmentPlan(q),q,only);
    const b=calc(q).sec,{plan,width,blank,caps,faces,front}=cutGeometry29(q,b);
@@ -1960,7 +1969,9 @@ const shape29=(()=>{
    const a=calc(q),b=a?.sec,why=layoutError(q),f=n=>fmt(n,2);
    const label=(x,y,s,size=15)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="#214557">'+esc(String(s))+'</text>';
    let body='<rect x="1" y="1" width="958" height="552" fill="#fbfdff" stroke="#a9bccb"/>';
-   body+=label(20,30,(a?.name||'Корпус')+'  ·  '+(q.vent?'ФИ':'ЗЯ')+'  ·  '+[q.w,q.h,q.d].map(f).join(' × ')+' мм'+(a?'  ·  '+fmt(a.L,3)+' л до вычетов':''),18);
+   const pairEN=pairedHead(q)&&en12();
+   if(pairEN)body+=label(20,30,'Rear wedge · sealed · '+[q.w,q.h,q.d].map(f).join(' × ')+' mm · '+fmt(a.L,3)+' L gross',18);
+   else body+=label(20,30,(a?.name||'Корпус')+'  ·  '+(q.vent?'ФИ':'ЗЯ')+'  ·  '+[q.w,q.h,q.d].map(f).join(' × ')+' мм'+(a?'  ·  '+fmt(a.L,3)+' л до вычетов':''),18);
    if(b&&!why){
      const {plan,faces,blank,front}=cutGeometry29(q,b),[W,H]=blank;
      const edges=wedgeEdges(q),seams=[];
@@ -1968,7 +1979,7 @@ const shape29=(()=>{
      let top=65;
      for(const face of faces.values()){
        const k=Math.min(410/face.w,(slot-50)/face.h),X=31,Y=top+17;
-       body+=label(X,top,face.name+'  ·  '+f(face.w)+' × '+f(face.h),14);
+       body+=label(X,top,(pairEN?'Front':face.name)+'  ·  '+f(face.w)+' × '+f(face.h),14);
        body+='<polygon points="'+face.profile.map(([u,v])=>[X+u*k,Y+v*k].join(',')).join(' ')+'" stroke="#205270" fill="#edf6fb"/>';
        for(const g of face.holes){
          const x=X+k*g.u,y=Y+k*g.v;
@@ -1986,13 +1997,13 @@ const shape29=(()=>{
          if(g.diam)body+=g.diam===g.diamY?C(g.diam,false):'<ellipse cx="'+x+'" cy="'+y+'" rx="'+g.diam*k/2+'" ry="'+g.diamY*k/2+'" stroke="#135879" fill="#fff"/>';
          body+='<path stroke="#086965" d="M'+(x-5)+' '+y+'h10M'+x+' '+(y-5)+'v10"/>';
        }
-       body+=label(X,Y+face.h*k+18,face.cap?(plan?'U = X · V = Z':'U = Z · V = Y'):'U вправо · V вниз',13);
+       body+=label(X,Y+face.h*k+18,pairEN?'U right · V down':face.cap?(plan?'U = X · V = Z':'U = Z · V = Y'):'U вправо · V вниз',13);
        top+=slot
      }
      const k=Math.min(389/W,367/H);
      const point=([x,y])=>[522+k*x,99+k*y];
      const polygon=(arr,color)=>'<polygon points="'+arr.map(x=>point(x).join(',')).join(' ')+'" fill="'+color+'" stroke="#175265" stroke-width="1.5"/>';
-     body+=label(505,65,plan?'Крышка и дно  ·  X вправо, Z вниз':'Боковина  ·  Z вправо, Y вниз')+polygon(b.outer,'#b3d4d7')+polygon(b.inner,'white');
+     body+=label(505,65,pairEN?'Side · Z right, Y down':plan?'Крышка и дно  ·  X вправо, Z вниз':'Боковина  ·  Z вправо, Y вниз')+polygon(b.outer,'#b3d4d7')+polygon(b.inner,'white');
      b.outer.forEach((v,i)=>{const [x,y]=point(v);body+=label(x+(v[0]<W/2?-19:7),y+5,i+1)});
      if(edges){
        const depth=(edge,dy)=>{

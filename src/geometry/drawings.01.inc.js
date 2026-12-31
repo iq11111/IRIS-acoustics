@@ -354,7 +354,7 @@ function d21Note(){
 }
 function d21Render(){
  const bp=$('blueprint'),key=JSON.stringify([p,issues?.length]);
- if(DW29.sidePair(p)){d21LastKey='';d21Output=null;bp.innerHTML=Isobaric29.drawing(p);return}
+ if(Isobaric29.review(p)){d21LastKey='';d21Output=null;bp.innerHTML=Isobaric29.drawing(p);return}
  if(BPPort41.active(p)){
    d21LastKey='';d21Output=null;
    bp.innerHTML='<section id="bpReview41"><h2 translate="no">'+BPPort41.T('blocked')+'</h2>'+
@@ -384,7 +384,7 @@ function preview22(){
  }catch(err){dest.textContent=err.message;d21LastKey=null}
 }
 function d21Check(){
- if(DW29.sidePair(p)){notify(Isobaric29.blocked());return false}
+ if(Isobaric29.review(p)){notify(Isobaric29.blocked());return false}
  if(BPPort41.active(p)){notify(BPPort41.T('blocked'));return false}
   const drill=shape29.drillIssue(p);
   if(drill){notify(drill);return false}

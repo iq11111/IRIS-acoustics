@@ -1675,7 +1675,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const driver=(v,hot)=>onPanel(headFace,v.y,()=>{
       const a=RISSceneSolids.assembly(v,RISSceneSolids.mounting(v),g,P,headFace.A,headFace.B,ca,sa,ce,se,separation,hot,cut||!!view.wire);
       if(inside)a.inside();
-      else if(headFace.cos>.0005||Math.abs(headFace.cos)<.04)a.outside(()=>speaker(current.diam/2,false))
+      else if(v.isobaric==='parallel'||v.isobaric==='series'){
+        // From behind, the housing can still project past the silhouette.
+        if((stage==='behind')===(headFace.cos<=0))a.outside(()=>{})
+      }else if(headFace.cos>.0005||Math.abs(headFace.cos)<.04)a.outside(()=>speaker(current.diam/2,false))
     },v.x);
     const port=()=>onPanel(pipeFace,current.py,()=>{
       g.save();g.translate(...pipeFace.C.map(k=>-k*separation));
@@ -3633,7 +3636,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       }
       return
     }
-    if(mount.paired&&!activeHorn)return RISSceneSolids.pairDims(current,separation,ca,sa,se,P,dimension);
+    if(!shaped&&mount.paired&&!activeHorn)return RISSceneSolids.pairDims(current,separation,ca,sa,se,P,dimension);
     if(separation){
       const z=ca>=0?-separation:d+separation;
       const farX=X+(ca>=0?1:-1)*long/2;
@@ -4484,7 +4487,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     return pickObject(e)||edge();
   }
   function pickObject(e){
-    if(DW29.sidePair(current))return false;
+    if(DW29.sidePair(current)||shaped&&['parallel','series'].includes(current.isobaric))return false;
     if(shaped)return pickShaped(e);
     const wallHit=pickExit26(e);if(wallHit)return wallHit;
     const piHit=pickPr25(e);if(piHit)return piHit;

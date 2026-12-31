@@ -280,7 +280,9 @@ function simulate(p) {
   const plates=shaped?p.apertures29:null;
   const onPlate=(f,x,y,area,rect=false,index=-1,offset=0,ellipse=null)=>{
     const mic=[w/2+1000*lateral,h/2,-1000*axial];
-    const v=f.at.map((s,i)=>mic[i]-s-1000*offset*f.n[i]);
+    // Shape frames point INTO the cavity. The outer piston sits at
+    // f.at - offset * f.n, with the listener fixed in the room.
+    const v=f.at.map((s,i)=>mic[i]-s+1000*offset*f.n[i]);
     const project=a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2];
     return aperture(x,y,area,rect,index,axial,0,[x+project(f.u),y+project(f.v),project(f.n)],ellipse)
   };

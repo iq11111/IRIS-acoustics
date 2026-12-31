@@ -61,6 +61,53 @@ const Isobaric29=(()=>{
    ' · '+t('Вырез Ø','Cutout Ø')+mm(2*r)+' · '+t('Проход Ø','Bore Ø')+mm(q.pd)+' · L '+mm(q.pl)+
    ' · '+t('Внутри ','Inside ')+mm(q.pl-q.t)+' · '+t('До тыла ','To rear ')+mm(q.d-q.t-q.pl)+'</p>'
  }
+ // R45. One normal-offset cavity supplies both seating and the solver.
+ const wedge=q=>!!q?.shape29&&isPair(q);
+ const review=q=>DW29.sidePair(q)||wedge(q);
+ function wedgeIssue(q){
+  const s=q.shape29;
+  if(s.kind!=='wedge'||s.rear||s.headFacet&&s.headFacet!=='front'||s.vent||q.vent||q.mount!=='front'||
+     DW29.key(q)!=='front'||!shape29.active(q)||q.twin21||q.contour29||(q.isoLayout22||'face')!=='face'||
+     q.stiffeners?.length||q.foam20||q.brace||q.boards?.length||q.dims?.square)
+   return t('Для пары на клине нужен ЗЯ со скосом сзади без рёбер и облицовки. Две круглые головки на фасаде, диффузор к диффузору.','Use a sealed rear wedge without braces or lining. Mount two round drivers cone to cone on the front.');
+  const a=shape29.calc(q);
+  if(!a?.sec||!(q.disp>0&&a.L>q.disp))return t('Проверьте объём клина и вычет одной головки.','Check wedge volume and one driver displacement.');
+  const m=RISSceneSolids.mounting(q),v=isoDimensions29(q);
+  if(!(q.diam>q.cut&&q.cut>2*m.m&&m.m>0&&q.flange>0&&q.driverDepth===q.depth&&q.depth>q.t&&
+       m.dims.c===q.cut&&m.dims.e>0&&m.dims.e<=q.depth&&(q.ventDia||0)<2*m.m))
+   return t('Проверьте вырез, глубину, фланец, магнит и вентиляцию.','Check cutout, depth, flange, motor and vent.');
+  if(q.profile15?.d1&&(!Number.isFinite(v.relief)||q.profile15.d1>q.cut||Math.max(q.profile15.h2,q.profile15.h3)>=q.depth))
+   return t('Проверьте профиль относительно прохода проставки и глубины головки.','Check profile against spacer bore and driver depth.');
+  if(!(q.xmax>0&&v.margin>2*q.xmax))return t('Свободный зазор между профилями должен превышать 2 × Xmax.','Free space between profiles must exceed 2 × Xmax.');
+  if(!(Math.min(q.x,q.w-q.x,q.y,q.h-q.y)-q.t>=m.r))
+   return t('Фланец или проставка заходит на стык фасада.','Flange or spacer crosses a baffle joint.');
+  const f=shape29.mount(q),limit=r=>shape29.depthLimit(q,f,q.x,q.y,r);
+  // The basket is bounded by the cutout cylinder up to the motor.
+  // Without measured dimensions protect the full bore to the motor tip.
+  const R=q.dims?.d>0&&q.dims?.e>0?m.m:m.cut;
+  if(!(limit(m.cut)>Math.max(q.t,q.depth-m.dims.e)&&limit(R)>q.depth))
+   return t('Корзина или магнит не проходит под скосом. Увеличьте глубину или опустите центр.','Basket or motor reaches the slope. Increase depth or lower the centre.');
+  if(!(limit(R)-q.depth>=Math.max(1,q.ventMin||0,(q.ventDia||0)/4)))
+   return t('Мало места для вентиляции у скоса. Проверьте глубину и высоту центра.','Insufficient vent clearance at the slope. Check depth and centre height.');
+  if(!(q.dist*1000*Math.cos(q.angle*Math.PI/180)>v.plane))
+   return t('Слушатель за плоскостью наружной головки.','Listener behind the outer driver plane.');
+  return ''
+ }
+ function wedgeNote(q){
+  const a=shape29.calc(q),m=RISSceneSolids.mounting(q),v=isoDimensions29(q);
+  const r=q.dims?.d>0&&q.dims?.e>0?m.m:m.cut;
+  const mm=x=>(en()?x.toFixed(2):fmt(x,2))+t(' мм',' mm');
+  return '<p id="isoWedge45" translate="no">'+t('ЗЯ · клин сзади · фасад','Sealed rear wedge · front')+' · '+(en()?a.L.toFixed(3):fmt(a.L,3))+t(' л до вычетов',' L gross')+
+    ' · '+t('плоскость излучения +','radiating plane +')+mm(v.plane)+
+    ' · '+t('запас по оси у скоса','axial clearance to slope')+' '+mm(shape29.depthLimit(q,shape29.mount(q),q.x,q.y,r)-q.depth)+
+    ' (Ø '+mm(2*r)+'). '+t('Без размеров мотора проверяем полный диаметр выреза.','Without motor dimensions the entire cutout diameter is checked.')+'</p>'
+ }
+ function wedgeDrawing(q){
+  const a=shape29.calc(q),{faces,front}=shape29.cutGeometry29(q,a.sec),stock=faces.get(front),hole=stock.holes[0];
+  return '<section id="isoReview45" translate="no"><h2>'+t('Клин сзади · проверка посадки','Rear wedge · mounting review')+'</h2><p>'+blocked(q)+'</p>'+
+   '<p>'+t('Фасад снаружи, от левого верхнего угла детали','Outside front, from upper left of panel')+' · '+fmt(stock.w,2)+' × '+fmt(stock.h,2)+' · X '+fmt(hole.u,2)+' / Y '+fmt(hole.v,2)+' · Ø '+fmt(hole.diam,2)+t(' мм',' mm')+'</p>'+
+   shape29.sheet(q)+wedgeNote(q)+'<p>'+t('Проставка','Spacer')+' '+fmt(q.isoGap,2)+' · '+t('Наружный выступ','External projection')+' '+fmt(isoDimensions29(q).extension,2)+t(' мм',' mm')+'</p>'+'</section>'
+ }
  function sideIssue(q){
   if(q.fold||q.horn||q.bp22||q.activePR25||q.ortho27||q.shape29||q.twin21||q.contour29||
      q.mount!=='front'||(q.isoLayout22||'face')!=='face'||q.stiffeners?.length||q.foam20||q.brace||q.rib||q.boards?.length)
@@ -82,8 +129,9 @@ const Isobaric29=(()=>{
   return q.vent?ventIssue(q):''
  }
  const faces=()=>({front:t('Фасад','Front'),left:t('Левая','Left'),right:t('Правая','Right')});
- const blocked=()=>t('Боковая пара · схема для сверки. Раскрой и производственный экспорт недоступны.','Side pair · review only. No cut list or manufacturing export.');
+ const blocked=(q=p)=>wedge(q)?t('Пара в клине · схема для сверки. Раскрой и производственный экспорт недоступны.','Wedge pair · review only. No cut list or manufacturing export.'):t('Боковая пара · схема для сверки. Раскрой и производственный экспорт недоступны.','Side pair · review only. No cut list or manufacturing export.');
  function pathNote(q){
+  if(wedge(q))return wedgeNote(q);
   if(!DW29.sidePair(q))return '';
   const f=DW29.pairFrame(q);
   return '<p translate="no" id="isoPath43">'+faces()[DW29.key(q)]+' · Z '+fmt(q.x,2)+' / Y '+fmt(q.y,2)+
@@ -91,6 +139,7 @@ const Isobaric29=(()=>{
     '. '+t('Без затенения мотором и дифракции. Проверьте габариты магнита и свободное место снаружи.','No motor shading or diffraction. Verify motor dimensions and external clearance.')+'</p>'
  }
  function drawing(q){
+  if(wedge(q))return wedgeDrawing(q);
   const f=DW29.pairFrame(q),v=isoDimensions29(q),mm=n=>fmt(n,2)+t(' мм',' mm');
   return '<section id="isoReview43" translate="no"><h2>'+faces()[q.driverWall29]+' · '+mm(f.width)+' × '+mm(f.height)+' × '+mm(q.t)+'</h2>'+
    '<p>'+blocked()+'</p><svg style="display:block;width:100%;max-height:'+(q.vent?24:36)+'vh" viewBox="-4 -4 '+(f.width+8)+' '+(f.height+8)+'" fill="none" stroke="currentColor">'+
@@ -147,6 +196,7 @@ const Isobaric29=(()=>{
   if(v.margin<=0)return t('Измеренные выступы пересекаются. Увеличьте зазор.','The measured surfaces overlap. Increase the gap.');
   if(v.motors&&q.cut&&q.dims?.d&&(q.dims.square?Math.SQRT2:1)*q.dims.d>=q.cut)return t('Магнит не проходит в проставку. Проверьте вырез и размеры магнита.','The magnet does not fit in the spacer. Check the cutout and motor size.');
   if(v.air!=null&&!(v.air>0))return t('В камере связи не осталось воздуха. Проверьте вырез, вытеснение и зазор.','No air space remains in the coupling chamber. Check the opening, displacement and gap.');
+  if(wedge(q))return wedgeIssue(q);
   if(DW29.sidePair(q))return sideIssue(q);
   if(!q.fold&&q.dist*1000*Math.cos(q.angle*Math.PI/180)<=v.plane)return t('Слушатель за излучающей плоскостью пары. Увеличьте расстояние.','Listener behind the radiating plane. Increase the distance.');
   return ''
@@ -198,7 +248,7 @@ const Isobaric29=(()=>{
     select('isoLayout29',t('Расположение','Orientation'),q.isoLayout22,{face:t('Диффузор к диффузору','Cone to cone'),back:t('Магнит к магниту','Magnet to magnet'),tandem:t('Тандем','Tandem')})+
     select('isoWire29',t('Соединение','Wiring'),q.isobaric,{parallel:t('Параллельное','Parallel'),series:t('Последовательное','Series')})+
     '<label><span id="isoGapLabel29">'+gap(q)+'</span><input id="isoGap29" type="number" required min="1" max="500" step="any" value="'+q.isoGap+'"></label>'+
-    '<button id="isoWall43" type="button" class="outline full" translate="no">'+t('Стенка пары','Pair wall')+' · '+faces()[DW29.key(q)]+'</button>'+
+    (wedge(q)?'':'<button id="isoWall43" type="button" class="outline full" translate="no">'+t('Стенка пары','Pair wall')+' · '+faces()[DW29.key(q)]+'</button>')+
     '<div id="isoIssue29" role="alert"></div><div id="isoScheme29">'+isoSketch22(q)+'</div><div id="isoFacts29">'+note(q)+'</div></section>'
  }
  function sync(){
@@ -212,7 +262,7 @@ const Isobaric29=(()=>{
   wiredSignal21(out);
   if(isPair(out)){
    if(DW29.key(out)!=='front'&&!DW29.sidePair(out))throw Error(t('Сначала верните динамик на фасад.','Return the driver to the front panel first.'));
-   if(out.shape29)throw Error(t('Для пары сначала выберите прямоугольный корпус.','Select a rectangular enclosure before pairing.'));
+
    const fault=issue(out);if(fault)throw Error(fault)
   }
   return validate(out)
@@ -249,5 +299,5 @@ const Isobaric29=(()=>{
   for(const id of ['isoWire29','isoLayout29','isoGap29'])$(id).onchange=commit;
   $('isoGap29').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}if(e.key==='Escape'){e.target.value=p.isoGap;$('isoIssue29').textContent=''}}
  }
- return {drawing,blocked,active,issue,warnings,note,panel,bind,convert,single,sync}
+ return {review,wedge,drawing,blocked,active,issue,warnings,note,panel,bind,convert,single,sync}
 })();

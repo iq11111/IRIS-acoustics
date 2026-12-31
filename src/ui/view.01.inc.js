@@ -10,7 +10,8 @@ function firstTypeR2(fold,vent,horn,pi,mode,wire){
  const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  if(mode==='keep'&&vent!==before.vent&&DW29.sidePair(before))return notify(t('Для смены корпуса сначала верните пару на фасад.','Return the pair to the front before changing enclosures.'));
  if(hasTwin21(before)&&(fold||horn||introducing||pi))return notify(t('Для этой схемы сначала выберите одну головку. Проект группы сохранён.','Select a single driver for this alignment first. The group is unchanged.'));
- if(introducing&&shape29.active(before))return notify(t('Для пары сначала выберите прямоугольный корпус.','Select a rectangular enclosure before pairing.'));
+ if(mode==='keep'&&Isobaric29.wedge(before)&&vent)return notify(t('Пара на клине доступна только в ЗЯ.','Wedge pair requires a sealed box.'));
+ if(introducing&&shape29.active(before)&&before.mount!=='front')return notify(t('Сначала выберите наружный монтаж.','Select outside mounting first.'));
  if(!introducing&&!leaving&&!!before.activePR25===pi&&!before.bp22&&fold===before.fold&&vent===before.vent&&horn===before.horn)return;
  if(fold&&before.stiffeners.length&&!confirm(t('Создать канал без рёбер исходного корпуса? Рёбра сохранятся в его варианте.','Create the new line without the original braces? Its previous alignment will retain them.')))return;
  if(shape29.active(before)&&(fold||horn||pi)&&!confirm(t('Создать прямоугольный вариант? Текущая форма сохранится в своём оформлении.','Create a rectangular variant? The current shape will be stored with its alignment.')))return;

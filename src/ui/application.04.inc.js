@@ -341,7 +341,7 @@ function validate(data){
   if(!q.slot||q.floor)q.side22=null;
   if(Drivers29.mixed(q)&&!ArrayProject.supported(q)&&!DuctProject.accepts(q))throw Error('Для смешанной схемы выберите прямоугольный ЗЯ или ФИ с одним поддерживаемым круглым, прямым щелевым или Г-портом. / Select a rectangular sealed box or one supported straight or L vent for mixed wiring.');
   if(q.twin21&&[q.twin21,...(q.twin21.more||[])].some(d=>DW29.key(d)!=='front')&&(!Drivers29.active(q)||!DW29.eligible(q)))throw Error('Для головок на разных панелях нужен прямоугольный ЗЯ или ФИ без распорок.');
-  if(DW29.sidePair(q)){const why=Isobaric29.issue(q);if(why)throw Error(why)}
+  if(Isobaric29.review(q)){const why=Isobaric29.issue(q);if(why)throw Error(why)}
   else if(DW29.key(q)!=='front'&&!DW29.eligible(q.ortho27?{...q,ortho27:false}:q))throw Error('Сначала верните динамик на фасад.');
   if(q.ortho27&&!q.nosov26)throw Error('Нет размеров ORTHO.');if(q.vent&&q.bend&&!portGeometry(q).fitBend)throw Error('Проверьте длину и зазор над Г-портом.');
   if(q.vent&&q.slot&&q.fins18?.length){q.fins18=q.fins18.map(a=>attachFin29(q,a));if(q.rib)throw Error('Выберите один режим перегородок.');finGeom18(q)}
