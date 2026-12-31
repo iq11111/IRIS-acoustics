@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,120);
+ assert.equal(r.keys.length,149);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -23,6 +23,9 @@ test('shipped languages, coverage and read-only metadata',()=>{
    if(f==='tools/chooser.html')for(const m of src.matchAll(/'(action\.[a-z]+)'/g))keys.add(m[1]);
  }
  const panel=read('src/ui/panel-design-r29.inc.js');
+ const sheets=read('src/ui/panel-print-r33.inc.js');
+ for(const m of sheets.matchAll(/\bA\('([a-z]+)'/g))keys.add('sheet.'+m[1]);
+ for(const name of ['driver','port'])keys.add('sheet.'+name);
  const geometry=require('../src/geometry/panel-shell-r29.cjs');
  for(const f of [...geometry.faces,'ring','rebate','flush','custom','inherited','range','scope','invalid','fit','deep','pending','tube','density','space','edge','overlap','alignment'])keys.add('wall.'+f);
  for(const m of panel.matchAll(/(?:\bL\('|btn\('[A-Za-z]+',')([a-z]+)'/g))keys.add('wall.'+m[1]);

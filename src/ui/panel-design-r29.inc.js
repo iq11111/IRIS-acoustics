@@ -196,11 +196,12 @@ const PanelDesign29=(()=>{
      '<div class="bar29">'+btn('Apply','apply',true)+btn('Reset','reset')+cancel('Cancel')+'</div>'+
      '<div id="wallError29" role="alert"></div><div id="wallStats29" aria-live="polite" class="stats29"></div></div></div>'+
      '<div id="response30" aria-live="polite"></div>'+
-     '<small>'+L('limit')+'</small><footer>'+btn('Save','save',true)+btn('Exit','return')+'</footer>'+
+     PanelPrint33.markup()+'<small>'+L('limit')+'</small><footer>'+btn('Save','save',true)+btn('Exit','return')+'</footer>'+
      '<div hidden id="wallConfirm29"><b>'+L('changed')+'</b><div class="bar29">'+btn('Discard','leave')+cancel('Stay')+'</div></div>';
    document.body.append(d);
    $('designName29').textContent=L('base')+' · '+q.project;
    const err=$('wallError29'),input=$('wallValue29'),menu=$('wallFace29');
+   const sheets=PanelPrint33.bind(d,q.project,base.params);
    let illustrate=false;
    function showPlate(g){
      $('response30').innerHTML=response30(g,face,base.params,illustrate);
@@ -223,7 +224,7 @@ const PanelDesign29=(()=>{
      $('inherit29').textContent=L('common')+' '+N(q.t)+unit+' · '+L(Object.hasOwn(overrides,face)?'custom':'inherited');
      $('wallUndo29').disabled=!past.length;$('wallRedo29').disabled=!future.length;
      $('wallReset29').disabled=!Object.hasOwn(overrides,face);
-     showPlate(g);
+     showPlate(g);sheets(g);
      const stats=$('wallStats29');
      const seat=s.ring?L('ring')+' '+mm(s.ring)+unit:s.rebate?L('rebate')+' '+mm(s.rebate)+unit:L('flush');
      stats.innerHTML='<b>'+L('outside')+'</b><br>'+dims(g.outer)+'<br>'+L('inside')+' · '+dims(g.inside)+
@@ -280,7 +281,7 @@ const PanelDesign29=(()=>{
      if(!from.length)return;
      to.push(snapshot());const state=from.pop();overrides=state.overrides;rho=state.rho;choose(state.face)
    }
-   input.oninput=()=>{pending=true;err.textContent='';$('wallConfirm29').hidden=true};
+   input.oninput=()=>{pending=true;sheets(null);err.textContent='';$('wallConfirm29').hidden=true};
    if(port)$('density31').oninput=input.oninput;
    $('wallApply29').onclick=()=>change(false);
    $('wallReset29').onclick=()=>change(true);
