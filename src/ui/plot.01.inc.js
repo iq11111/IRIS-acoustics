@@ -359,16 +359,16 @@ const QwPanel21=(()=>{
  function summary(v){
    return v?.quarter?num(v.length)+' '+T('мм','mm')+' · ¼ ≈ '+num(v.quarter)+' · ¾ ≈ '+num(v.three)+' '+T('Гц','Hz'):'—'
  }
- function markup(v){
+ function markup(v,section){
    const hz=T('Гц','Hz');
    const item=(key,label,x,d=2)=>'<span class="stat" data-qw21="'+key+'">'+label+'<strong>'+num(x,d)+'</strong></span>';
    return '<button id="qwPanel21" type="button" translate="no" aria-haspopup="dialog" title="'+
      T('Как читать длину и частоты ЧВ','How to read the path and frequencies')+'">'+
      item('path',T('Путь, м','Path, m')+' <i aria-hidden="true">?</i>',v?.length/1000,3)+
      item('quarter','≈ ¼ λ, '+hz,v?.quarter)+item('three','≈ ¾ λ, '+hz,v?.three)+
-     item('peak',T('Пик Z, Гц','Z peak, Hz'),v?.peak)+'</button>'
+     item('peak',T('Пик Z, Гц','Z peak, Hz'),v?.peak)+QwSection22.badge(section)+'</button>'
  }
- function explain(v){
+ function explain(v,section){
    const hz=T(' Гц',' Hz');
    const text=v?.quarter?
     '<p><b>'+T('Длина по оси','Centreline length')+' '+num(v.length)+T(' мм',' mm')+'</b> · c = '+num(v.speed)+T(' м/с',' m/s')+'</p>'+
@@ -380,9 +380,112 @@ const QwPanel21=(()=>{
     '<p>'+T('Первый расчётный пик входного акустического импеданса линии','First calculated peak of the line input acoustic impedance')+
     ' · <b>'+(v.peak?num(v.peak)+hz:T('не найден','not resolved'))+'</b>. '+T('Пики АЧХ определяются отдельно.','Response peaks are separate.')+'</p>':
     '<p>'+T('Нет расчёта ЧВ. Проверьте путь и параметры.','No QW result. Check the path and inputs.')+'</p>';
-   modal(T('Путь и частоты ЧВ','QW path and frequencies'),'<div translate="no">'+text+'</div>')
+   modal(T('Путь, сечение и частоты ЧВ','QW path, section and frequencies'),'<div translate="no">'+QwSection22.details(section)+text+'</div>')
  }
  return {values,summary,markup,explain}
+})();
+// Panel-to-panel clear dimensions. Never infer a board gap from the
+// solver's area, which may have been volume-normalised or debited for solids.
+const QwSection22=(()=>{
+ const pos=x=>Number.isFinite(x)&&x>0;
+ function read(q,g,r){
+   if(q.fold!=='qw'||q.horn||q.shape29||q.ortho27||q.vent||q.bp22||q.activePR25)return {error:'shape'};
+   if(q.twin21||q.duo29||q.isobaric&&q.isobaric!=='single')return {error:'array'};
+   const h=q.h-2*q.t;
+   if(!pos(q.t)||!pos(h)||!g||g.error||!pos(g.length)||!g.segments?.length)return {error:'path'};
+   if(q.foam20||q.stiffeners?.length||q.brace)return {error:'solid'};
+   const list=[];
+   const add=(w,kind,i)=>list.push({w,kind,i,area:w*h/100});
+   if(g.rog)add(g.rog.g,'all');
+   else if(g.frontR3){
+     // R3 keeps a separate uncorrected section ledger, with a final wall pass.
+     if(!g.segs?.length)return {error:'layout'};
+     g.segs.slice(0,-1).forEach((s,i)=>add(s.area*100/h,i%2?'turn':'lane',1+(i>>1)));
+   }else{
+     const a=q.free&&Array.isArray(q.boards)?qwLayout26(q):null;
+     const mouth=q.free?g.openWidth:null;
+     if(!q.free||a?.lanes){
+       const widths=q.free?a.lanes:g.lanes?.map(l=>l.width),gaps=q.free?a.gaps:q.walls?.map(w=>w.gap);
+       if(!widths?.length||gaps?.length!==widths.length-1)return {error:'layout'};
+       widths.forEach((w,i)=>{
+         add(w,'lane',i+1);
+         if(i<gaps.length)add(gaps[i],'turn',i+1)
+       });
+     }else if(a?.L)add(a.span,'lane',1);
+     else if(a?.n===1)add(a.first,'lane',1);
+     else return {error:'layout'};
+     if(q.free)add(mouth,'mouth')
+   }
+   if(!list.length||list.some(s=>!pos(s.w)||!pos(s.area)))return {error:'path'};
+   const min=list.reduce((a,b)=>a.w<=b.w?a:b),first=list[0],last=list.at(-1);
+   const spread=Math.max(...list.map(s=>s.w))-min.w;
+   const sd=pos(q.sd)?q.sd:null,ratio=sd?min.area/sd:null;
+   // Resolve one hundredth of a millimetre in the location label only.
+   // Keep the full minimum for the ratio, including sub-display differences.
+   const varied=spread>.01000001;
+   const narrowed=varied&&list.some((s,i)=>i&&list[i-1].w-s.w>.01000001);
+   let peak=null;
+   if(sd&&r?.wave?.engine==='waveguide.qw/1'&&pos(q.speed)&&pos(q.volts)&&
+      Math.abs(r.lengthMm-g.length)<=1e-6&&pos(r.limitHz)){
+     for(const row of r.rows||[]){
+       if(pos(row.f)&&row.f<r.limitHz&&pos(row.air)&&(!peak||row.air>peak.air))peak=row
+     }
+   }
+   const air=peak?{f:peak.f,v:peak.air,mach:peak.air/q.speed,volts:q.volts,
+     over:pos(q.airlimit)&&peak.air>q.airlimit,limit:q.airlimit}:null;
+   return {min,first,last,h,sd,ratio,varied,narrowed,air}
+ }
+ const en=()=>document.documentElement.lang==='en',tr=(ru,eng)=>en()?eng:ru;
+ const num=(x,n=2)=>Number.isFinite(x)?String(+x.toFixed(n)).replace('.',en()?'.':','):'—';
+ const unit=()=>tr(' см²',' cm²');
+ const dim=(s,h)=>num(s.w)+' × '+num(h)+tr(' мм',' mm');
+ const area=s=>num(s.area)+unit();
+ const reasons={
+   path:['Проверьте размеры и проходимость канала','Check dimensions and path clearance'],
+   shape:['Сечение ЧВ доступно для прямоугольного канала','QW section requires a rectangular duct'],
+   array:['Сопоставление с Sd доступно для одной головки','Sd comparison requires a single driver'],
+   layout:['Для свободной трассы минимум не подтверждён','Minimum unknown for a custom path'],
+   solid:['Проход у распорок или облицовки не проверен','Clearance at bracing or lining is unknown']
+ };
+ const reason=v=>tr(...reasons[v.error]);
+ function place(s){
+   const words={all:tr('весь канал','uniform'),lane:tr('ход','run'),turn:tr('поворот','turn'),mouth:tr('устье','mouth')};
+   return words[s.kind]+(s.i?' '+s.i:'')
+ }
+ function badge(v){
+   if(v.error)return '<span class="section22 warn22">'+reason(v)+'</span>';
+   const below=v.sd&&v.min.area<v.sd;
+   const note=[
+     !v.sd?tr('Проверьте Sd','Check Sd'):below?'Smin < ΣSd':'',
+     v.narrowed?tr('Сужение','Narrowing')+(v.min!==v.first?' · '+place(v.min):''):'',
+     v.air?.over?tr('Превышен порог устья','Above mouth limit'):''
+   ].filter(Boolean).join(' · ');
+   const flag=!v.sd||v.narrowed||v.air?.over;
+   return '<span class="section22"><span>Smin <b>'+area(v.min)+'</b> · '+dim(v.min,v.h)+'</span>'+
+     '<span>ΣSd '+(v.sd?num(v.sd)+unit():'—')+' · Smin/ΣSd <b>'+num(v.ratio,v.ratio<.01||Math.abs(v.ratio-1)<.005?4:2)+'</b></span>'+
+     (note?'<span class="'+(flag?'warn22':'')+'">'+note+'</span>':'')+'</span>'
+ }
+ function details(v){
+   if(v.error)return '<p>'+reason(v)+'</p>';
+   const {first,last,min,h,sd,ratio,air}=v;
+   const at=v.varied?' ('+place(min)+')':'';
+   const line=s=>dim(s,h)+' = '+area(s);
+   return '<p><b>'+tr('Между стенками','Clear wall dimensions')+'</b><br>'+
+     tr('Начало','Start')+' · '+line(first)+'<br>'+tr('Устье','Mouth')+' · '+line(last)+'<br>'+
+     tr('Минимум','Minimum')+at+' · '+line(min)+'</p><p>'+
+     tr('Ширина × высота в свету. Локальное обтекание корзины не моделируется. Вытеснение учитывается отдельно в расчёте.',
+        'Clear width × height. Local flow around the basket is unresolved. Displacement is accounted for separately.')+'</p><p>'+
+     (sd?'ΣSd = '+num(sd)+unit()+tr(' (одна активная головка)',' (one active driver)')+' · Smin/ΣSd = '+num(ratio,4)+'. ':
+       tr('Проверьте Sd. ','Check Sd. '))+
+     tr('Универсальной нормы отношения нет. По нему нельзя предсказать шум или потери.',
+       'There is no universal target ratio. It cannot predict noise or losses.')+'</p>'+
+     (air?'<p><b>'+tr('Устье, максимум по сетке ниже поперечной отсечки','Mouth, grid maximum below transverse cutoff')+'</b><br>'+
+       num(air.v)+tr(' м/с пик при ',' m/s peak at ')+num(air.f)+tr(' Гц · источник ',' Hz · source ')+num(air.volts)+' V RMS · M ≈ '+num(air.mach,4)+'. '+
+       (air.over?tr('Превышен заданный в проекте порог ','Above the project threshold of ')+num(air.limit)+tr(' м/с. ',' m/s. '):'')+
+       tr('Для линейной модели необходимо v/c ≪ 1. Скорость в сужении и свист не определены.',
+         'Linear acoustics requires v/c ≪ 1. Local speed at a restriction and whistling are unknown.')+'</p>':'')
+ }
+ return {read,badge,details}
 })();
 const summary=(q,r)=>(q.bp22?'БП-'+q.bp22.order+' · '+fmt(r.bp22.rear.V,1)+' / '+fmt(r.bp22.front.V,1)+' л':q.fold?foldTitle(q)+' · путь '+fmt(r.lengthMm/1000,3)+' м':q.horn?'Рупор · '+q.len+' см':(q.activePR25?'ПИ × '+q.pr25.n+' · +'+fmt(q.pr25.add)+' г':r.gap13?.blocked?'ФИ перекрыт':q.vent?'ФИ':'ЗЯ')+' · '+fmt(r.net)+' л · '+fmt((q.vent||q.activePR25)&&!r.gap13?.blocked?r.fb:r.fc)+' Гц');
 $('compare').onclick=ChartR2.quick;
@@ -425,10 +528,11 @@ function render(){
  $('check').className=status;$('check').innerHTML='<i>'+icon(issues.length?'warning':'check')+'</i>'+(issues.length?'Замечания · '+issues.length:'Проверено');$('check').title=issues.map(o=>o.s).join('\n')||'Проверки геометрии и нагрузки';
  const stat=(l,v,u)=>'<div class="stat">'+l+'<strong>'+fmt(v)+' <small>'+u+'</small></strong></div>';
  if(p.fold==='qw'){
-   const v=QwPanel21.values(p,geometry,result);
-   $('metrics').innerHTML=QwPanel21.markup(v);
-   $('qwPanel21').onclick=()=>QwPanel21.explain(v)
+   const v=QwPanel21.values(p,geometry,result),section=QwSection22.read(p,geometry,result);
+   $('metrics').innerHTML=QwPanel21.markup(v,section);
+   $('qwPanel21').onclick=()=>QwPanel21.explain(v,section)
  }else $('metrics').innerHTML=p.bp22?stat('Слева',result?.bp22?.rear.V,'л')+stat('Справа',result?.bp22?.front.V,'л')+stat('Пик',result?.bp22?.peakHz,'Гц'):p.fold?'<div class="stat">Путь, м<strong>'+fmt(geometry.length/1000,3)+'</strong></div>'+stat('¼ волны',result?.quarter,'Гц')+stat('Пик Z линии',result?.lineHz,'Гц'):stat('Объём Vb',result?.net,'л')+(p.horn?stat('Сжатие',result?.compression,'×'):stat(result?.gap13?.blocked?'Перекрыт · Fc':p.vent||p.activePR25?'Настройка Fb':'Резонанс Fc',(p.vent||p.activePR25)&&!result?.gap13?.blocked?result?.fb:result?.fc,'Гц'))+stat('Срез F3',result?.f3,result?.f3==null?'':'Гц');
+ if(p.fold==='bh'||p.horn)$('metrics').insertAdjacentHTML('beforeend','<small class="section22" translate="no">'+(document.documentElement.lang==='en'?'Horn profile · QW section comparison does not apply':'Профиль рупора · сравнение сечения ЧВ неприменимо')+'</small>');
  if(result&&!p.fold&&!p.bp22){
    const info=cutoffView28(result),stat=$('metrics').lastElementChild;
    if(info&&stat){

@@ -513,3 +513,12 @@ html body.app20 #top .monitor .tone #freq:focus-visible{outline:none;text-decora
  #qwPanel21 i{display:none}
  #top .monitor #qwPanel21 .stat strong{font-size:clamp(11px,5cqi,13px)}
 }
+
+#top .monitor .section22{
+ grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;
+ border-top:1px solid var(--line);padding-top:4px;font-size:11px;line-height:1.35;
+ white-space:normal;font-weight:500;text-align:left
+}
+#qwPanel21 .section22 b{font-weight:750}
+#qwPanel21 .warn22{font-weight:650}
+#qwPanel21 span.warn22::before{content:'⚠ ';color:var(--teal20)}

@@ -214,6 +214,7 @@ def public_files():
         "tests/wedge-r12.cjs", "tests/wedge-r12.py",
         "tests/edges-r20.cjs", "tests/edges-r20.py",
         "tests/qw-panel-r21.cjs", "tests/qw-panel-r21.py",
+        "tests/qw-section-r22.cjs", "tests/qw-section-r22.py",
         "tests/multi-r13.py", "tests/multi-r13.cjs",
         "tests/rear-r19.cjs", "tests/rear-r19.py", "tests/rear-r18.cjs", "tests/rear-r18.py", "tests/slot-r17.cjs", "tests/slot-r17.py", "tests/diameter-r16.py", "tests/flare-r15.py", "tests/flare-r15.cjs", "tests/clearance-r14.py", "tests/clearance-r14.cjs",
         "docs/PROFILE-R10.md", "tests/profile-sketch-r10.cjs", "tests/profile-diagnostics-r10.cjs", "tests/profile-browser-r10.py", "tests/profile-editor-r10.py",
