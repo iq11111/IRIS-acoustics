@@ -14,13 +14,14 @@ ROOT = HERE / 'source' if (HERE/'source/layout.json').is_file() else HERE.parent
 CI = '.github/workflows/preview.yml'
 PINS = {
     'tools/build.py':'a7364c53ccd0d3a2fc0a31cce058a49be9f81337916b5fbe335c20d81c3af230',
-    'tools/products.py':'ad24c07cb08cda59d30cf2daa8db53b9209bae84f146ac921037aaed598b34bc',
-    'tools/editions.py':'0c9370e25dcebdaf37b6d23a0a63789f80a92da9a070004a3d438a54803e2128',
+    'tools/products.py':'19a6c42638d7e638dbf139a2b7e0bd2999a7be7685bccb8382c6233408a6bd96',
+    'tools/editions.py':'61766a5152e1f9548649cfd5d7a4312b2201006b48649a2d6b2392eb09e413f1',
     CI:'23a3f6d6b0eb513f8be45bd748ce444de43cd9048ca36cffcd33dc0298008920',
-    'layout.json':'492620755f9ff5e7a0705393ea648b42e605a1ccb606c51f86caecb573db37e5',
+    'layout.json':'cb3017e9e607b31e135c2c32072abc0679a05a4fb44ca327eae1741abab3e21b',
     'contracts/editions.json':'91896984035fec6dbd407f3989967d68bd6b2256e3f51735c3eb377bfe095c51'
 }
-GRAPH = 'a4f5f3b0bebb6c1c52faf4b4c0e662d476f26e5e9787c62818924badec9f9e35'
+# R29/30/33/47 studies plus chamber -> rect-duct and rect-duct -> acoustic-ops.
+GRAPH = '1c02203cfd05a628979f9127ada59384b7744005cea939d4848bf05850ca8a5c'
 MODES = ['FAST','MODULE','RELEASE']
 TRACES = {
     'YT-01': ('src/ui/wizard.01.inc.js', 'tests/yt-signal.py'),
@@ -63,7 +64,7 @@ RULES = {
     'rogozhin': ('geometry/rogozhin.cjs ui/rogozhin.inc.js geometry/maze.01.inc.js geometry/fold.01.inc.js '
                  'geometry/drawings.01.inc.js geometry/mount.01.inc.js core/wave-project.cjs core/waveguide.cjs '
                  'ui/view.01.inc.js ui/view.03.inc.js ui/history.01.inc.js ui/application.04.inc.js',
-                 'rogozhin.cjs rogozhin-browser.py','rogozhin-transport.cjs wave.cjs wave-browser.py '
+                 'rogozhin.cjs rogozhin-browser.py','rogozhin-transport.cjs rog-taps-r48.py rog-taps-r48.cjs wave.cjs wave-browser.py '
                  'wave-transport.cjs taper-transport.cjs journal.py qw-driver.py qw-mouth.py','3E3-PC 3E2-PC 3E-PC worker47'),
     'qw-front': ('geometry/qw-front.cjs ui/qw-front.inc.js core/wave-project.cjs core/measurement.01.inc.js '
                  'geometry/fold.01.inc.js geometry/drawings.01.inc.js geometry/frame-sheets.inc.js '
@@ -96,7 +97,7 @@ def index():
     import build, products, editions
     _, orders, files = build.load_sources()
     plans = {k: Counter(products.sources(orders['standard'], k)) for k in products.FEATURES}
-    plans['Compact'] = Counter(list(editions.plan(editions.profiles()['Compact'])) + ['tools/compact-host.js'])
+    plans['Compact'] = Counter(list(editions.plan(editions.profiles()['Compact'])) + [products.LOCALE_JS, products.LOCALE_DATA, 'tools/compact-host.js'])
     plans['OCR-layout'] = Counter(orders['ocr'])
     edges = {}
     for file, data in files.items():
@@ -115,7 +116,7 @@ def index():
 
 def inventory():
     tests = set(re.findall(r'tests/[\w-]+\.(?:py|cjs)', (ROOT/CI).read_text(encoding='utf8')))
-    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py qw-front.cjs qw-front-browser.py qw-front-transport.cjs'.split()}
+    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py rog-taps-r48.py rog-taps-r48.cjs qw-front.cjs qw-front-browser.py qw-front-transport.cjs'.split()}
 
 def report(mode, files, state, fault=None):
     names = sorted({p.replace('\\','/').removeprefix('./') for p in files})
@@ -196,6 +197,11 @@ def selftest(state):
     def must(ok, name):
         if not ok:
             raise ValueError('failed: '+name)
+    for dep in ('src/ui/locale28.inc.js','src/ui/locale28.json'):
+        locale = ask(dep)
+        must(locale['effective']=='RELEASE' and not locale['canSkip'] and
+             all(locale['uses'][dep][k]==1 for k in ['Full','Car','Home','Compact']),
+             'review locale dependencies in all offline products')
     observed = {}
     for tag,(path,test) in TRACES.items():
         r=ask(path)
@@ -256,6 +262,7 @@ def selftest(state):
     guide=ask('src/geometry/rogozhin.cjs',mode='MODULE')
     must(guide['effective']=='MODULE' and '3E3-PC' in guide['engineeringGates']
          and {'tests/rogozhin.cjs','tests/rogozhin-browser.py','tests/rogozhin-transport.cjs',
+              'tests/rog-taps-r48.py','tests/rog-taps-r48.cjs',
               'tests/wave.cjs','tests/wave-browser.py'}<=set(guide['tests'])
          and [guide['uses'][guide['paths'][0]][k] for k in ['Full','Car','Home','Compact']]==[1,1,1,0],
          'Rogozhin geometry to Full, Car and Home, no extra Compact code')

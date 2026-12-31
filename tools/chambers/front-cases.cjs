@@ -14,9 +14,11 @@ const jobPins={control:history.control.jobSHA256,
 function suite(revision){
   const previous=prior.suite(revision);
   const packs={control:previous.packs.control},sourceSHA256=packs.control.sourceSHA256;
-  assert.equal(sourceSHA256,pins.sourceSHA256);
-  assert.equal(q0.fingerprint(root,['src/geometry']),pins.geometrySHA256);
-  const targets={schema:'iris.front.targets/1',revision,sourceSHA256,geometrySHA256:pins.geometrySHA256,
+  // prior.suite authenticates both live scopes and the R3 reconstruction.
+  assert.equal(sourceSHA256,q0.fingerprint(root));
+  const geometrySHA256=q0.fingerprint(root,['src/geometry']);
+  assert.equal(geometrySHA256,previous.targets.geometrySHA256);
+  const targets={schema:'iris.front.targets/1',revision,sourceSHA256,geometrySHA256,
     previousGeometrySHA256:history.geometrySHA256,previousSourceSHA256:history.sourceSHA256,
     packs:{control:previous.targets.packs.control},tolerances:F.refs.tolerance,
     oracle:require('../../tests/wave-acceptance.json').comparison};

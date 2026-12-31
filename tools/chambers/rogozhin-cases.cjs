@@ -21,35 +21,81 @@ const baseline={
 const inputPins={preset:'91f86604e48f25f56263dc6483d1ef81a1f4742db243637758455cd758b2e3b8',
   rejected:'a447dcbbaa5ae1e21460ef146233d86e55746e6a76d45736ba58a40d5956a5ea'};
 
-function history(revision){
-  const saved=portable.reference(revision),fresh=prior.suite(revision);
-  // R3 changes only reviewed adapters. Authenticate today's complete inputs,
-  // then reconstruct BOTH previous manifests, using the pinned prior blobs
-  // only for comparison. All live packets get today's actual fingerprints.
-  const changes=require('../../tests/qw-front-pins.json');
-  const {geometrySHA256:current,sourceSHA256:live}=fresh.targets;
-  assert.equal(current,changes.geometrySHA256,'unreviewed change in the live geometry');
-  assert.equal(live,changes.sourceSHA256,'unreviewed change in the live core');
-  const old=changes.previous;
-  function project(dirs,extra={},skip=''){
-    const names=dirs.flatMap(dir=>q0.files(root,dir)).sort().filter(k=>old[k]!==null&&k!==skip);
-    return q0.hash(names.map(k=>k+'\0'+(extra[k]??old[k]??q0.hash(fs.readFileSync(path.join(root,k))))+'\n').join(''));
-  }
-  const sourceSHA256=project(['src/core','src/modules']);
-  assert.equal(sourceSHA256,saved.sourceSHA256,'D28-55 parent core');
-  assert.equal(project(['src/geometry']),reviewedGeometry,'D28-55 parent geometry');
-  const projection=project(['src/geometry'],baseline,'src/geometry/rogozhin.cjs');
-  assert.equal(projection,saved.geometrySHA256,'unreviewed change to 3E-2 dependencies');
-  const packs=Object.fromEntries(Object.entries(fresh.packs).map(([key,p])=>[key,{...p,sourceSHA256}]));
-  const archived={packs,targets:{...fresh.targets,sourceSHA256,geometrySHA256:projection}};
-  const regeneration=portable.compareTargets(archived.targets,saved);
-  assert.equal(saved.packs.control.jobs.filter(j=>j.status==='pass').length,precisions.legacyExact);
-  return {saved,archived,regeneration,current,fresh};
+// Release checks must also work in a shallow checkout and in a source ZIP.
+// Only the two reviewed deltas may be reversed. No checkout or subprocess
+// is used to reconstruct names, and no archived application code is run.
+const historyPin='4b6156bc25c4867c5e2cd84d6ed6e1df7646d9bfb3c28cd5c7ce517752f77275';
+function frozen(file,pin){
+  const p=path.join(root,'tests',file);
+  assert(fs.lstatSync(p).isFile());
+  const bytes=fs.readFileSync(p);
+  assert.equal(q0.hash(bytes),pin,file+' changed');
+  return JSON.parse(bytes);
 }
-// Restricted to the historical transport test. New packets always bind to
-// the new full geometry hash and their actual engineering revision.
+function verifySources(base=root){
+  const delta=frozen('transport-history-r49.json',historyPin);
+  const pins=frozen('qw-front-pins.json','ed1938e4cf909a0cec237110d982710e14a07ee05e6561af82612c30ae8647be');
+  const files=new Map();
+  for(const dir of ['src/core','src/modules','src/geometry'])
+    for(const name of q0.files(base,dir))files.set(name,q0.hash(fs.readFileSync(path.join(base,name))));
+  function digest(geo){
+    const keys=[...files.keys()].filter(k=>k.startsWith('src/geometry/')===geo).sort();
+    return q0.hash(keys.map(k=>k+'\0'+files.get(k)+'\n').join(''));
+  }
+  function match(label,pair){
+    assert.equal(digest(true),pair.geometrySHA256,label+' geometry');
+    assert.equal(digest(false),pair.sourceSHA256,label+' core');
+  }
+  function priorBytes(k,before){
+    if(before===null)assert(files.delete(k),k);
+    else files.set(k,before);
+  }
+  function reverse(paths){
+    for(const [k,[before,after]] of Object.entries(paths)){
+      assert.equal(files.get(k)??null,after,k);
+      priorBytes(k,before);
+    }
+  }
+  match('unreviewed live',delta.live);
+  reverse(delta.p13ToLive);match('P13',delta.p13);
+  reverse(delta.r3ToP13);match('R3',pins);
+  for(const [k,value] of Object.entries(pins.previous))priorBytes(k,value);
+  const saved=portable.reference(portable.parent);
+  match('3E-3',{sourceSHA256:saved.sourceSHA256,geometrySHA256:reviewedGeometry});
+  for(const [k,value] of Object.entries(baseline))priorBytes(k,value);
+  priorBytes('src/geometry/rogozhin.cjs',null);
+  match('3E-2',saved);
+  return delta;
+}
+function history(revision){
+  const delta=verifySources();
+  const saved=portable.reference(revision),fresh=prior.suite(revision);
+  const {geometrySHA256:current,sourceSHA256:live}=fresh.targets;
+  assert.equal(current,delta.live.geometrySHA256);
+  assert.equal(live,delta.live.sourceSHA256);
+  // Only compare reconstructed numerical references in the old scope.
+  // The actual jobs and results retain the live source identity.
+  const comparison={...fresh.targets,sourceSHA256:saved.sourceSHA256,geometrySHA256:saved.geometrySHA256};
+  const regeneration=portable.compareTargets(comparison,saved);
+  assert.equal(regeneration.checked,702);
+  assert.equal(saved.packs.control.jobs.filter(j=>j.status==='pass').length,precisions.legacyExact);
+  return {saved,regeneration,current,fresh,delta};
+}
+// These are the original four job envelopes generated from 573dd607.
+// Never attach historical source hashes to a live pack.
 function archived(revision){
-  assert.equal(revision,portable.parent);return history(revision).archived;
+  assert.equal(revision,portable.parent);
+  const {saved,delta,fresh}=history(revision);
+  const packs=frozen('taper-packets-r49.json',delta.oldPackets);
+  assert.deepEqual(Object.keys(packs),Object.keys(saved.packs));
+  for(const [k,p] of Object.entries(packs)){
+    assert.equal(p.schema,'iris.compute.jobs/1');
+    assert.equal(p.revision,revision);
+    assert.equal(p.sourceSHA256,saved.sourceSHA256);
+    assert.equal(q0.digest(p.jobs),saved.packs[k].jobSHA256);
+    assert.equal(q0.digest(fresh.packs[k].jobs),saved.packs[k].jobSHA256);
+  }
+  return {packs,targets:saved};
 }
 function objective({id,input,reason,path:field},index){
   const inputSHA256=q0.digest(input);
@@ -65,6 +111,9 @@ function objective({id,input,reason,path:field},index){
   return {id,inputSHA256,status:'pass',heads:n<2?0:1,axis_m,tap_m,area_m2,volume_m3,net_m3};
 }
 function suite(revision){
+  assert(![portable.parent,parent,require('../q1/pins.json').parent,
+    '25a1a81ee0c663b179ef511128a7377faa7f4527','8fa189662bd7597df5f7526ba201ff386ec7a3c0'].includes(revision),
+    'historical revision cannot identify live inputs');
   const {saved,fresh,regeneration,current}=history(revision);
   const packs={...fresh.packs},sourceSHA256=fresh.targets.sourceSHA256;
   const targets={...saved,schema:'iris.rogozhin.targets/1',sourceSHA256,geometrySHA256:current,
@@ -106,6 +155,9 @@ function verifyBody(body,goal){
   }
 }
 function verifyPackage(base,manifest,{packs,targets,regeneration}){
+  const {live}=verifySources();
+  assert.equal(targets.sourceSHA256,live.sourceSHA256);
+  assert.equal(targets.geometrySHA256,live.geometrySHA256);
   assert.equal(manifest.revision,targets.revision);
   assert.equal(targets.geometrySHA256,manifest.geometrySHA256);
   assert.equal(targets.sourceSHA256,manifest.sourceSHA256);
@@ -125,5 +177,5 @@ function verifyPackage(base,manifest,{packs,targets,regeneration}){
 }
 const guide={wave:true,guide:true,oracle,verifyBody,portable};
 function forBatch(name){return Object.hasOwn(inputPins,name)?guide:prior}
-module.exports={schema:'iris.rogozhin.source/1',parent,archived,suite,taper:true,portable,verifyPackage,forBatch};
+module.exports={schema:'iris.rogozhin.source/1',parent,archived,verifySources,suite,taper:true,portable,verifyPackage,forBatch};
 if(require.main===module)write(suite,...process.argv.slice(2));

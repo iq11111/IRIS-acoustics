@@ -11,10 +11,35 @@ const revision='e'.repeat(40);
 test('two distinct geometry digests, fixed original controls, exact six-packet transport',t=>{
   const base=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'iris-rog-'));
   t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  // Untrusted changes in either live scope fail before a packet is issued.
+  const clone=path.join(base,'copy');
+  for(const dir of ['src/core','src/modules','src/geometry'])
+    fs.cpSync(path.resolve(__dirname,'..',dir),path.join(clone,dir),{recursive:true});
+  const scopes=gate.verifySources(clone);
+  const core=path.join(clone,'src/core/waveguide.cjs'),original=fs.readFileSync(core);
+  fs.appendFileSync(core,' ');
+  assert.throws(()=>gate.verifySources(clone),/unreviewed live core/);
+  fs.writeFileSync(core,original);
+  const extra=path.join(clone,'src/geometry/unlisted.cjs');
+  fs.writeFileSync(extra,'');
+  assert.throws(()=>gate.verifySources(clone),/unreviewed live geometry/);
+  fs.unlinkSync(extra);
+  fs.unlinkSync(path.join(clone,'src/geometry/inner-tandem-r47.cjs'));
+  assert.throws(()=>gate.verifySources(clone),/unreviewed live geometry/);
+  assert.throws(()=>gate.suite(gate.portable.parent),/historical revision/);
   const generated=gate.suite(revision),{targets}=generated;
   const {geometrySHA256,sourceSHA256,previousGeometrySHA256}=targets;
   const manifest={revision,sourceSHA256,geometrySHA256};
+  assert.deepEqual({sourceSHA256,geometrySHA256},scopes.live);
   assert.notEqual(geometrySHA256,previousGeometrySHA256);
+  const old=gate.archived(gate.portable.parent);
+  for(const [name,p] of Object.entries(old.packs)){
+    assert.equal(p.revision,gate.portable.parent);
+    assert.notEqual(p.sourceSHA256,sourceSHA256);
+    assert.equal(q0.digest(p.jobs),q0.digest(generated.packs[name].jobs));
+  }
+  assert.throws(()=>gate.verifyPackage(base,{...manifest,...scopes.p13},
+    {...generated,targets:{...targets,...scopes.p13}}),/strictly equal/);
   const saved=gate.portable.reference(revision);
   assert.equal(saved.geometrySHA256,previousGeometrySHA256);
   assert.equal(saved.sourceSHA256,require('../tools/q1/pins.json').sourceSHA256);
