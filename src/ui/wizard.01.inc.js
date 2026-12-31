@@ -263,9 +263,9 @@ function startPi25(d,grams){
   // may have no sibling files. Identify the public baseline explicitly.
   const web=/^https?:$/.test(location.protocol),repo='https://github.com/iq11111/IRIS-acoustics',
         branch='preview/@IRIS_VERSION@-@IRIS_BUILD@',outside=' target="_blank" rel="noopener noreferrer"';
-  const files='<div id="iwFiles8"><a id="iwEditions10" href="'+Edition10.back()+'">Все редакции</a><button type="button" id="iwModules3">Модули 3A</button>'+
+  const files='<div id="iwFiles8"><a id="iwEditions10" translate="no" data-term28="start.editions" href="'+Edition10.back()+'">Все редакции</a><button type="button" id="iwModules3" translate="no" data-term28="start.modules">Модули 3A</button>'+
    (web?'<a id="iwDownload8" href="./@IRIS_FILENAME@" download>Скачать HTML</a>':'')+
-   (web?'<a id="iwSource8" href="./IRIS-source.zip" download>Исходный код ZIP</a>':'<a id="iwSource8" href="'+repo+'/tree/'+branch+'"'+outside+'>Исходный код на GitHub</a>')+
+   (web?'<a id="iwSource8" translate="no" data-term28="start.source" href="./IRIS-source.zip" download>Исходный код ZIP</a>':'<a id="iwSource8" translate="no" data-term28="start.source" href="'+repo+'/tree/'+branch+'"'+outside+'>Исходный код на GitHub</a>')+
    '<a id="iwLicense8" href="'+(web?'./LICENSE.txt':repo+'/blob/'+branch+'/LICENSE')+'"'+outside+'>AGPL v3</a>'+
-   '<a id="iwReport8" href="'+repo+'/issues"'+outside+'>Сообщить об ошибке</a></div>';
+   '<a id="iwReport8" translate="no" data-term28="start.report" href="'+repo+'/issues"'+outside+'>Сообщить об ошибке</a></div>';
   return '<p id="iwVas8"><strong id="iwEngineering2">@IRIS_PRODUCT@ · Ядро 3B</strong> <b id="iwDuct3c" translate="no">· A/B · R2</b> <span>В старых проектах сверьте импортированный Vas с паспортом. IRIS показывает Vas в литрах.</span></p>'+files+

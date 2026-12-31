@@ -19,7 +19,7 @@ body #irisLang29{color:#d8f6f5}
 #iw20 #iwOmitProfile{display:inline-block;width:1.1em;height:1.1em;min-width:1.1em}
 #iw20 #iwAG[aria-invalid=true]{outline:2px solid var(--warnw,#b54424)}
 #iw20 .iwHead #iwLang29{color:#fff!important;background:#086d70!important;border-color:#086d70!important;margin-left:auto}
-#iw20 .iwHead #iwLang29+#iwClose{margin-left:0;align-self:center}
+#iw20 .iwHead .locale28+#iwClose{min-width:26px;margin-left:0;align-self:center}
 #iw20 .iwHead #iwLang29:hover{background:#005054!important}
 #iw20 .iwHead #iwLang29:focus-visible{outline:2px solid #ef7935;outline-offset:3px}
 body>header [data-author-support],#iw20 .iwHead [data-author-support]{
@@ -40,7 +40,7 @@ body>header [data-author-support]:focus-visible,#iw20 .iwHead [data-author-suppo
  #iw20 header.iwHead{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;row-gap:2px!important}
  #iw20 .iwHead>img{grid-area:1/1/span 2/2}
  #iw20 .iwHead>div{grid-area:1/2/span 2/3}
- #iw20 .iwHead #iwLang29{grid-area:1/3;align-self:end}
+ #iw20 .iwHead .locale28{grid-area:1/3;align-self:end}
  #iw20 .iwHead #iwClose{grid-area:1/4;align-self:center}
  #iw20 .iwHead [data-author-support]{grid-area:2/3;justify-self:center;align-self:start;margin:0;height:26px;padding:0}
  #iw20 .iwHead .supportLabel{display:none}
@@ -50,6 +50,17 @@ html[lang=en] #iw20 .iwHead>div{min-width:0}
 html[lang=en] #iwTitle{overflow-wrap:anywhere}
 html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
 @media (max-width:670px){html[lang=en] #bar20 button{padding-inline:3px!important;font-size:11px!important}}
+body .locale28{display:inline-flex;flex:none;align-items:center;gap:2px;color:#d8f6f5}
+body .locale28 .localeChoice28{display:inline-flex;position:relative;align-items:center}
+body .localeChoice28 select{appearance:none;box-sizing:border-box;cursor:pointer;color:inherit;background:transparent;border:1px solid currentColor;height:30px;width:90px;padding:0 18px 0 7px;font:600 12px system-ui;border-radius:6px}
+body .localeChoice28 option{background:white;color:#143241;font:14px system-ui}
+body .localeChoice28:after{content:'';position:absolute;right:9px;top:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+body .localeChoice28 select:focus-visible{outline:2px solid #f99542;outline-offset:1px}
+#iw20 .iwHead .localeChoice28{color:var(--tw)}
+@media(max-width:1380px){
+ body .localeChoice28 select,#iw20 .localeChoice28 select{width:28px;min-width:28px;padding:0;text-indent:55px}
+ body .localeChoice28 option{text-indent:0}
+}
 </style>
 <script>
 /* IR-129. Offline view strings only. Keep values, saved projects and technical data unchanged. */
@@ -348,10 +359,22 @@ html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
 });
  const ru=/[а-яё]/i,key='iris.ui.language',originals=new WeakMap(),memo=new Map();
  if('@IRIS_EDITION@'==='Car')phrases['Среда']='Environment';
- let english=false;
- try{english=localStorage.getItem(key)==='en'}catch{}
- if(location.hash==='#en'||location.hash==='#ru')english=location.hash==='#en';
- const lang=()=>english?'en':'ru';
+ let stored;
+ try{stored=localStorage.getItem(key)}catch{}
+ let code28=Locales28.resolve(stored,location.hash),english=code28!=='ru';
+ const lang=()=>code28;
+ const term=k=>Locales28.text(code28,k);
+ function labels(root){
+  if(!root?.querySelectorAll)return;
+  const applyLabel=el=>{
+    const k=el.dataset.term28;
+    if(!Locales28.keys.includes(k))return;
+    const label=term(k);
+    if(el.textContent!==label)el.textContent=label
+  };
+  if(root.hasAttribute?.('data-term28'))applyLabel(root);
+  for(const el of root.querySelectorAll('[data-term28]'))applyLabel(el)
+ }
  document.documentElement.lang=lang();
  const normalize=x=>x.replace(/\s+/g,' ').trim();
  const index=new Map(),atom=/[а-яёa-z0-9]+|[^\s]/ig;
@@ -444,7 +467,16 @@ html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
    if(!b){
     b=document.createElement('button');b.type='button';b.id=id;
     b.addEventListener('click',()=>set(!english));
-    anchor.before(b)
+    const group=document.createElement('span'),list=document.createElement('span');
+    group.className='locale28';group.setAttribute('translate','no');
+    list.className='localeChoice28';
+    list.append(localePicker28(document,id+'Menu',code28,select));
+    group.append(b,list);anchor.before(group)
+   }
+   const picker=byId(id+'Menu');
+   if(picker){
+    picker.value=code28;picker.setAttribute('aria-label',term('language.name'));
+    picker.title=term('language.name')+' · '+picker.selectedOptions[0].textContent
    }
    const label=english?'RU':'EN';
    if(b.textContent!==label){
@@ -454,12 +486,13 @@ html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
  }
  const observe=()=>observer.observe(document.body,{subtree:true,childList:true,characterData:english,attributes:english,attributeFilter:english?attrs:undefined});
  const observer=new MutationObserver(changes=>{
-  if(!english&&byId('irisLang29')&&(!byId('iwClose')||byId('iwLang29')))return;
+
   observer.disconnect();
   try{
-   controls();
-   if(!english)return;
+   if(!byId('irisLang29')||byId('iwClose')&&!byId('iwLang29'))controls();
    for(const c of changes){
+    if(c.type==='childList')for(const n of c.addedNodes)if(n.isConnected&&n.nodeType===1)labels(n);
+    if(!english)continue;
     if(!c.target.isConnected)continue;
     if(c.type==='attributes')apply(c.target,c.attributeName);
     else if(c.type==='characterData')apply(c.target,'');
@@ -469,16 +502,24 @@ html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
  });
  function sync(){
   observer.disconnect();
-  try{document.documentElement.lang=lang();controls();walk(document.body);walk(document.querySelector('title'))}
+  try{document.documentElement.lang=lang();controls();labels(document.body);walk(document.body);walk(document.querySelector('title'))}
   finally{observe()}
  }
- function set(next){
-  english=!!next;
+ function set(next){select(next?'en':'ru')}
+ function select(code){
+  Locales28.locale(code);
+  code28=code;english=code!=='ru';
   if(location.hash==='#en'||location.hash==='#ru')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   try{localStorage.setItem(key,lang())}catch{}
-  sync();api.redraw?.()
+  sync();api.redraw?.();
+  byId('iw20')?.dispatchEvent(new Event('iris:language'))
  }
- const api=window.irisLanguage={get english(){return english},set,translate,svg,source(el){
+ const api=window.irisLanguage={
+  get english(){return english},set,translate,svg,
+  select,term,get code(){return code28},get locale(){return Locales28.locale(code28)},
+  languages:Locales28.languages,report:Locales28.report,
+  number:(v,d,trim)=>Locales28.number(code28,v,d,trim),
+  source(el){
   const n=el?.firstChild,o=n&&originals.get(n)?.[''];
   return o&&o.shown===n.data?o.src:el?.textContent
  }};
@@ -486,6 +527,6 @@ html[lang=en] .i18note,html[lang=en] #iw20 p{overflow-wrap:anywhere}
   const proto=CanvasRenderingContext2D.prototype,base=proto[name];
   proto[name]=function(text,...args){return base.call(this,english?translate(text):text,...args)}
  }
- document.addEventListener('DOMContentLoaded',()=>{if(english)sync();else{controls();observe()}},{once:true})
+ document.addEventListener('DOMContentLoaded',()=>{sync()},{once:true})
 })();
 </script>

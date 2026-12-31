@@ -49,6 +49,7 @@ def launcher(manifest):
     wordmark, = re.findall(r'<svg .*?</svg>', brand, re.S)
     wordmark = re.sub(r'<style>.*?</style>', '', wordmark, flags=re.S)
     page = (ROOT / "tools/chooser.html").read_text(encoding="utf-8")
+    page = page.replace('@LOCALES@', ''.join(products.locale_files().values()))
     for key, value in {"VERSION": VERSION, "BRANCH": BRANCH, "TAG": TAG,
                        "FULLFILE": manifest["Full"]["file"], "LOGO": image,
                        "WORDMARK": wordmark}.items():

@@ -101,7 +101,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media(max-width:600px){
  .grid,.facts{max-width:440px}.grid{grid-template-columns:minmax(0,1fr);gap:18px}
  .brand-row{min-height:68px;gap:8px}.brand{gap:7px}.brand img{width:38px}.brand-copy svg{width:125px}
- .brand-copy small{font-size:9px}.build{display:none}.lang{margin-left:auto}
+ .lang button{font-size:12px;padding-inline:6px}.brand-copy small{font-size:9px}.build{display:none}.lang{margin-left:auto}
  .intro{margin:23px auto 21px}.intro h1{font-size:29px}.intro p{font-size:15px;max-width:27em;line-height:1.45;margin-top:8px}
  .intro .mobile-build{display:block;font-weight:650;font-size:12px;letter-spacing:.05em;color:var(--teal);margin-bottom:6px}
  .copy{padding:17px 20px 20px;gap:9px}.description{font-size:15px;line-height:1.4}.art{height:126px}.actions{gap:10px}
@@ -126,7 +126,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 <main class="wrap">
  <section class="intro">
   <span class="mobile-build">@VERSION@</span>
-  <h1><span lang="ru">Выберите редакцию IRIS</span><span lang="en">Choose your IRIS edition</span></h1>
+  <h1>Выберите редакцию IRIS</h1>
   <p lang="ru">Откройте программу в браузере или скачайте один HTML-файл для работы без интернета.</p>
   <p lang="en">Open in your browser or download a single HTML file to work offline.</p>
  </section>
@@ -267,16 +267,28 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
  if(web&&location.pathname.endsWith('/index.html')){
   location.replace('./@FULLFILE@?from=index'+location.hash);return
  }
+ @LOCALES@
  const root=document.documentElement,key='iris.ui.language';
  function set(lang){
+  // Legacy product descriptions have only two DOM variants. Guard future pack hashes.
+  if(!document.querySelector('.lang [data-lang="'+lang+'"]'))lang='en';
   root.lang=lang;
+  document.querySelector('h1').textContent=Locales28.text(lang,'start.choose');
+  for(const b of document.querySelectorAll('.lang [data-lang]')){
+   const meta=Locales28.languages.find(v=>v.id===b.dataset.lang);
+   b.textContent=meta.name;b.setAttribute('aria-label',meta.name)
+  }
   for(const el of document.querySelectorAll('[data-lang]'))el.setAttribute('aria-pressed',String(el.dataset.lang===lang));
   try{localStorage.setItem(key,lang)}catch{}
-  for(const a of document.querySelectorAll('a.open'))a.hash=lang==='en'?'en':''
+  for(const a of document.querySelectorAll('a.open'))a.hash=lang==='en'?'en':'';
+  for(const a of document.querySelectorAll('article .actions a')){
+   const label=a.querySelector('span[lang="'+lang+'"]');
+   label.textContent=Locales28.text(lang,a.hasAttribute('download')?'action.download':'action.open')
+  }
  }
  let current='ru';
  try{if(localStorage.getItem(key)==='en')current='en'}catch{}
- if(['#ru','#en'].includes(location.hash))current=location.hash.slice(1);
+ current=Locales28.resolve(current,location.hash);
  set(current);
  for(const el of document.querySelectorAll('[data-lang]'))el.onclick=()=>{
   set(el.dataset.lang);

@@ -360,13 +360,13 @@ const QwPanel21=(()=>{
    return v?.quarter?num(v.length)+' '+T('мм','mm')+' · ¼ ≈ '+num(v.quarter)+' · ¾ ≈ '+num(v.three)+' '+T('Гц','Hz'):'—'
  }
  function markup(v,section){
-   const hz=T('Гц','Hz');
+   const hz=irisLanguage.term('unit.hz');
    const item=(key,label,x,d=2)=>'<span class="stat" data-qw21="'+key+'">'+label+'<strong>'+num(x,d)+'</strong></span>';
    return '<button id="qwPanel21" type="button" translate="no" aria-haspopup="dialog" title="'+
      T('Как читать длину и частоты ЧВ','How to read the path and frequencies')+'">'+
-     item('path',T('Путь, м','Path, m')+' <i aria-hidden="true">?</i>',v?.length/1000,3)+
+     item('path',irisLanguage.term('qw.path')+', '+irisLanguage.term('unit.m')+' <i aria-hidden="true">?</i>',v?.length/1000,3)+
      item('quarter','≈ ¼ λ, '+hz,v?.quarter)+item('three','≈ ¾ λ, '+hz,v?.three)+
-     item('peak',T('Пик Z, Гц','Z peak, Hz'),v?.peak)+QwSection22.badge(section)+'</button>'
+     item('peak',irisLanguage.term('qw.peak')+', '+hz,v?.peak)+QwSection22.badge(section)+'</button>'
  }
  function explain(v,section){
    const hz=T(' Гц',' Hz');
@@ -437,7 +437,7 @@ const QwSection22=(()=>{
  }
  const en=()=>document.documentElement.lang==='en',tr=(ru,eng)=>en()?eng:ru;
  const num=(x,n=2)=>Number.isFinite(x)?String(+x.toFixed(n)).replace('.',en()?'.':','):'—';
- const unit=()=>tr(' см²',' cm²');
+ const unit=()=>' '+Locales28.text(document.documentElement.lang,'unit.cm2');
  const dim=(s,h)=>num(s.w)+' × '+num(h)+tr(' мм',' mm');
  const area=s=>num(s.area)+unit();
  const reasons={

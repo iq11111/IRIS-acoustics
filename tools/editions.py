@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import build
-from products import AUTHOR_SUPPORT_URL
+from products import AUTHOR_SUPPORT_URL, locale_files
 
 ROOT = build.ROOT
 SRC = ROOT / 'src'
@@ -74,6 +74,9 @@ def small(name, ids, *, public=False):
     if public:
         if name!='Compact' or ids!=profiles()['Compact']:
             raise ValueError('Public compact profile only')
+        locale = locale_files()
+        graph.update(locale)
+        code += ''.join(locale.values())
         host = ROOT/'tools/compact-host.js'
         if host.resolve()!=host or not host.is_file():
             raise ValueError('Unreviewed compact host')

@@ -275,14 +275,14 @@ const QwMirror23=(()=>{
  }
  function pathInfo(q,g){
    const r=solve(q,g),v=QwPanel21.values(q,g,r),s=QwSection22.read(q,g);
-   const format=x=>T(fmt(x,2),x.toFixed(2));
-   const freq=x=>x?format(x)+T(' Гц',' Hz'):'—';
-   const mm=T(' мм',' mm');
-   return '<br>'+T('Ввод ','Tap ')+format(g.tap)+mm+
-     '<br>'+T('Путь ','Path ')+format(v.length)+mm+
-     '<br>Smin '+format(s.min.area)+T(' см²',' cm²')+
-     '<br>Vb '+format(g.net)+T(' л',' L')+
-     '<br>¼ ≈ '+freq(v.quarter)+'<br>'+T('Пик Z ','Z peak ')+freq(v.peak)
+   const format=x=>irisLanguage.number(x,2);
+   const freq=x=>x?format(x)+' '+irisLanguage.term('unit.hz'):'—';
+   const mm=' '+irisLanguage.term('unit.mm');
+   return '<br>'+irisLanguage.term('qw.tap')+' '+format(g.tap)+mm+
+     '<br>'+irisLanguage.term('qw.path')+' '+format(v.length)+mm+
+     '<br>Smin '+format(s.min.area)+' '+irisLanguage.term('unit.cm2')+
+     '<br>Vb '+format(g.net)+' '+irisLanguage.term('unit.l')+
+     '<br>¼ ≈ '+freq(v.quarter)+'<br>'+irisLanguage.term('qw.peak')+' '+freq(v.peak)
  }
  function open(vertical=false,ductOnly=false){
    const source=p;
@@ -329,13 +329,10 @@ const QwMirror23=(()=>{
  }
  function bind(){
    $('pane10_line').insertAdjacentHTML('afterbegin','<details class="group" id="transforms23" translate="no">'+
-     '<summary><span lang="ru">Трансформации ЧВ</span><span lang="en">QW transforms</span></summary>'+
-     '<button id="mirror23" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить слева направо</span>'+
-     '<span lang="en">Mirror left to right</span></button>'+
-     '<button id="ductOnly26" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Только тракт · лево ↔ право</span>'+
-     '<span lang="en">Path only · left ↔ right</span></button>'+
-     '<button id="mirror24" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить сверху вниз</span>'+
-     '<span lang="en">Mirror top to bottom</span></button></details>');
+     '<summary><span data-term28="qw.transforms"></span></summary>'+
+     '<button id="mirror23" type="button" aria-haspopup="dialog" class="full outline"><span data-term28="qw.flipX"></span></button>'+
+     '<button id="ductOnly26" type="button" aria-haspopup="dialog" class="full outline"><span data-term28="qw.pathOnly"></span></button>'+
+     '<button id="mirror24" type="button" aria-haspopup="dialog" class="full outline"><span data-term28="qw.flipY"></span></button></details>');
    $('mirror23').onclick=()=>open();
    $('ductOnly26').onclick=()=>open(false,true);
    $('mirror24').onclick=()=>open(true)

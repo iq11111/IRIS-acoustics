@@ -7,7 +7,7 @@ const measurement=file('core/measurement.01.inc.js'),plot=file('ui/plot.01.inc.j
 const {read,badge,details,Maze,axis}=vm.runInNewContext(
   file('geometry/maze.01.inc.js')+'\n'+measurement.slice(measurement.indexOf('function qwLayout26'),measurement.indexOf('function traceMaze(p)'))+
   plot.slice(plot.indexOf('const QwSection22='),plot.indexOf('const summary=(q,r)'))+
-  '\n;({...QwSection22,Maze,axis:qwAxis26})',{document:{documentElement:{lang:'en'}}});
+  '\n;({...QwSection22,Maze,axis:qwAxis26})',{document:{documentElement:{lang:'en'}},Locales28:vm.runInNewContext(file('ui/locale28.inc.js')+';createLocales28')(file('ui/locale28.json'))});
 const {sample}=require('./qw-front-fixture.cjs'),{layout,source}=require('./rogozhin-fixture.cjs');
 const adapter=require('../src/core/wave-project.cjs');
 const near=(a,b)=>assert(Number.isFinite(a)&&Math.abs(a-b)<1e-8,a+' vs '+b);

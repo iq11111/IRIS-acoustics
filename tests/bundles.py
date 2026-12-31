@@ -27,7 +27,8 @@ SLIM = {'src/core/transducer.cjs', 'src/core/network.cjs', 'src/core/piston.cjs'
         'src/modules/registry.cjs', 'src/modules/kit.cjs', 'src/geometry/airbox.cjs',
         'src/ui/curve3a.cjs', 'src/ui/workbench3a.inc.js', 'src/core/sealed.cjs',
         'src/modules/box-sealed.cjs', 'src/geometry/tube.cjs', 'src/core/boundary.cjs',
-        'src/core/vented.cjs', 'src/modules/box-vented.cjs', 'tools/compact-host.js'}
+        'src/core/vented.cjs', 'src/modules/box-vented.cjs', 'tools/compact-host.js',
+        'src/ui/locale28.inc.js', 'src/ui/locale28.json'}
 
 
 def sparse(name, plan, want):
@@ -84,6 +85,8 @@ def test():
     for name, item in items.items():
         path = SITE/item['file']
         b = path.read_bytes()
+        assert b.count(files['src/ui/locale28.inc.js']) == 1
+        assert b.count(products.pack_data(files['src/ui/locale28.json'])) == 1
         slim = name == 'Compact'
         assert len(b) == item['bytes'] and sha256(b).hexdigest() == item['sha256']
         assert (f'data-bytes="{len(b)}"').encode() in chooser

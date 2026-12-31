@@ -449,16 +449,24 @@ const Workbench3A=(()=>{
     const tools=el(header,'div','tools');
     const file=el(tools,'input');file.id='module-file';file.type='file';file.accept='.json,application/json';file.hidden=true;
     file.onchange=()=>{const f=file.files[0];file.value='';if(f&&proceed())loadFile(f)};
-    if(compact)button(tools,t('‹ Все редакции','‹ All editions'),'editions',()=>{
+    if(compact)button(tools,'‹ '+options.term('start.editions'),'editions',()=>{
       if(canLeave())options.leave()
     });
-    button(tools,t('Открыть','Open'),'open',()=>file.click());
-    button(tools,t('Сохранить','Save'),'save',()=>{
+    button(tools,compact?options.term('action.open'):t('Открыть','Open'),'open',()=>file.click());
+    button(tools,compact?options.term('action.save'):t('Сохранить','Save'),'save',()=>{
       emit('modules.json',rawFailure??api.save(session));changed=false;
     },'primary');
     button(tools,t('EN','RU'),'lang',()=>{
       english=!english;lang=+english;options.language?.(english);draw();
     });
+    if(compact){
+      const picker=options.picker(next=>{
+        english=next;lang=+next;draw();
+        host.getElementById('compactLocale28')?.focus({preventScroll:true})
+      });
+      picker.style.cssText='width:auto;max-width:100%;min-height:35px;font:600 12px system-ui;color:#fff;background:#173440;border:1px solid #80939b;border-radius:7px';
+      tools.append(picker)
+    }
     if(options.close)button(tools,t('Закрыть','Close'),'close',options.close);
     const main=el(app,'main');
     if(compact){

@@ -218,6 +218,7 @@ def public_files():
         "tests/qw-mirror-r23.cjs", "tests/qw-mirror-r23.py",
         "tests/qw-vertical-r24.cjs", "tests/qw-vertical-r24.py",
         "tests/box-turn-r25.cjs", "tests/box-turn-r25.py", "tests/box-turn-r25.json",
+        "tests/locale-r28.cjs", "tests/locale-r28.py",
         "tests/array-turn-r27.cjs", "tests/array-turn-r27.json", "tests/array-turn-r27.py",
         "tests/qw-path-r26.cjs", "tests/qw-path-r26.py",
         "tests/multi-r13.py", "tests/multi-r13.cjs",

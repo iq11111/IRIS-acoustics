@@ -39,8 +39,7 @@
   }
  }
  document.body.appendChild(dlg);dlg.addEventListener('keydown',e=>e.stopPropagation());
- dlg.addEventListener('click',e=>{
-  if(!e.target.closest('#iwLang29'))return;
+ dlg.addEventListener('iris:language',()=>{
   if(step===0)signal();
   if(step===2){clearWarn();figure()}
   if(step===3&&hasProfile()&&!proposed&&!lock)calculate()

@@ -79,7 +79,7 @@ const BoxTurn25=(()=>{
        '<rect width="'+w+'" height="'+h+'" fill="none" stroke="currentColor" stroke-width="'+size*.35+'"/>'+
        items.map(({id,u,v,r})=>'<circle data-mount27="'+id+'" cx="'+u+'" cy="'+v+'" r="'+r+'" fill="'+(id?'#08766f':'#a65300')+'"/>'+
          '<text x="'+u+'" y="'+v+'" text-anchor="middle" dominant-baseline="central" font-size="'+Math.min(size*1.5,r)+'" fill="white">'+(id||'P')+'</text>').join('')+
-       '</svg><p>'+items.map(d=>(d.id?'№'+d.id:T('Труба','Tube'))+' · '+num(d.u)+' × '+num(d.v)).join('<br>')+'</p>'
+       '</svg><p>'+items.map(d=>(d.id?'№'+d.id:irisLanguage.term('turn.tube'))+' · '+num(d.u)+' × '+num(d.v)).join('<br>')+'</p>'
    });
    return '<div><b>'+title+'</b><p>'+[q.w,q.h,q.d].map(num).join(' × ')+'</p>'+views.join('')+'</div>'
  }
@@ -97,7 +97,7 @@ const BoxTurn25=(()=>{
      '" stroke-width="'+pad*.12+'"><rect width="'+q.w+'" height="'+q.h+'" fill="none" stroke="currentColor"/>'+
      item(h,q.x,q.y,q.cut/2,'#099991')+(q.vent?item(p,q.px,q.py,q.pd/2,'#df8427'):'')+
      '</svg><p><b>'+[q.w,q.h,q.d].map(num).join(' × ')+'</b>'+
-     spec(T('Динамик','Driver'),h,q.x,q.y)+(q.vent?spec(T('Труба','Tube'),p,q.px,q.py):'')+'</p></div>'
+     spec(T('Динамик','Driver'),h,q.x,q.y)+(q.vent?spec(irisLanguage.term('turn.tube'),p,q.px,q.py):'')+'</p></div>'
  }
  function open(right){
    const q=p;
@@ -105,18 +105,18 @@ const BoxTurn25=(()=>{
      const b=turn(q,right);
      compare(q,b);
      const bottom=right?'right':'left',top=right?'left':'right';
-     modal(right?T('Положить направо','Lay on right side'):T('Положить налево','Lay on left side'),
+     modal(right?irisLanguage.term('turn.right'):irisLanguage.term('turn.left'),
        '<div class="rog3e" id="turnPreview25" translate="no"><b>'+T('Новый низ — ','New bottom — ')+face(bottom)+
        T(' · верх — ',' · top — ')+face(top)+'</b><p>'+
        (q.twin21?T('Центры на стенках от краёв корпуса, мм. Фасад и тыл X/Y, боковины Z/Y, крышка и дно X/Z. Номера и подключение сохраняются.',
          'Centres from box edges in mm. Front and rear X/Y, sides Z/Y, lid and base X/Z. Driver order and wiring stay fixed.'):
        T('Вид спереди. Бирюзовый — динамик, оранжевый — труба. На кромках отмечены центры. Ш × В × Г и координаты на стенке, мм.',
          'Front view. Teal driver, orange tube. Edge dots mark centres. W × H × D and wall coordinates in mm.'))+
-       '</p><div class="rogPair">'+card(q,T('Сейчас','Current'))+card(b,T('После поворота','Rotated'))+'</div><p>'+
+       '</p><div class="rogPair">'+card(q,irisLanguage.term('turn.current'))+card(b,irisLanguage.term('turn.after'))+'</div><p>'+
        T('Крышка и дно перекрывают боковины. Размеры заготовок пересчитаны по этой схеме. Слушатель остаётся на месте, АЧХ может измениться.',
          'Lid and base cap the sides. Blanks are resized for these joints. The listener stays fixed. Response may change.')+
-       '</p><div class="rogPair"><button class="outline" id="turnCancel25">'+T('Отмена','Cancel')+
-       '</button><button class="primary" id="turnApply25">'+T('Повернуть','Rotate')+'</button></div></div>');
+       '</p><div class="rogPair"><button class="outline" id="turnCancel25">'+irisLanguage.term('action.cancel')+
+       '</button><button class="primary" id="turnApply25">'+irisLanguage.term('action.rotate')+'</button></div></div>');
      $('turnCancel25').onclick=()=>$('dialog').close();
      $('turnApply25').onclick=()=>{
        if(p!==q||!$('dialog').open)return;
@@ -130,11 +130,11 @@ const BoxTurn25=(()=>{
  function bind(){
    if(p.fold||p.horn||p.bp22||p.activePR25||!$('pane10_size'))return;
    $('pane10_size').insertAdjacentHTML('beforeend','<details class="group" id="turnBox25" translate="no">'+
-     '<summary><span lang="ru">Поворот корпуса на 90°</span><span lang="en">Rotate box 90°</span></summary>'+
+     '<summary><span data-term28="turn.title"></span></summary>'+
      '<div class="rogPair"><button type="button" class="outline" id="turnLeft25" aria-haspopup="dialog">'+
-     '<span lang="ru">Положить налево</span><span lang="en">Lay on left side</span></button>'+
+     '<span data-term28="turn.left"></span></button>'+
      '<button type="button" class="outline" id="turnRight25" aria-haspopup="dialog">'+
-     '<span lang="ru">Положить направо</span><span lang="en">Lay on right side</span></button></div></details>');
+     '<span data-term28="turn.right"></span></button></div></details>');
    $('turnLeft25').onclick=()=>open(false);
    $('turnRight25').onclick=()=>open(true)
  }

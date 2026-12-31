@@ -66,7 +66,32 @@ def regions(data, product):
     return result
 
 
+LOCALE_JS = 'src/ui/locale28.inc.js'
+LOCALE_DATA = 'src/ui/locale28.json'
+
+
+def pack_data(raw):
+    # Embed as a quoted JSON string. No pack can terminate the script element.
+    json.loads(raw)
+    literal = json.dumps(raw.decode("utf-8")).replace("<", "\\u003c")
+    return ("\nconst Locales28=createLocales28(" + literal + ");\n").encode()
+
+
+def locale_files():
+    source, data = ROOT/LOCALE_JS, ROOT/LOCALE_DATA
+    if any(p.resolve() != p for p in (source, data)):
+        raise ValueError("Unexpected locale dependency")
+    js = source.read_text(encoding='utf-8')
+    if re.search(r"\b(?:require|import|eval|Function|fetch)\s*\(|</script", js, re.I):
+        raise ValueError("Unexpected dynamic code in locale registry")
+    return {LOCALE_JS: js, LOCALE_DATA: pack_data(data.read_bytes()).decode()}
+
+
 def render(name, data, product, version):
+    if name == LOCALE_JS:
+        return b"<script>\n" + data
+    if name == LOCALE_DATA:
+        return pack_data(data) + b"</script>\n"
     result = regions(data, product)
     result = (result.replace(b"@IRIS_EDITION@", product.encode())
               .replace(b"@IRIS_SUPPORT_URL@", AUTHOR_SUPPORT_URL.encode("ascii"))
