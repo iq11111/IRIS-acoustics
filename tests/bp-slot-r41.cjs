@@ -60,7 +60,7 @@ test('BP4 slot refuses zero area, unverified routing, contact, restricted mouth,
  }
  const s=slot();s.geometry.frontDriver_m3=.017;
  assert.throws(()=>engine.solve(s),{code:'CHAMBER_VOLUME_OR_DEPTH'});
- const b=make('bp6-parallel');b.ducts[0]=slot().ducts[0];
+ const b=make('bp6-series');b.ducts[0]=slot().ducts[0];
  assert.throws(()=>engine.solve(b),{code:'DUCT_TOPOLOGY'});
  const slot41={active:true,width:80,height:45,length:180,end:.732,qp:35};
  assert.equal(adapter.legacyTopology({order:4,slot41}),'bp4');

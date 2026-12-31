@@ -2880,10 +2880,13 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
         }
         g.globalAlpha=alpha;
         face(...pt,E,F,()=>{
-          if(front.slot&&axis===2&&!key&&n===2){
-            const {width,height}=front.slot;
+          if((front.slot||rear.slot)&&axis===2&&!key&&n===2){
             g.beginPath();g.rect(0,0,U,V);
-            g.rect(front.x-width/2,front.y-height/2,width,height);g.clip('evenodd')
+            for(const a of [front,rear])if(a.slot){
+              const {width,height}=a.slot;
+              g.rect(a.x-width/2,a.y-height/2,width,height)
+            }
+            g.clip('evenodd')
           }
           if(key==='divider'&&!n){
             g.beginPath();g.rect(0,0,U,V);g.arc(U/2,V/2,Math.max(1,current.cut||diam*.88)/2,0,tau);g.clip('evenodd');
@@ -2917,10 +2920,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       bpZones29.unshift({key:a.key,seg:[u,v],r:Math.max(9,(a.pd/2+3)*scale)});
       add(a.key,v,C,a.pl,' · Ø '+a.pd+' · '+o.fb.toFixed(1).replace('.',',')+' Гц')
     }
-    function slotBody(){
-      if(!front.slot)return;
+    function slotBody(a){
+      if(!a.slot)return;
       const depth=([X,Y,Z,U,V,K])=>(X+U)*sa*ce-(Y+V)*se-(Z+K)*ca*ce;
-      const boards=[...front.slot.boards].sort((a,b)=>depth(a)-depth(b));
+      const boards=[...a.slot.boards].sort((a,b)=>depth(a)-depth(b));
       for(const box of boards){
         const [X,Y,Z,U,V,K]=box;
         if(K>Z)board(X,Y,Z,U-X,V-Y,K-Z,U-X>t?1:0,'')
@@ -2929,7 +2932,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if(open){
       ribs.filter(m=>!m.near).forEach(m=>m.paint());
       if(ca<0)tubes.forEach(body);
-      if(sa<0)slotBody();
+      slotBody(sa<0?front:rear);
       const mount=RISSceneSolids.mounting(current);
       const driver=RISSceneSolids.assembly({...current,x:d/2,y:h/2},mount,g,(u,v,Z)=>P(x+t-Z,v,u),C,B,sa,-ca,ce,se,0,hot==='divider',true);
       const cone=()=>driver.outside(()=>{
@@ -2939,14 +2942,14 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       board(x,t,t,t,h-2*t,d-2*t,0,'divider',view.wire?.2:.94);
       if(sa>=0)cone();else driver.inside();
       bpZones29.unshift({key:'divider',seg:[P(x+t,h/2,d/2),P(x+t-current.depth,h/2,d/2)],r:Math.max(12,diam*scale*.21)});
-      if(sa>=0)slotBody();
+      slotBody(sa>=0?front:rear);
       if(ca>=0)tubes.forEach(body);
       ribs.filter(m=>m.near).forEach(m=>m.paint());
     }
     near.forEach(a=>board(...a,open?(s?.38:.085):1));
     if(ca>0)tubes.forEach(mouth);
-    if(ca>0&&front.slot)face(front.x,front.y,-s,A,B,()=>{
-      const {width,height}=front.slot;
+    if(ca>0)for(const a of [front,rear])if(a.slot)face(a.x,a.y,-s,A,B,()=>{
+      const {width,height}=a.slot;
       g.save();g.beginPath();g.rect(-width/2,-height/2,width,height);
       g.fillStyle='#082530';g.globalAlpha=open?.48:1;g.fill();
       g.strokeStyle='#0bd9ca';g.lineWidth=1.7/scale;g.stroke();g.restore()

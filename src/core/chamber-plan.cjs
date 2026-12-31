@@ -113,7 +113,8 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
          s.topology==='bp4'&&seat!=='front')fail('DUCT_TOPOLOGY','ducts');
       seats.push(seat);
       if(p?.kind==='face-slot'){
-        if(s.topology!=='bp4'||from!=='front'||to!=='outside'||g.contour||g.frontObjects_m3)
+        if(!['bp4','bp6-parallel'].includes(s.topology)||from!==seat||to!=='outside'||g.contour||g.frontObjects_m3||
+           s.topology==='bp6-parallel'&&g.rearObjects_m3)
           fail('DUCT_TOPOLOGY','ducts');
         record(p,'duct.geometry',['kind','width_m','height_m','length_m','end_over_d']);
         fields(p,'duct',['width_m','height_m','length_m']);
@@ -218,7 +219,8 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
       endModel:iso?'none':'specified-total-end-over-d',lossModel:'shunt-G-series-Ra-fixed-port-R',
       firstAxial_Hz:mode,legacyWindow_Hz:axial,compact_Hz:limit,
       restrictedEnd:diagnostics.some(x=>x.code==='RESTRICTED_END_FIXED_TERMINATION')};
-    if(links[0]?.slot)applicability.endModel='v29-area-total-over-equal-area-diameter';
+    if(links.some(p=>p.slot))applicability.endModel=links.every(p=>p.slot)?
+      'v29-area-total-over-equal-area-diameter':'per-branch-bore-or-equal-area-diameter';
     if(pr){
       applicability.radiation='rigid-baffle-2pi-finite-disks-common-delay-removed';
       applicability.endModel='none';

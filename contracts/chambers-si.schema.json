@@ -175,8 +175,8 @@
         "heads": {"$ref":"#/$defs/bandHeads"},
         "ducts": {
           "oneOf": [
-            {"type":"array","prefixItems":[{"$ref":"#/$defs/front"},{"$ref":"#/$defs/rear"}],"minItems":2,"maxItems":2},
-            {"type":"array","prefixItems":[{"$ref":"#/$defs/rear"},{"$ref":"#/$defs/front"}],"minItems":2,"maxItems":2}
+            {"type":"array","prefixItems":[{"$ref":"#/$defs/parallelFront"},{"$ref":"#/$defs/parallelRear"}],"minItems":2,"maxItems":2},
+            {"type":"array","prefixItems":[{"$ref":"#/$defs/parallelRear"},{"$ref":"#/$defs/parallelFront"}],"minItems":2,"maxItems":2}
           ]
         }
       }
@@ -571,12 +571,16 @@
       "if": {"properties":{"qa":{"type":"null"}}},
       "then": {"properties":{"gamma":{"const":1}}}
     },
-    "bp4Slot": {
+    "bp4Slot":{"allOf":[{"$ref":"#/$defs/slot"},{"properties":{"from":{"const":"front"}}}]},
+    "rearSlot":{"allOf":[{"$ref":"#/$defs/slot"},{"properties":{"from":{"const":"rear"}}}]},
+    "parallelFront":{"oneOf":[{"$ref":"#/$defs/front"},{"$ref":"#/$defs/bp4Slot"}]},
+    "parallelRear":{"oneOf":[{"$ref":"#/$defs/rear"},{"$ref":"#/$defs/rearSlot"}]},
+    "slot": {
       "type":"object","additionalProperties":false,
       "required":["id","from","to","geometry","loss"],
       "properties":{
         "id":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,23}$","not":{"enum":["rear","front","link","outside"]}},
-        "from":{"const":"front"},"to":{"const":"outside"},
+        "from":{"enum":["front","rear"]},"to":{"const":"outside"},
         "geometry":{
           "type":"object","additionalProperties":false,
           "required":["kind","width_m","height_m","length_m","end_over_d"],

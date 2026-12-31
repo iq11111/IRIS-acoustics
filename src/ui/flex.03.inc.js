@@ -369,8 +369,8 @@ function spaceSource14(){
   // Uniform sheet stock and ribs, excluding cutouts. Pipes, adhesives
   // and hardware are not weighed here. Prefer an entered total mass.
   const {w,h,t,d,cut}=q,{front,rear,H,Z}=bp22Layout(q);
-  const holes=Math.PI/4*((cut||0)**2+front.D**2+rear.D**2)+(front.slot?front.area*1e6:0);
-  const boards=front.slot?(front.port/1000-front.area*(front.L-t)/1000):0;
+  const holes=Math.PI/4*((cut||0)**2+front.D**2+rear.D**2)+(front.slot?front.area*1e6:0)+(rear.slot?rear.area*1e6:0);
+  const boards=[front,rear].reduce((s,a)=>s+(a.slot?a.port/1000-a.area*(a.L-t)/1000:0),0);
   stock=((2*w*h+2*w*Z+3*H*Z-holes)*t/1e9+(front.ribs+rear.ribs)/1000+boards)*(q.density||720)
  }
  const {known,system}=Flex13.mass14(q,q.flex13,stock);

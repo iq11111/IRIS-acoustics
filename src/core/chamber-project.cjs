@@ -12,12 +12,17 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
     // The editor format has no routing fields. Never silently discard a
     // bridge, alternate diaphragm, loss model or future module setting.
     const keys=['order','rear','df','dr','lf','lr','qf','qr','pf','pr','end','extra'];
-    if(Object.hasOwn(b,'slot41')){
-      const s=b.slot41;
-      if(b.order!==4||!s||Array.isArray(s)||typeof s.active!=='boolean'||
+    for(const key of b.order===4?['slot41']:['frontSlot42','rearSlot42']){
+      if(!Object.hasOwn(b,key))continue;
+      const s=b[key];
+      if(!s||Array.isArray(s)||typeof s.active!=='boolean'||
          Object.keys(s).length!==6||![['width',1,3000],['height',1,3000],['length',3,3000],
          ['end',.1,2],['qp',.2,1000]].every(([k,l,h])=>Object.hasOwn(s,k)&&Number.isFinite(s[k])&&s[k]>=l&&s[k]<=h))return null;
-      keys.push('slot41')
+      keys.push(key)
+    }
+    if(b.order===6&&Object.hasOwn(b,'rearEnd42')){
+      if(!Number.isFinite(b.rearEnd42)||b.rearEnd42<.1||b.rearEnd42>2)return null;
+      keys.push('rearEnd42')
     }
     if(Object.keys(b).some(k=>!keys.includes(k)))return null;
     return b.order===4?'bp4':'bp6-parallel';
@@ -33,17 +38,17 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
       rearWidth_m:b.rear/1000,...seat,
       rearDriver_m3:q.disp/1000,frontDriver_m3:b.extra/1000,rearObjects_m3:(q.brace+rearRibs_L)/1000,
       frontObjects_m3:frontRibs_L/1000,frontDepth_m:frontInset_mm/1000,rearDepth_m:rearInset_mm/1000};
-    const port=(id,from,D,L,Q)=>({id,from,to:'outside',geometry:{
-      kind:'face-round',length_m:L/1000,bore_m:D/1000,wall_m:.003,end_over_d:b.end},loss:{kind:'fixed-Q',q:Q}});
-    const ducts=[port('fp','front',b.df,b.lf,b.pf)];
-    if(b.slot41?.active){
-      if(q.contour29||q.stiffeners?.length||frontRibs_L||rearRibs_L)basis.bad('bp22.slot41','TOPOLOGY');
-      const a=b.slot41;
-      ducts[0]={id:'fp',from:'front',to:'outside',geometry:{kind:'face-slot',
+    function port(id,from,D,L,Q,end,a){
+      if(!a?.active)return {id,from,to:'outside',geometry:{
+        kind:'face-round',length_m:L/1000,bore_m:D/1000,wall_m:.003,end_over_d:end},loss:{kind:'fixed-Q',q:Q}};
+      if(q.contour29||q.stiffeners?.length||frontRibs_L||rearRibs_L||b.order===6&&q.brace)
+        basis.bad('bp22.'+from,'TOPOLOGY');
+      return {id,from,to:'outside',geometry:{kind:'face-slot',
         width_m:a.width/1000,height_m:a.height/1000,length_m:a.length/1000,end_over_d:a.end},
         loss:{kind:'fixed-Q',q:a.qp}}
     }
-    if(b.order===6)ducts.push(port('rp','rear',b.dr,b.lr,b.pr));
+    const ducts=[port('fp','front',b.df,b.lf,b.pf,b.end,b.slot41??b.frontSlot42)];
+    if(b.order===6)ducts.push(port('rp','rear',b.dr,b.lr,b.pr,b.rearEnd42??b.end,b.rearSlot42));
     return {topology,geometry,ducts,
       chambers:[{id:'rear',gamma,qa,ql:b.qr},{id:'front',gamma,qa,ql:b.qf}],
       connection:'single',heads:[{id:'h1',negative:'rear',positive:'front',polarity:1}]};
@@ -65,7 +70,7 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
       const a=v.cells[index],front=index===1,port=v.routes.find(p=>p.seat===a.id);
       const inset=a.inset_m*1000,width=a.width_m*1000;
       const x=port?port.centre_m[0]*1000:q.t+(width-inset)/2;
-      const slot=port?.slot?b.slot41:null;
+      const slot=port?.slot?(front?b.slot41??b.frontSlot42:b.rearSlot42):null;
       return {...(slot?{slot:{...slot,boards:port.slot.boards.map(a=>a.box_m.map(v=>v*1000)),
         correction:port.correction_m*1000,reference:port.gapReference_m*1000}}:{}),
         D:slot?0:port?(front?b.df:b.dr):0,L:slot?slot.length:port?(front?b.lf:b.lr):0,width,gross:a.gross_m3*1000,
@@ -106,14 +111,14 @@ const ChamberProject=((math,basis,circuit,builder,engine)=>{
     const rows=points.map(({f,raw,ports,out,velocity,current:I,pressures,transfer,filter:U},i)=>{
       const [Pr,Pf]=pressures,[Uf,Ur=[0,0]]=ports,v=velocity[0],Z=raw.impedance;
       const pf=out[0].pressure,pr=out[1]?.pressure??[0,0];
-      const airF=peak*amp(Uf)/front.area,airR=rear.D?peak*amp(Ur)/rear.area:0;
+      const airF=peak*amp(Uf)/front.area,airR=rear.area?peak*amp(Ur)/rear.area:0;
       const air=Math.max(airF,airR);
       if(!Z)basis.bad('impedance','UNDEFINED_IMPEDANCE');
       return {f,db:db(amp(transfer)/ref),spl:db(amp(transfer)*volts/2e-5),z:amp(Z),zPhase:arg(Z)*deg,
         power:(amp(I)*volts)**2*q.re,exc:peak*amp(v)*1000/(tau*f),air,airF,airR,airMean:air,
         phase:arg(transfer)*deg,gd:(delays[i]??0)*1000,bp29delta:peak*amp(sub(Pf,Pr)),
-        wallPa:peak*Math.max(amp(Pf),amp(Pr)),phaseF:arg(pf)*deg,phaseR:rear.D?arg(pr)*deg:null,
-        splF:db(amp(pf)*volts/2e-5),splR:rear.D?db(amp(pr)*volts/2e-5):null,
+        wallPa:peak*Math.max(amp(Pf),amp(Pr)),phaseF:arg(pf)*deg,phaseR:rear.area?arg(pr)*deg:null,
+        splF:db(amp(pf)*volts/2e-5),splR:rear.area?db(amp(pr)*volts/2e-5):null,
         state22:{I,v,Uf,Ur,Pf,Pr,pf,pr,U}};
     });
     // A legacy curve has a drawing floor of -240 dB. Do not infer a

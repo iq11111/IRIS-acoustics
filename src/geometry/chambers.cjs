@@ -28,16 +28,17 @@ const ChamberGeometrySI=((tube,rect)=>{
       const sleeve=through?b:t;
       const length=through?b+p.front_m+p.rear_m:p.length_m;
       if(p.kind==='face-slot'){
-        const x=front.left_m+(front.width_m+front.inset_m)/2;
+        const a=link.from==='front'?front:rear;
+        const x=a.left_m+(a.width_m+(a===front?1:-1)*a.inset_m)/2;
         const sec=rect.straightFront(x,h/2,t,length,p.width_m,p.height_m,p.end_over_d);
         const width=p.width_m+2*t,height=p.height_m+2*t;
-        const inside=Math.max(0,length-t),occupied=occupy(front,inside,sec);
-        return {id:link.id,from:link.from,to:link.to,internal:false,seat:'front',centre_m:[x,h/2,0],
+        const inside=Math.max(0,length-t),occupied=occupy(a,inside,sec);
+        return {id:link.id,from:link.from,to:link.to,internal:false,seat:a.id,centre_m:[x,h/2,0],
           length_m:length,area_m2:sec.area,perimeter_m:sec.perimeter,
           slot:{width_m:p.width_m,height_m:p.height_m,outerWidth_m:width,outerHeight_m:height,boards:sec.boards},
           correction_m:sec.correction,effective_m:length+sec.correction,
           throughPanelAir_m3:t*sec.area,air_m3:length*sec.area,solid_m3:occupied.solid_m3,
-          throughPanelSolid_m3:0,freeWidth_m:front.width_m-front.inset_m-width,
+          throughPanelSolid_m3:0,freeWidth_m:a.width_m-a.inset_m-width,
           clearances_m:[d-t-length],occupancy:[occupied]};
       }
       const bore=p.bore_m,outer=bore+2*p.wall_m;

@@ -536,10 +536,8 @@ function wallHoles(id){
  const t=p.t,holes=[];
  if(p.bp22){
   const g=bp22Layout(p);
-  if(g.front.slot&&id==='front'){
-    const {x,y,slot}=g.front;return [{x:x-t,y:y-t,w:slot.width,h:slot.height}]
-  }
-  return id==='front'?[g.rear,g.front].filter(a=>a.D).map(a=>({x:a.x-t,y:a.y-t,r:a.D/2+3})):[]
+  return id==='front'?[g.rear,g.front].filter(a=>a.area).map(a=>a.slot?
+    {x:a.x-t,y:a.y-t,w:a.slot.width,h:a.slot.height}:{x:a.x-t,y:a.y-t,r:a.D/2+3}):[]
  }
  if(p.vent&&!p.slot)for(const a of tubes20(p)){
   if((a.portWall26||'front')===id)holes.push({x:a.px-t,y:a.py-t,r:Bell29.bore(a)/2,ry:Bell29.bore(a,true)/2})

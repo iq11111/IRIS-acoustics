@@ -32,6 +32,15 @@ for bad_key in ['width_m','height_m','length_m']:
     bad.append(y)
 y=deepcopy(b)
 y['ducts'][0]=slot['ducts'][0]
+validator.validate(y)
+y['ducts'][1]['geometry']=deepcopy(slot['ducts'][0]['geometry'])
+validator.validate(y)
+y['ducts'].reverse()
+validator.validate(y)
+y['ducts'][0]['from']='front'
+bad.append(y)
+y=deepcopy(c)
+y['ducts'][0]=slot['ducts'][0]
 bad.append(y)
 for item,key,value in [(a,"schema","v29"),(a,"heads",[]),(b,"ducts",a["ducts"]),
                        (c,"ducts",b["ducts"]),(d,"connection","single"),
@@ -64,4 +73,4 @@ g["contour"]={"height_m":.24,"depth_m":.32,"cutArea_m2":.0473}
 validator.validate(alt)
 for item in bad:
     assert not validator.is_valid(item)
-print("Draft 2020-12:",len(fixtures)+3,"valid,",len(bad),"invalid. Runtime checks additional physical invariants.")
+print("Draft 2020-12:",len(fixtures)+6,"valid,",len(bad),"invalid. Runtime checks additional physical invariants.")

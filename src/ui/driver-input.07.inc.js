@@ -1274,7 +1274,7 @@ function buildBoxPanel10(){
  const editor=$('editor'),els=[...editor.children].slice(1);
  const kind=p.bp22?'bp'+p.bp22.order:p.activePR25?'pi':p.fold?'line':p.horn?'horn':p.vent?'vent':'closed';
  const items=[['size','Внешние размеры','M3 4H21V20H3ZM7 4V9M12 4V7M17 4V9M3 14H7']];
- if(p.vent||p.bp22?.order===4)items.push(['port','Порт','M3 4H21V20H3ZM3 14H15V8H21M9 14V20']);
+ if(p.vent||p.bp22)items.push(['port','Порт','M3 4H21V20H3ZM3 14H15V8H21M9 14V20']);
  if(!p.horn&&!p.fold)items.push(['fill','Заполнение','M4 4H20V20H4ZM4 9L9 4M4 15L15 4M5 20L20 5M11 20L20 11M17 20L20 17']);
  if(p.fold||p.horn)items.push(['line',p.fold?'Канал':'Рупор',p.fold?'M3 3H21V21H3ZM3 9H15M21 15H9':'M3 9H8L21 3V21L8 15H3ZM8 9V15']);
  if(boxKind10!==kind||!items.some(([k])=>k===boxTab10))boxTab10='size';
