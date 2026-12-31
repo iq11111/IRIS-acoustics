@@ -376,6 +376,8 @@ function preview22(){
  }catch(err){dest.textContent=err.message;d21LastKey=null}
 }
 function d21Check(){
+  const drill=shape29.drillIssue(p);
+  if(drill){notify(drill);return false}
  if(Bell29.any(p)){
   const issue=BellUI29.issue(p);
   if(!result||issue){notify(issue||'Проверьте порт и настройку перед распилом.');return false}

@@ -348,6 +348,8 @@ function initMarkers(){
      let n=spots.filter(a=>left<a.x+a.w+5&&left+w+5>a.x&&top<a.y+a.h+4&&top+h+4>a.y).length*10000;
      n+=handles.filter(a=>hit(a,19)).length*2500+(hit([x,y],20)?700:0);
      n+=grips.filter(a=>hit(a,24)).length*3500;
+     for(const a of data.wedgeLabels||[])
+       if(left<a.x+a.rx+4&&left+w>a.x-a.rx-4&&top<a.y+a.ry+4&&top+h>a.y-a.ry-4)n+=5000;
      if(left<64&&top<110)n+=600;
 
      if(left+w>W-126&&top<46)n+=300;

@@ -211,6 +211,7 @@ def public_files():
         "tests/yt-slot.py",
         "tests/elbow.py",
         "docs/FILTERS-R11.md", "tests/filter-r11.cjs", "tests/filter-browser-r11.py",
+        "tests/wedge-r12.cjs", "tests/wedge-r12.py",
         "docs/PROFILE-R10.md", "tests/profile-sketch-r10.cjs", "tests/profile-diagnostics-r10.cjs", "tests/profile-browser-r10.py", "tests/profile-editor-r10.py",
         "tests/author-support-r9.py", "tests/author-support-r9.cjs", "tests/author-support-controls.json",
         "docs/WIZARD-R8.md", "tests/wizard-roundtrip-r8.py", "tests/wizard-quality-browser.py", "tests/wizard-quality-r8.cjs", "tests/r8-draft.cjs",

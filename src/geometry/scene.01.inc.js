@@ -2651,7 +2651,8 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       flange(end,r2,'#19191d');
     }
   }
-  function dimension(a,b,mm,prefix=""){
+  const wedgeLabels=[];
+  function dimension(a,b,mm,prefix="",edge=false){
     const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
     if(length<43)return;
     const sign=(dy*((a[0]+b[0])/2-X)-dx*((a[1]+b[1])/2-Y))<0?-1:1;
@@ -2667,10 +2668,15 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if(angle>Math.PI/2-.0001)angle-=Math.PI;
     if(angle<-Math.PI/2-.0001)angle+=Math.PI;
     g.rotate(angle);
-    const label=prefix+Number(mm.toFixed(1))+(length>88?' мм':'');
+    const label=edge?String(Number(mm.toFixed(2))).replace('.',globalThis.irisLanguage?.english?'.':',')+
+      (length>88?(globalThis.irisLanguage?.english?' mm':' мм'):''):prefix+Number(mm.toFixed(1))+(length>88?' мм':'');
     g.font='500 '+(W<400?10:12)+'px "Segoe UI", Arial, sans-serif';
     g.textAlign='center';g.textBaseline='middle';
     let half=(g.measureText(label).width+11)/2;
+    if(edge){
+      const rx=(Math.abs(dx)*half+Math.abs(dy)*9)/length,ry=(Math.abs(dy)*half+Math.abs(dx)*9)/length;
+      wedgeLabels.push({x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,rx,ry,mm})
+    }
     for(const sign of [-1,1]){
       const x=sign*length/2;
       if(length/2>half)line([x,0],[sign*half,0],tint,.94);
@@ -3182,6 +3188,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   }
 
   function draw(){
+    wedgeLabels.length=0;
     raf=0;
     W=still?.size||canvas.clientWidth;H=still?.size||canvas.clientHeight;
     if(!current||!W||!H)return;
@@ -3408,6 +3415,25 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       else dimension(P(sa>=0?w:0,h+separation,current.t),P(sa>=0?w:0,h+separation,d-current.t),d-2*current.t);
       if(ce>.2)dimension([farX,Y-h*scale*ce/2],[farX,Y+h*scale*ce/2],h);
       return;
+    }
+    const wedge=shaped&&globalThis.irisShape29.wedgeEdges(current);
+    if(wedge){
+      const {top,bottom}=wedge;
+      const at=(xx,[z,y])=>P(xx,y,z);
+      if(Math.abs(ca)>.15){
+        const end=el>=0?bottom:top,pt=ca>=0?(end===bottom?end.to:end.from):(end===bottom?end.from:end.to);
+        dimension(at(0,pt),at(w,pt),w,'',true)
+      }
+      if(Math.abs(sa)>.15){
+        const x=el>=0?xn:w-xn;
+        dimension(at(x,bottom.from),at(x,bottom.to),bottom.length,'',true);
+        if(Math.abs(top.length-bottom.length)>1e-6)
+          dimension(at(w-x,top.from),at(w-x,top.to),top.length,'',true)
+      }
+      // Height is an overall vertical span, not the sloping board length.
+      const x=ca>=0?0:w,z=sa>=0?bottom.to[0]:bottom.from[0];
+      dimension(P(x,0,z),P(x,h,z),h,'',true);
+      return
     }
     const bottom=h;
     const leftx=ca>=0?0:w,leftz=sa>=0?0:d;
@@ -3666,7 +3692,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const mount=RISSceneSolids.mounting(current);
     if(duct29&&!boxMode())handles.slotMove29=slotPoint29(px,py);
     const end=bend?.path[2]||[px,py,pl];
-    onProject({width:W,height:H,scale,project,panel,separation:sep,
+    onProject({width:W,height:H,scale,project,panel,separation:sep,wedgeLabels:wedgeLabels.slice(),
       facets29:shaped?globalThis.irisShape29.projected(current,P,[sa*ce,-se,-ca*ce]).map(({id,poly})=>({id,poly})):null,
       driver:DW29.on(current)?P(...DW29.point(current,mount.front-sep)):head(x,y,mount.front),motor:DW29.on(current)?P(...DW29.point(current,depth-sep)):head(x,y,depth),
       tubes28:(pipes28||[]).map((t,i)=>({id:t.tubeId28??i+1,wall:wall28(t),outer:point28(t),inner:point28(t,t.pl),visible:facing25(wall28(t))>.05})),

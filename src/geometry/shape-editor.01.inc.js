@@ -1607,7 +1607,41 @@ const shape29=(()=>{
    detail()
  }
 
- function cuttingError(q){
+ // Millimetres in the assembled exterior section [Z,Y]. Values already
+ // include the offset of BOTH adjoining planes at each mitre.
+ function wedgeEdges(q){
+   if(!active(q)||!['wedge','front','twin'].includes(q.shape29.kind))return null;
+   const b=calc(q)?.sec;
+   if(!b||b.plan||b.outer.length!==4)return null;
+   const edge=(i,j)=>({from:b.outer[i],to:b.outer[j],length:b.strips[i].L});
+   return {top:edge(0,1),bottom:edge(2,3)}
+ }
+ const en12=()=>globalThis.irisLanguage?.english;
+ function drillIssue(q){
+   if(!active(q)||q.contour29||!calc(q)?.sec)return '';
+   if(!(q.cut>0))return en12()?'Sketch only. Enter the driver cutout diameter in Driver before cutting.':
+     'Эскиз. Укажите диаметр выреза в разделе «Динамик» перед раскроем.';
+   if(q.cut>q.diam||q.dims?.c>0&&Math.abs(q.dims.c-q.cut)>1e-6)
+     return en12()?'Check the cutout and flange diameters.':'Проверьте диаметры выреза и фланца.';
+   if(!wedgeEdges(q))return '';
+   const s=mount(q);
+   if(!s)return en12()?'Select a mounting face.':'Выберите монтажную грань.';
+   // Unlike the visual basket proxy, use only the specified through bore.
+   // The support distance to each interior half-space is affine in depth,
+   // so both ends bound the full cylinder, also at sloping mitres.
+   for(const d of Drivers29.all(q))for(const face of model(q).faces){
+     if(face===s.face)continue;
+     const n=face.n,r=q.cut/2*Math.hypot(dot(n,s.u),dot(n,s.v));
+     for(const z of [0,q.t]){
+       const margin=dot(n,minus(face.pts[0],s.point(d.x,d.y,z)))-q.t-r;
+       if(margin<=1e-7)return en12()?'Driver cutout touches or crosses a joint. Move the centre or check the cutout.':
+         'Вырез динамика касается стыка или пересекает его. Сместите центр или проверьте диаметр выреза.'
+     }
+   }
+   return ''
+ }
+ function cuttingError(q){return drillIssue(q)||layoutError(q)}
+ function layoutError(q){
    if(segmented29(q))return segmentError(q);
    const a=calc(q);
    if(!a?.exact)return 'Для этой поверхности раскрой нужно подготовить в САПР. Прямоугольные детали исключены.';
@@ -1665,7 +1699,7 @@ const shape29=(()=>{
    return {plan,width,blank,caps,front,faces,edge,point}
  }
  function panels(q,only){
-   const why=cuttingError(q);
+   const why=only?cuttingError(q):layoutError(q);
    if(why)return only?[]:'<p>'+esc(why)+'</p>';
    if(segmented29(q))return segBlanks(segmentPlan(q),q,only);
    const b=calc(q).sec,{plan,width,blank,caps,faces,front}=cutGeometry29(q,b);
@@ -1675,7 +1709,7 @@ const shape29=(()=>{
    const strips=b.strips.map((r,i)=>[esc(r.name),(i+1)+' → '+((i+1)%b.outer.length+1),f(width),f(r.L),f(r.l),f(r.start)+'° / '+f(r.end)+'°']);
    const vertices=b.outer.map(([x,y],i)=>[i+1,f(x),f(y)]);
    const holes=[...faces.values()].flatMap(r=>r.holes.map(g=>[
-     r.name,g.label,g.shape?mountingLabel29(g.shape,f):g.diam?f(g.diam)+(g.diamY!==g.diam?' × '+f(g.diamY):''):'По шаблону',f(g.u),f(g.v)]));
+     r.name,g.label,g.shape?mountingLabel29(g.shape,f):g.diam?f(g.diam)+(g.diamY!==g.diam?' × '+f(g.diamY):''):(en12()?'Not specified':'Не задан'),f(g.u),f(g.v)]));
    return table(['Полоса','Вершины','Ширина','Снаружи','Внутри','Скосы'],strips)+
      '<p>По одной полосе толщиной '+f(q.t)+' мм между '+(plan?'крышкой и дном':'боковинами')+'. Номер полосы совпадает с начальной вершиной. Скосы заданы в порядке обхода от начала к концу полосы. Стыки на ус. Проверьте диапазон наклона пилы от прямого реза.</p>'+
      '<p>'+caps+' · две заготовки '+blank.map(f).join(' × ')+' мм. Выпилить по наружным вершинам профиля, торцы прямые.</p>'+
@@ -1689,13 +1723,14 @@ const shape29=(()=>{
  }
  function sheet(q){
    if(segmented29(q)&&!cuttingError(q))return segSheet(segmentPlan(q));
-   const a=calc(q),b=a?.sec,why=cuttingError(q),f=n=>fmt(n,2);
+   const a=calc(q),b=a?.sec,why=layoutError(q),f=n=>fmt(n,2);
    const label=(x,y,s,size=15)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="#214557">'+esc(String(s))+'</text>';
    let body='<rect x="1" y="1" width="958" height="552" fill="#fbfdff" stroke="#a9bccb"/>';
    body+=label(20,30,(a?.name||'Корпус')+'  ·  '+(q.vent?'ФИ':'ЗЯ')+'  ·  '+[q.w,q.h,q.d].map(f).join(' × ')+' мм'+(a?'  ·  '+fmt(a.L,3)+' л до вычетов':''),18);
    if(b&&!why){
      const {plan,faces,blank,front}=cutGeometry29(q,b),[W,H]=blank;
-     const slot=436/faces.size;
+     const edges=wedgeEdges(q),seams=[];
+     const slot=418/faces.size;
      let top=65;
      for(const face of faces.values()){
        const k=Math.min(410/face.w,(slot-50)/face.h),X=31,Y=top+17;
@@ -1705,7 +1740,15 @@ const shape29=(()=>{
          const x=X+k*g.u,y=Y+k*g.v;
          const C=(diam,dash)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(diam*k/2)+'" stroke="#135879" fill="'+(dash?'none':'#fff')+'" stroke-dasharray="'+(dash?'5 3':'none')+'"/>';
          if(g.shape){body+=punched29(g,x,y,k,1.2);continue}
-         if(g.rim)body+=C(g.rim,true);
+         if(g.rim){
+           body+=C(g.rim,true);
+           // A surface-mounted rim can rest on an adjoining end board.
+           // Keep the entire dashed footprint in the same strip coordinates.
+           if(edges&&!face.cap&&q.mount==='front'){
+             const over=g.rim/2-Math.min(g.u,face.w-g.u);
+             if(over>1e-6)seams.push(over)
+           }
+         }
          if(g.diam)body+=g.diam===g.diamY?C(g.diam,false):'<ellipse cx="'+x+'" cy="'+y+'" rx="'+g.diam*k/2+'" ry="'+g.diamY*k/2+'" stroke="#135879" fill="#fff"/>';
          body+='<path stroke="#086965" d="M'+(x-5)+' '+y+'h10M'+x+' '+(y-5)+'v10"/>';
        }
@@ -1717,7 +1760,19 @@ const shape29=(()=>{
      const polygon=(arr,color)=>'<polygon points="'+arr.map(x=>point(x).join(',')).join(' ')+'" fill="'+color+'" stroke="#175265" stroke-width="1.5"/>';
      body+=label(505,65,plan?'Крышка и дно  ·  X вправо, Z вниз':'Боковина  ·  Z вправо, Y вниз')+polygon(b.outer,'#b3d4d7')+polygon(b.inner,'white');
      b.outer.forEach((v,i)=>{const [x,y]=point(v);body+=label(x+(v[0]<W/2?-19:7),y+5,i+1)});
-     body+=label(31,522,'Развёртки в мм. Сплошная линия — вырез, пунктир — фланец. Толщина панелей '+f(q.t)+' мм.');
+     if(edges){
+       const depth=(edge,dy)=>{
+         const [u,v]=point(edge.from),[x]=point(edge.to);
+         return '<text x="'+(u+x)/2+'" y="'+(v+dy)+'" text-anchor="middle" font-size="14" fill="#214557">'+f(edge.length)+(en12()?' mm':' мм')+'</text>'
+       };
+       body+=depth(edges.top,-8)+depth(edges.bottom,18)
+     }
+     body+=label(31,505,en12()?'Flat panel · solid = cutout, dashed = flange. Thickness '+f(q.t)+' mm.':
+       'Развёртка · сплошная линия — вырез, пунктир — фланец. Толщина '+f(q.t)+' мм.',14);
+     if(seams.length)body+=label(31,525,en12()?'Flange overlap onto side panel up to '+f(Math.max(...seams))+' mm. Check fixing points.':
+       'Заход фланца на боковину до '+f(Math.max(...seams))+' мм. Проверьте крепёж.',14);
+     const issue=drillIssue(q);
+     if(issue)body+='<g font-weight="bold">'+label(31,545,issue,14)+'</g>';
    }else body+=label(30,110,why||'Нет сечения для раскроя.');
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="554" viewBox="0 0 960 554">'+body+'</svg>'
  }
@@ -1745,19 +1800,25 @@ const shape29=(()=>{
    if(segmented29(q)&&!cuttingError(q))return segAxon(segmentPlan(q));
    const b=calc(q)?.sec,{w,h,d,t}=q;
    let body='<rect x="1" y="1" width="958" height="400" fill="#fff" stroke="#abc2d1"/>';
-   if(b&&!cuttingError(q)){
+   if(b&&!layoutError(q)){
      const {plan,front,faces,point,edge}=cutGeometry29(q,b);
      const panels=[...faces.values()],slot=940/panels.length;
      const polygon=(pts,fill,stroke='#205270',dash='none')=>'<polygon points="'+pts.map(x=>x.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-dasharray="'+dash+'"/>';
      panels.forEach((face,j)=>{
        // Place the eye outside the drilled face, including a lid or end cap.
-       const {n,u,v}=face.frame,view=unit(plus(plus(n.map(x=>-x),u,.39),v,-.31));
-       const axis=unit(plus(u,view,-dot(u,view))),up=unit(plus(plus(v,view,-dot(v,view)),axis,-dot(v,axis)));
+       const {n,u,v}=face.frame;
+       // Keep the lid above the front as in 3D. Project the same world
+       // vertices and drill points, never the flat template or bounding box.
+       const lid=face.frame.id==='top'&&wedgeEdges(q);
+       const view=lid?unit([.63,-.85,-1]):unit(plus(plus(n.map(x=>-x),u,.39),v,-.31));
+       const axis=lid?unit([-view[2],0,view[0]]):unit(plus(u,view,-dot(u,view)));
+       const up=lid?unit(plus([0,1,0],view,-view[1])):unit(plus(plus(v,view,-dot(v,view)),axis,-dot(v,axis)));
        const uv=v=>[dot(v,axis),dot(v,up)],m=model(q),points=m.verts.map(uv);
        const bounds=[0,1].map(k=>[Math.min(...points.map(p=>p[k])),Math.max(...points.map(p=>p[k]))]);
        const scale=Math.min(...bounds.map(([a,b],k)=>(k?310:slot-47)/(b-a)));
        const P=p=>uv(p).map((x,k)=>(k?212:10+slot*(j+.5))+(x-(bounds[k][0]+bounds[k][1])/2)*scale);
-       body+='<text x="'+(30+slot*j)+'" y="32" font-size="16" fill="#214557">'+esc(face.name)+'</text>';
+       const caption=lid?(en12()?'Assembly view · ':'Проекция сборки · '):'';
+       body+='<text x="'+(30+slot*j)+'" y="32" font-size="16" fill="#214557">'+caption+esc(face.name)+'</text>';
        for(const board of m.faces)if(dot(board.n,view)>1e-6){
          body+=polygon((board.cover||board.pts).map(P),'#91bac6');
          body+=polygon(board.pts.map(P),board===face.frame.face?'#edf6fb':'#bdd7e5')
@@ -1776,7 +1837,7 @@ const shape29=(()=>{
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="404" viewBox="0 0 960 404">'+body+'</svg>'
  }
 
- return {active,calc,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
+ return {active,calc,wedgeEdges,drillIssue,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
    projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;

@@ -101,6 +101,8 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
  const label=(title,k,a,b)=>'<label>'+title+'<input id="sheet20_'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+stock20[k]+'" required></label>';
  bp.innerHTML='<form id="stock20">'+label('Длина, мм','w',100,12500)+label('Ширина, мм','h',100,12500)+label('Пропил, мм','kerf',0,30)+'<label><span><input id="rot20" type="checkbox" '+(stock20.rotate?'checked':'')+'> Поворот 90°</span></label><button class="outline" type="submit">Разложить</button></form><section id="map20"></section>';
  function refresh(){
+  const drill=shape29.drillIssue(p);
+  if(drill){$('map20').innerHTML='<p class="cuts20warn">'+esc(drill)+'</p>';return}
   if(DW29.side(p)||QwFrontR3.has(p)||hasTwin21(p)){
     const why=DW29.side(p)||QwFrontR3.has(p)?DW29.problem(p):twinProblem21(p);
     if(why||!result||!p.cut&&!p.contour29){$('map20').innerHTML='<p class="cuts20warn">'+esc(why||'Проверьте вырез и положение динамика.')+'</p>';return}
