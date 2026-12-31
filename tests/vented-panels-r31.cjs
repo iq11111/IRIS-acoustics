@@ -50,7 +50,7 @@ test('WaveCore vs air compliance and inertance, actual end convention and consta
 });
 test('unsupported faces, real overlap, marginal clearances, invalid density, adapter mismatch',()=>{
   const reject=(params,key)=>assert.throws(()=>model({},{...q,...params}),new RegExp('wall[.]'+key));
-  for(const p of [{portWall26:'front'},{pd:0},{ph29:82},{flare29:{in:1}},{fill:'2'},
+  for(const p of [{portWall26:'diagonal'},{pd:0},{ph29:82},{flare29:{in:1}},{fill:'2'},
       {slot:true},{ports20:[{}]},{pl:18},{flex13:{}}])reject(p,'tube');
   for(const p of [{shape29:{}},{twin21:{}},{rib:true}])reject(p,'scope');
   reject({px:212,py:195,pl:300},'overlap'); // z=.092 < motor end .124

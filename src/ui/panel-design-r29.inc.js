@@ -35,6 +35,12 @@ const PanelDesign29=(()=>{
        body+='<polygon data-face="'+f+'" points="'+corners.join(' ')+'" fill="'+(selected===f?'#e69737':tint[i])+'"><title>'+L(f)+'</title></polygon>'
      }
    }
+   if(g.port&&flip===['left','bottom','back'].includes(g.port.face)){
+     const {mouth,r,R,axes,face}=g.port;
+     const basis=axes.flatMap(i=>project([0,1,2].map(j=>Number(j===i))));
+     body+='<g data-face="'+face+'" data-outlet="true" transform="matrix('+basis.join(' ')+' '+point(mouth)+')">'+
+       '<circle r="'+1000*R+'" fill="#e9e8de"/><circle r="'+1000*r+'" fill="#142433"/></g>'
+   }
    if(!flip){
      const {center:[x,y,z],bore,rim}=g.seat;
      // Extrude the ring and flange toward the viewer. The orthographic
@@ -52,41 +58,48 @@ const PanelDesign29=(()=>{
        '<circle r="'+rim*1000+'" fill="#163447"/><circle r="'+bore*1000+'" fill="#35576b" stroke="white" stroke-dasharray="4 3"/>'+
        '<circle r="'+bore*340+'" fill="#193544"/></g>'
    }
-   if(flip&&g.port){
-     const {mouth,r,R}=g.port;
-     body+='<g data-face="back" transform="matrix(-.866 .171 0 .94 '+point(mouth)+')">'+
-       '<circle r="'+1000*R+'" fill="#e9e8de"/><circle r="'+1000*r+'" fill="#142433"/></g>'
-   }
    return '<svg viewBox="'+box.join(' ')+'" style="display:block;width:100%;height:210px;cursor:pointer" stroke="#172e42" stroke-width="1.5">'+body+'</svg>'
  }
  function section(g,f){
-   // Horizontal slice. X down the page, depth to the right.
-   const {center:[x,y,z],rim,bore,ring,rebate,flange}=g.seat;
-   // With a vent, slice at the port axis and show only actual seat chords.
-   const dy=g.port?g.port.inner[1]-y:0;
-   const chord=r=>dy===0?r:Math.sqrt(Math.max(0,r*r-dy*dy));
-   const R=chord(rim),r=chord(bore);
-   const left=Math.min(z-flange,g.lo[2]);
+   // Cut through the tube axis. Depth runs right, X (plan) or Y (elevation)
+   // runs down. For a sealed design retain the section through the driver.
+   const p=g.port,k=p?.axis===1?1:0;
+   const {center,rim,bore,ring,rebate,flange}=g.seat;
+   const x=center[k],z=center[2],offset=p?p.inner[1-k]-center[1-k]:0;
+   const chord=r=>offset===0?r:Math.sqrt(Math.max(0,r*r-offset*offset));
+   const R=chord(rim),r=chord(bore),left=Math.min(z-flange,g.lo[2]);
    const rect=(a,b,c,d,fill)=>c>a&&d>b?'<rect x="'+a*1000+'" y="'+b*1000+'" width="'+(c-a)*1000+'" height="'+(d-b)*1000+'" fill="'+fill+'"/>':'';
-   const card=(id,a,b,c,d)=>rect(a,b,c,d,id===f?'#e69737':tint[S.faces.indexOf(id)]);
+   // Split the actual hosting board around the through hole. On the front
+   // the same split applies to the material remaining outside the flange.
+   function card(id,a,b,c,d){
+     const color=id===f?'#e69737':tint[S.faces.indexOf(id)];
+     if(p?.face!==id)return rect(a,b,c,d,color);
+     if(p.axis===2)return rect(a,b,c,Math.min(d,p.inner[k]-p.R),color)+
+       rect(a,Math.max(b,p.inner[k]+p.R),c,d,color);
+     return rect(a,b,p.inner[2]-p.R,d,color)+rect(p.inner[2]+p.R,b,c,d,color)
+   }
    let body='';
-   for(const id of ['left','right','back']){
-     if(id==='back'&&g.port){
-       const {inner:[u,,v],R:B,r:A}=g.port,D=g.inside[2],end=g.hi[2];
-       body+=card(id,D,g.lo[0],end,u-B)+card(id,D,u+B,end,g.hi[0])+
-         rect(v,u-B,end,u-A,'#50b6b0')+rect(v,u+A,end,u+B,'#50b6b0');
-       continue
-     }
-     const {min,max}=g.boards[id];body+=card(id,min[2],min[0],max[2],max[0])
+   for(const id of [S.faces[2*k],S.faces[2*k+1],'back']){
+     const {min,max}=g.boards[id];body+=card(id,min[2],min[k],max[2],max[k])
    }
    const start=-g.wall.front;
-   body+=card('front',start,g.lo[0],0,x-R)+card('front',start,x+R,0,g.hi[0]);
+   body+=card('front',start,g.lo[k],0,x-R)+card('front',start,x+R,0,g.hi[k]);
    for(const [a,b] of [[x-R,x-r],[x+r,x+R]]){
      body+=card('front',start+rebate,a,0,b)+rect(z,a,z+ring,b,'#8863b0')+rect(z-flange,a,z,b,'#18344b')
    }
+   if(p){
+     const from=Math.min(p.inner[p.axis],p.mouth[p.axis]),to=from+p.length;
+     const mid=p.inner[p.axis===2?k:2];
+     body+='<g data-sleeve="'+p.face+'">';
+     for(const [a,b] of [[mid-p.R,mid-p.r],[mid+p.r,mid+p.R]])
+       body+=p.axis===2?rect(from,a,to,b,'#50b6b0'):rect(a,from,b,to,'#50b6b0');
+     body+='</g>'
+   }
+   const axis=p&&p.axis!==2?'M'+p.inner[2]*1000+' '+g.lo[k]*1000+'V'+g.hi[k]*1000:
+     'M'+left*1000+' '+(p?p.inner[k]:x)*1000+'H'+g.hi[2]*1000;
    return '<svg style="width:100%;height:142px;display:block" stroke="#173042" stroke-width=".9" viewBox="'+
-     [left*1000-4,g.lo[0]*1000-4,(g.hi[2]-left)*1000+8,g.outer[0]*1000+8].join(' ')+'">'+body+
-     '<path d="M'+left*1000+' '+(g.port?g.port.inner[0]:x)*1000+'H'+g.hi[2]*1000+'" stroke="#8095ab" stroke-dasharray="6 5"/></svg>'
+     [left*1000-4,g.lo[k]*1000-4,(g.hi[2]-left)*1000+8,g.outer[k]*1000+8].join(' ')+'">'+body+
+     '<path d="'+axis+'" stroke="#8095ab" stroke-dasharray="6 5"/></svg>'
  }
  // Geometry, mass and the plate reference are derived only on refresh.
  function response30(g,face,raw,illustrate){
@@ -151,6 +164,7 @@ const PanelDesign29=(()=>{
    if($('shell29'))return;
    const {base}=doc,port=doc.schema===S.ventSchema;
    const {q,mm:initialMM}=S.read(doc,Format20.migrate,VentedProject.solveProject);
+   if(initial==null)initial=q.portWall26??'front';
    if(!BoxTurn25.supported(q))throw Error('wall.scope');
    if(DW29.problem(q))throw Error('wall.fit');
    const result=port?null:solveModel(working(VariantsR2.bare(q)));
@@ -220,8 +234,10 @@ const PanelDesign29=(()=>{
    }
    function ventStats(v,unit,litre,dims){
      return '<div id="vent31"><b>Fb '+N(v.fb)+' '+irisLanguage.term('unit.hz')+'</b> · '+L('bore')+' '+mm(2*v.r)+unit+
-       '<br>'+L('portcut')+'<br>Ø'+mm(2*v.R)+' · '+dims(v.local)+
-       '<br>'+L('reach')+' '+mm(v.reach)+unit+' · '+L('clearance')+' '+mm(v.inner[2])+unit+
+       '<br><b>'+L(v.face)+' · '+v.axes.map(i=>'XYZ'[i]).join('/')+'</b> · Ø'+mm(2*v.R)+unit+
+       '<br>'+L('portcut')+' · '+dims(v.local)+
+       '<br>'+L('extcoords')+' · '+dims(v.outer)+'<small>'+L('axes')+'</small>'+
+       '<br>'+L('reach')+' '+mm(v.reach)+unit+' · '+L('clearance')+' '+mm(v.clearance)+unit+
        '<br>'+L('length')+' '+mm(v.length)+unit+' · L_eff '+mm(v.effective)+unit+' (+'+mm(v.correction)+')'+
        '<br>'+L('occupied')+' '+N(v.displaced*1000,5)+litre+
        '<br>'+L('unitstock')+' · '+N(v.stock*1e6,3)+(v.kg==null?'':' · '+N(v.kg,4)+' '+irisLanguage.term('plate.kg'))+
@@ -313,14 +329,14 @@ const PanelDesign29=(()=>{
  }
  function read(doc){
    try{
-     launch(doc,doc.schema===S.ventSchema?'back':'front')
+     launch(doc,doc.schema===S.ventSchema?(doc.base?.params?.portWall26??'front'):'front')
    }catch(e){issue(e)}
  }
  let projection;
  function bind(){
    if(!(SealedProject.accepts(p)||VentedProject.accepts(p))||!$('pane10_size'))return;
    $('pane10_size').insertAdjacentHTML('beforeend','<button id="wallOpen29" class="outline full" type="button" translate="no" aria-haspopup="dialog" data-term28="wall.title"></button>');
-   $('wallOpen29').onclick=()=>open('front')
+   $('wallOpen29').onclick=()=>open(p.vent?null:'front')
  }
  function context(e){
    const z=projection,c=e.currentTarget;

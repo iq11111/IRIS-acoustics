@@ -44,7 +44,7 @@ def run(p,name):
         length=156+b
         target=343/(2*math.pi)*math.sqrt(math.pi*.035**2/((length+51.24)*.001*(.474*.354*.374-q['disp']/1000-math.pi*.038**2*.156)))
         assert abs(float(re.search(r'Fb ([0-9.]+)',text)[1])-target)<.00501,text
-        for key in [str(length)+' ',str(length+51.24),'Ø76 · '+str(407+left)+' × 136','0.70769','218 ']:
+        for key in [str(length)+' ',str(length+51.24),'Ø76 ',str(407+left)+' × 136','0.70769','218 ']:
             assert key in text,(key,text)
         expect(loc('#wallStats29')).to_contain_text(str(492+left)+' × 390 × '+str(392+b))
         if density:

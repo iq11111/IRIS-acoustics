@@ -58,26 +58,42 @@ const WallShellR29=(()=>{
    return shell(q,mm)
  }
  function vented(q,mm,solve,rho=null){
-   check(q?.vent===true&&q.portWall26==='back'&&q.slot===false&&!q.floor&&!q.bend&&
+   // v29 stores U,V from the negative OUTER edges in the PR25 frame.
+   // X/Y/Z increase right/down/back. Never reverse axes on opposite faces.
+   const face=q.portWall26??'front',index=faces.indexOf(face);
+   check(q?.vent===true&&index>=0&&q.slot===false&&!q.floor&&!q.bend&&
      !q.ports20?.length&&!q.fins18?.length&&!q.flare29?.in&&!q.flare29?.out&&
      (q.ph29==null||q.ph29===q.pd)&&q.fill==='none'&&!q.flex13,'tube');
    check(rho===null||Number.isFinite(rho)&&rho>=1&&rho<=25000,'density');
-   const g=shell(q,mm),[w,h,d]=g.inside,t=g.wall.back;
-   const {center:[a,b],rim}=g.seat;
+   const g=shell(q,mm),[w,h,d]=g.inside,t=g.wall[face],board=g.boards[face];
+   const axis=Math.floor(index/2),sign=index%2?1:-1;
+   const axes=axis===0?[2,1]:axis===1?[0,2]:[0,1];
+   const {center:[a,b],rim,motorEnd}=g.seat;
    check([q.pd,q.pl,q.px,q.py,q.end].every(Number.isFinite)&&q.pd>0&&q.end>=0&&q.pl>q.t,'tube');
-   const x=(q.px-q.t)/1000,y=(q.py-q.t)/1000,r=q.pd/2000,R=r+.003;
-   const reach=(q.pl-q.t)/1000, length=reach+t;
-   const z=d-reach,edge=Math.min(x,w-x,y,h-y)-R;
-   // Conservative projected exclusion, including a full bore-width path
-   // to the opposite plane. Do not infer clearance from a basket profile.
-   const separation=Math.hypot(x-a,y-b)-R-rim;
+   const r=q.pd/2000,R=r+.003,reach=(q.pl-q.t)/1000,length=reach+t;
+   const inner=[0,0,0],span=g.inside[axis],clearance=span-reach;
+   inner[axes[0]]=(q.px-q.t)/1000;
+   inner[axes[1]]=(q.py-q.t)/1000;
+   inner[axis]=sign>0?clearance:reach;
+   const mouth=inner.slice();
+   mouth[axis]=sign>0?g.hi[axis]:g.lo[axis];
+   const edge=Math.min(...axes.map(i=>Math.min(inner[i],g.inside[i]-inner[i])))-R;
+   // Require a clear cylinder all the way to the opposite panel. In axial
+   // projection the driver envelope is a disk. From either transverse axis
+   // it is a rectangle, including the motor vent keep-out. Conservative
+   // across the whole basket, independent of any cosmetic driver profile.
+   const [cx,cy,cz]=inner;
+   const lateral=axis===0?Math.abs(cy-b):Math.abs(cx-a);
+   const limit=motorEnd+Math.max(1,q.ventMin||0)/1000;
+   const separation=axis===2?Math.hypot(cx-a,cy-b)-R-rim:
+     Math.hypot(Math.max(0,lateral-rim),Math.max(0,cz-limit))-R;
    check(edge>1e-9,'edge');
-   check(z>=2*r-1e-12,'space');
+   check(clearance>=2*r-1e-12,'space');
    check(separation>1e-9,'overlap');
    const area=Math.PI*R**2,displaced=area*reach;
-   g.boards.back.solid_m3-=area*t;
+   board.solid_m3-=area*t;
    g.net-=displaced;
-   check(g.net>0&&g.boards.back.solid_m3>0,'space');
+   check(g.net>0&&board.solid_m3>0,'space');
    // WaveCore /1 expects one common thickness. Encode the SAME clear
    // cavity using the port wall as its datum. The synthetic outer envelope
    // is for alignment only: never export it as CAD or use listener rows.
@@ -90,11 +106,12 @@ const WallShellR29=(()=>{
    const close=(m,n)=>Math.abs(m-n)<1e-12;
    check(!duct.blocked&&!duct.restricted&&Number.isFinite(fb)&&fb>0&&
      close(result.volume.gross_m3,g.gross)&&close(result.volume.net_m3,g.net)&&
-     close(duct.displacement_m3,displaced)&&close(duct.clearance_m,z)&&
+     close(duct.displacement_m3,displaced)&&close(duct.clearance_m,clearance)&&
      close(duct.area_m2,Math.PI*r*r)&&close(duct.effectiveLength_m,length+duct.endCorrection_m)&&
      fb<duct.quarter_Hz&&fb<q.speed/(2*Math.max(w,h,d)),'alignment');
    const stock=(area-duct.area_m2)*length;
-   g.port={face:'back',inner:[x,y,z],mouth:[x,y,d+t],local:[x+g.wall.left,y+g.wall.top],
+   g.port={face,axis,sign,axes,inner,mouth,clearance,
+     local:axes.map(i=>inner[i]-board.min[i]),outer:axes.map(i=>inner[i]-g.lo[i]),
      r,R,edge,separation,length,reach,displaced,stock,kg:rho===null?null:stock*rho,
      effective:duct.effectiveLength_m,correction:duct.endCorrection_m,fb};
    return g
@@ -106,7 +123,7 @@ const WallShellR29=(()=>{
    const q=decode(doc.base);
    if(port){
      const raw=doc.base.params;
-     check(raw?.vent===true&&raw.portWall26==='back'&&raw.slot===false&&
+     check(raw?.vent===true&&(raw.portWall26??'front')===(q.portWall26??'front')&&raw.slot===false&&
        !raw.flare29?.in&&!raw.flare29?.out&&!raw.ports20?.length&&(raw.ph29==null||raw.ph29===raw.pd)&&
        ['px','py','pd','pl','end','w','h','d','t','x','y','disp'].every(k=>raw[k]===q[k]),'tube');
      vented(q,doc.panels_mm,solve,doc.tube_kg_m3)
