@@ -510,8 +510,26 @@ function openPorts20(){
     defs.map(([k,label,lo,hi])=>'<label>'+label+'<input type="number" step="any" min="'+lo+'" max="'+hi+'" data-k="'+k+'" data-j="'+i+'" aria-label="Труба '+t.tubeId28+' · '+label+'" value="'+(k==='ph29'?+Tube29.height(t).toFixed(2):Number.isFinite(t[k])?t[k]:'')+'"></label>').join('')+
     '<button type="button" aria-label="Убрать трубу №'+t.tubeId28+'" data-out="'+i+'" '+(list.length===1?'disabled':'')+'>×</button></div>'+
     '<div class="mpBell29">'+[['out','R снаружи'],['in','R внутри']].map(([key,title])=>
-     '<label>'+title+', мм<input type="number" step="any" min="0" max="1500" data-bell="'+key+'" data-j="'+i+'" aria-label="Труба '+t.tubeId28+' · '+title+'" value="'+(t.flare29?.[key]??0)+'"></label>').join('')+'</div>'
+     '<label>'+title+', мм<input type="number" step="any" min="0" max="1500" data-bell="'+key+'" data-j="'+i+'" aria-label="Труба '+t.tubeId28+' · '+title+'" value="'+(t.flare29?.[key]??0)+'"></label>').join('')+'</div>'+
+    '<div class="mpProfile15" data-profile15="'+i+'"></div>'
   }).join('');
+  for(const host of el('Fields').querySelectorAll('[data-profile15]')){
+    const i=+host.dataset.profile15,t=list[i];
+    const put=(k,r)=>{el('Fields').querySelector('[data-j="'+i+'"][data-bell="'+k+'"]').value=r};
+    const restore=()=>{for(const k of ['out','in'])put(k,t.flare29?.[k]||0);refresh()};
+    BellUI29.controls(host,()=>t,put,a=>{
+      const old=t.flare29;
+      try{
+        t.flare29=Bell29.clean(a);
+        refresh();
+        if(!pending)throw Error(el('Preview').textContent);
+        suggested.delete(t);
+        for(const k of ['out','in'])put(k,t.flare29?.[k]||0)
+      }catch(err){
+        t.flare29=old;restore();el('Preview').textContent=err.message;el('Preview').className='i18warn'
+      }
+    },restore)
+  }
   el('Add').disabled=list.length>=(profile?2:4);refresh()
  }
  function message(s){if(profile){pending=null;el('Apply').disabled=true}el('Preview').textContent=s;el('Preview').className='i18warn'}
@@ -530,6 +548,10 @@ function openPorts20(){
   list.filter(t=>valid(t)&&t.portWall26===face).map(t=>'<ellipse cx="'+t.px+'" cy="'+t.py+'" rx="'+Math.max(0,Bell29.bore(t)/2)+'" ry="'+Math.max(0,Bell29.bore(t,true)/2)+'" fill="'+palette28[t.tubeId28]+'"/><text x="'+t.px+'" y="'+t.py+'" dy=".34em" text-anchor="middle" fill="#142334" font-size="'+Math.min(Math.max(0,t.pd*.68),Math.max(w,h)*.11)+'" font-weight="800">'+t.tubeId28+'</text>').join('')+'</svg><figcaption>'+tubeNames28[face]+'</figcaption></figure>'
  }
  function refresh(){
+  for(const host of el('Fields').querySelectorAll('[data-profile15]')){
+    const t=list[+host.dataset.profile15];
+    if(!host.dataset.edit15)host.innerHTML=valid(t)?BellUI29.diagram({...t,t:p.t}):''
+  }
   pending=null;el('Apply').disabled=true;el('Report').replaceChildren();el('Face').innerHTML=faces.map(preview).join('');
   try{
    if(!list.every(valid))throw Error('Заполните размеры и координаты труб. Радиусы от 0 до 1500 мм.');

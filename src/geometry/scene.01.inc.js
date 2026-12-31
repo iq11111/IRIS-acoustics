@@ -1602,6 +1602,50 @@ function irisStageDark29(hex){
  const channel=i=>{const x=parseInt(hex.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4};
  return .2126*channel(1)+.7152*channel(3)+.0722*channel(5)<.21
 }
+// R15. Optional finished outline in mm, inside the existing Bell29 solid
+// blank. The air passage, stock debit, bore and clearance use Bell29.
+// Keep 3 mm radially on each axis at both lips and along the barrel.
+// Leave a short lip land, then join with zero slope at both ends.
+const TubeSkin15=(()=>{
+ function profile(q){
+   const L=q.pl,ro=Bell29.outside(q),ri=Bell29.inside(q);
+   const spans=[];
+   function add(a,b,u,v){if(b>a)spans.push({a,b,u,v})}
+   const land=R=>Math.min(3,R/2),lo=land(ro),li=land(ri);
+   add(0,lo,ro,ro);add(lo,ro,ro,0);
+   add(ro,L-ri,0,0);
+   add(L-ri,L-li,0,ri);add(L-li,L,ri,ri);
+   return spans
+ }
+ const rise=({u,v},t)=>u+(v-u)*t*t*(3-2*t);
+ function rings(q,n=20){
+   const rows=[[0,Bell29.outside(q),0]];
+   for(const s of profile(q)){
+     const N=s.u===s.v?1:n;
+     for(let j=1;j<=N;j++){
+       const t=j/N;
+       rows.push([j===N?s.b:s.a+(s.b-s.a)*t,rise(s,t),6*t*(1-t)*(s.v-s.u)/(s.b-s.a)])
+     }
+   }
+   return rows
+ }
+ // Illustration only. Four-point Gauss integration is exact for the
+ // degree-six ellipse area. Exclude all stock within the panel.
+ function shellMm3(q){
+   let volume=0;
+   for(const s of profile(q)){
+     const start=Math.max(q.t,s.a),h=(s.b-start)/2;
+     if(h<=0)continue;
+     for(const [x,w] of [[.3399810435848563,.6521451548625461],[.8611363115940526,.34785484513745385]])
+       for(const sign of [-1,1]){
+         const t=(start-s.a+h*(1+sign*x))/(s.b-s.a),r=rise(s,t)+3;
+         volume+=Math.PI*w*h*(q.pd/2+r)*(Tube29.height(q)/2+r)
+       }
+   }
+   return volume
+ }
+ return {profile,rings,shellMm3}
+})();
 function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still){
   'use strict';
   const g=canvas.getContext('2d'),tau=2*Math.PI;
@@ -2860,9 +2904,55 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const o=point28(t,z);
     g.save();g.transform(m.a,m.b,m.c,m.d,...o);draw();g.restore()
   }
+  // Orthographic projection of elliptic rings. Cull with the local
+  // surface normal, then paint from far to near, including on a sloping
+  // baffle. Only the facing mouth closes the shell.
+  function flaredBody15(t,m,front){
+    const {a,b,c,proj}=m,rx=t.pd/2+3,ry=Tube29.height(t)/2+3;
+    const det=(x,y)=>x[0]*y[1]-x[1]*y[0];
+    const eye=[det(b,c),det(c,a),det(a,b)],norm=Math.hypot(...eye);
+    if(!(norm>0))return;
+    // z increases into the cabinet. A visible outside mouth therefore
+    // puts the camera at negative z in the local tube basis.
+    const dir=(front?-1:1)*(eye[2]<0?-1:1)/norm;
+    const [ex,ey,ez]=eye.map(v=>v*dir);
+    const N=Math.max(40,Math.min(96,Math.ceil(1.4*Math.max(rx,ry)*scale)));
+    const M=Math.max(10,Math.min(32,Math.ceil(Math.max(Bell29.inside(t),Bell29.outside(t))*scale*.7)));
+    const circle=Array.from({length:N},(_,j)=>[Math.cos(tau*j/N),Math.sin(tau*j/N)]);
+    const faces=[];
+    let last,prev;
+    for(const [z,r,slope] of TubeSkin15.rings(t,M)){
+      const [x,y]=proj(z);
+      const pts=circle.map(([u,v])=>[x+(rx+r)*u*a[0]+(ry+r)*v*b[0],y+(rx+r)*u*a[1]+(ry+r)*v*b[1]]);
+      if(last){
+        const Z=(z+prev[0])/2,X=rx+(r+prev[1])/2,Y=ry+(r+prev[1])/2;
+        const dr=(r-prev[1])/(z-prev[0]);
+        for(let i=0;i<N;i++){
+          const j=(i+1)%N,u=(circle[i][0]+circle[j][0])/2,v=(circle[i][1]+circle[j][1])/2;
+          const nx=u/X,ny=v/Y,nz=-dr*(u*nx+v*ny);
+          const dot=nx*ex+ny*ey+nz*ez;
+          if(dot<0)continue;
+          const len=Math.hypot(nx,ny,nz);
+          const light=(dot*.68-(nx*a[1]+ny*b[1]+nz*c[1])*.65/scale)/len;
+          const grey=Math.round(29+109*Math.max(0,light)+56*Math.max(0,light)**12);
+          faces.push([ex*X*u+ey*Y*v+ez*Z,[last[i],last[j],pts[j],pts[i]],'rgb('+grey+','+(grey+10)+','+(grey+19)+')'])
+        }
+      }
+      last=pts;prev=[z,r,slope]
+    }
+    faces.sort((a,b)=>a[0]-b[0]);
+    g.save();g.lineJoin='round';
+    for(const [,pts,col] of faces)poly(pts,col,col,.86);
+    if(Math.abs(m.det)>.0005*scale*scale){
+      g.transform(...a,...b,...proj(front?0:t.pl));
+      tubeMouth29(t,false,!front,m)
+    }
+    g.restore()
+  }
   function body28(t,local=false){
     const m=tubeAxes29(t,local),{a,b,c,proj}=m;
     const front=local?ca*ce>0:facing25(wall28(t))>0;
+    if(Bell29.on(t)&&!Bell29.problem(t,current.t))return flaredBody15(t,m,front);
     const ro=Bell29.outside(t),ri=Bell29.inside(t),co=ro?Math.max(current.t,ro):0;
     const layers=[[0,co,ro],[co,t.pl-ri,0],[t.pl-ri,t.pl,ri]].filter(([u,v])=>v-u>1e-8);
     if(front)layers.reverse();
@@ -3528,15 +3618,12 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const m=tubeAxes29(t,!wall),n=[-m.c[1],m.c[0]];
       if(Math.hypot(...n)<.001*scale)return;
       const dot=v=>n[0]*v[0]+n[1]*v[1];
-      const co=ro?Math.max(current.t,ro):0;
-      for(const [z0,z1,r] of [[0,co,ro],[co,t.pl-ri,0],[t.pl-ri,t.pl,ri]]){
-        if(z0>=z1)continue;
-        if(r)trace(edge(z0?z0:z1,rx+r,ry+r),true,hidden);
-        const phi=Math.atan2(dot(m.b)*(ry+r),dot(m.a)*(rx+r));
-        for(const sign of [-1,1]){
-          const x=t.px+sign*(rx+r)*Math.cos(phi),y=t.py+sign*(ry+r)*Math.sin(phi);
-          trace([pos(x,y,z0),pos(x,y,z1)],false,hidden)
-        }
+      const rings=TubeSkin15.rings(t);
+      for(const sign of [-1,1]){
+        trace(rings.map(([z,r])=>{
+          const phi=Math.atan2(dot(m.b)*(ry+r),dot(m.a)*(rx+r));
+          return pos(t.px+sign*(rx+r)*Math.cos(phi),t.py+sign*(ry+r)*Math.sin(phi),z)
+        }),false,hidden)
       }
     };
     if(pipes28){

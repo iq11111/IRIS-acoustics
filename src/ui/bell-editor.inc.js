@@ -30,21 +30,89 @@ const BellUI29=(()=>{
      ' · R, '+T('мм','mm')+'<input type="number" step="any" min="0" max="1500" id="'+id+'" aria-describedby="bellWhy29" value="'+(p.flare29?.[k]||0)+'"></label>').join('')+
     '</div><div id="bellWhy29" role="status"></div><div id="bellProfile29"></div></section>'
  }
- function sketch(q){
+ function sketch(q,edit=false){
   const ro=Bell29.outside(q),ri=Bell29.inside(q),d=q.pd/2,L=q.pl,co=Math.max(q.t,ro),H=d+Math.max(ro,ri)+3;
-  const path='M0 '+(d+ro)+(ro?' A'+ro+' '+ro+' 0 0 1 '+ro+' '+d:'')+
-   ' H'+(L-ri)+(ri?' A'+ri+' '+ri+' 0 0 1 '+L+' '+(d+ri):'')+
-   ' V'+(d+ri+3)+' H'+(L-ri)+' V'+(d+3)+' H'+co+' V'+(d+ro+3)+' H0 Z';
-  const k=Math.max(L/280,H/37),m=5*k;
-  const wall='<path d="'+path+'" stroke="currentColor" stroke-width="'+(.82*k)+'" fill="#24a299" fill-opacity=".72"/>';
-  return '<svg viewBox="'+[-m,-H-m,L+2*m,2*(H+m)].join(' ')+'" role="img" aria-label="'+
+  const k=Math.max(L/230,H/32),m=(edit?27:6)*k,h=H+(edit?16:6)*k;
+  // The air boundary uses the quarter circles of Bell29. The outside
+  // is exactly the same cubic as the rendered rings. Keep the original
+  // blank distinct from the illustrative turned surface.
+  let path='M0 '+(d+ro)+(ro?' A'+ro+' '+ro+' 0 0 1 '+ro+' '+d:'')+
+   ' H'+(L-ri)+(ri?' A'+ri+' '+ri+' 0 0 1 '+L+' '+(d+ri):'')+' V'+(d+ri+3);
+  for(const {a,b,u,v} of TubeSkin15.profile(q).reverse()){
+    const dx=(b-a)/3;
+    path+=u===v?' H'+a:' C'+[b-dx,d+v+3,a+dx,d+u+3,a,d+u+3].join(' ')
+  }
+  const blank='M0 '+(d+ro+3)+' H'+co+' V'+(d+3)+' H'+(L-ri)+' V'+(d+ri+3)+' H'+L;
+  const wall='<path data-shell15="" d="'+path+' Z" stroke="currentColor" stroke-width="'+(.65*k)+'" fill="#159c95" fill-opacity=".76"/>'+
+    '<path data-stock15="" d="'+blank+'" fill="none" stroke="currentColor" stroke-width="'+k+'" stroke-dasharray="'+(3*k)+' '+(2*k)+'" opacity=".75"/>';
+  const grip=(key,x,r,side)=>{
+    const title=key==='out'?T('Радиус снаружи','Outside radius'):T('Радиус внутри','Inside radius');
+    return '<g transform="translate('+(x+side*13*k)+' '+(-d-r)+') scale('+k+')" data-radius15="'+key+'" tabindex="0" role="slider" aria-label="'+title+'" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1500" aria-valuenow="'+r+'">'+
+     '<title>'+title+' · '+r+' '+T('мм','mm')+'</title><path d="M0 0H'+(-side*13)+'" stroke="currentColor"/>'+
+     '<circle r="13" fill="transparent"/><circle r="9.8" fill="'+(side<0?'#00685f':'#155983')+'" stroke="#fff" stroke-width="1.2"/>'+
+     '<path d="M-3.5 -2L0 -5.5L3.5 -2 M-3.5 2L0 5.5L3.5 2" stroke="white" fill="none" stroke-width="1.8" stroke-linejoin="round"/></g>'
+  };
+  return '<svg viewBox="'+[-m,-h,L+2*m,2*h].join(' ')+'" role="'+(edit?'group':'img')+'" aria-label="'+
    T('Продольный разрез по ширине. Слева наружный конец.','Axial section across width. Outside is on the left.')+'">'+
-   '<path d="M0 '+(-H-m)+'v'+(H+m-d-ro-3)+'h'+q.t+'V'+(-H-m)+'Z M0 '+(H+m)+'v'+(-H-m+d+ro+3)+'h'+q.t+'V'+(H+m)+'Z" fill="#c38a55"/>'+
+   '<path d="M0 '+(-h)+'v'+(h-d-ro-3)+'h'+q.t+'V'+(-h)+'Z M0 '+h+'v'+(-h+d+ro+3)+'h'+q.t+'V'+h+'Z" fill="#c38a55"/>'+
    '<path d="M0 0 H'+L+'" fill="none" stroke="currentColor" opacity=".45" stroke-width="'+k+'" stroke-dasharray="'+(5*k)+' '+(3*k)+'"/>'+
-   wall+'<g transform="scale(1 -1)">'+wall+'</g></svg>'
+   wall+'<g transform="scale(1 -1)">'+wall+'</g>'+(edit?grip('out',0,ro,-1)+grip('in',L,ri,1):'')+'</svg>'
+ }
+ function diagram(q){
+   if(!(q.pd>0&&q.pl>0&&q.t>0)||![q.flare29?.out??0,q.flare29?.in??0].every(x=>Number.isFinite(x)&&x>=0&&x<=1500)||Bell29.problem(q))return '';
+   return sketch(q,true)+'<small>'+T('Тяните вверх или вниз. Слева — наружный R, справа — внутренний.','Drag up or down. Left adjusts outside R, right adjusts inside R.')+'</small>'
+ }
+ // Capture on the stable host. Repainting the section replaces the SVG.
+ // During a gesture only the two field previews and section change.
+ function controls(host,get,put,commit,reset){
+   let drag=null;
+   function start(e){
+     const target=e.target.closest('[data-radius15]');
+     if(!target||drag||e.button!==0||!e.isPrimary)return;
+     e.preventDefault();
+     const q=get(),key=target.dataset.radius15;
+     drag={id:e.pointerId,key,start:e.clientY,q,initial:q.flare29?.[key]||0};
+     host.setPointerCapture(e.pointerId);host.dataset.edit15='1';
+     host.tabIndex=-1;host.focus({preventScroll:true})
+   }
+   function move(e){
+     if(!drag||e.pointerId!==drag.id)return;
+     const {key,initial,start,q}=drag;
+     const dy=start-e.clientY;
+     const r=dy===0?initial:Math.round((initial+dy*(e.shiftKey ? .1 : 1))*10)/10;
+     const a={out:0,in:0,...q.flare29,[key]:r};
+     drag.value=a;
+     put(key,r);
+     const base={...q,t:q.t??p.t},next={...base,flare29:a};
+     const why=r<0||r>1500?T('Радиус от 0 до 1500 мм.','Radius must be 0 to 1500 mm.'):Bell29.problem(next);
+     host.innerHTML=sketch(why?base:next,true)+'<small>'+T('Отпустите для проверки','Release to validate')+' · R '+r+' '+T('мм','mm')+'</small>';
+     if(why)host.lastElementChild.textContent=why
+   }
+   function end(e,accept=false){
+     if(!drag||e.pointerId!==drag.id)return;
+     const d=drag;
+     if(accept)move(e);
+     drag=null;delete host.dataset.edit15;
+     if(host.hasPointerCapture(d.id))host.releasePointerCapture(d.id);
+     if(accept&&d.value&&d.value[d.key]!==d.initial&&get()===d.q)commit(d.value);
+     else reset()
+   }
+   host.onpointerdown=start;host.onpointermove=move;
+   host.onpointerup=e=>end(e,true);
+   host.onpointercancel=host.onlostpointercapture=e=>end(e);
+   host.onkeydown=e=>{
+     if(drag&&e.key==='Escape'){e.stopPropagation();end({pointerId:drag.id});return}
+     const k=e.target.dataset.radius15;
+     if(!k||drag||!['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Home'].includes(e.key))return;
+     e.preventDefault();e.stopPropagation();
+     const a={out:0,in:0,...get().flare29};
+     a[k]=e.key==='Home'?0:+(a[k]+(/Up|Right/.test(e.key)?1:-1)*(e.shiftKey ? .1 : 1)).toFixed(10);
+     commit(a);
+     host.querySelector('[data-radius15="'+k+'"]')?.focus({preventScroll:true})
+   }
  }
  function sync(){
-  if(!$('bell29')||p.slot||!p.vent)return;
+  if(!$('bell29')||p.slot||!p.vent||$('bellProfile29').dataset.edit15)return;
   // A language switch redraws the plot without replacing the active editor.
   for(const [id,v] of [['bellTitle29',T('Раструбы трубы','Tube flares')],['bellPreset29',T('Оба R12','Both R12')],['bellClear29',T('Убрать','Clear')]]){
     const button=$(id);
@@ -59,14 +127,15 @@ const BellUI29=(()=>{
   $('bellClear29').disabled=!Bell29.on(p);
   const el=$('bellProfile29'),b=port({...p,ports20:null}),a=b.bell29;
   const mm=' '+T('мм','mm');
-  if(!a){el.innerHTML=Bell29.on(p)?Bell29.problem(p):T('0 мм оставляет прямой торец.','0 mm keeps a straight end.');return}
-  el.innerHTML=sketch(p)+'<span>'+T('Устья снаружи и внутри','Outside and inside openings')+' · '+
+  const active=el.contains(document.activeElement)&&document.activeElement.dataset.radius15;
+  el.innerHTML=!a?(Bell29.on(p)?Bell29.problem(p):diagram(p)+T('0 мм оставляет прямой торец.','0 mm keeps a straight end.')):diagram(p)+'<span>'+T('Устья снаружи и внутри','Outside and inside openings')+' · '+
     [false,true].map(inner=>Tube29.text(Bell29.mouth(p,inner),n=>fmt(n,1))).join(' / ')+mm+'<br>'+
     T('Прямой участок','Straight section')+' '+fmt(a.straight,1)+mm+' · '+T('вырез','cut')+' '+Bell29.text(p,n=>fmt(n,1))+mm+
-    '<br>'+T('Занимает в коробе','Inside displacement')+' '+fmt(b.dispMm3/1e6,3)+' '+T('л','L')+
+    '<br>'+T('Вычет по заготовке','Stock displacement')+' '+fmt(b.dispMm3/1e6,3)+' '+T('л','L')+
     ' · '+T('Lэфф','Leff')+' '+fmt(b.leff,1)+mm+'</span>'+
-    '<small>'+T('Четверть окружности на осях. Утолщённые втулки с кромкой 3 мм. Fb — оценка для малого сигнала. Шум проверяйте измерением.',
-    'Quarter-round on both axes. Solid collars with a 3 mm lip. Fb is a small-signal estimate. Measure noise separately.')+'</small>'
+    '<small>'+T('По плавной оболочке ≈ ','Smooth envelope ≈ ')+fmt(TubeSkin15.shellMm3(p)/1e6,3)+T(' л. Пунктир — сплошная заготовка для вычета и проверки зазоров. Кромка 3 мм по осям. Шум проверяйте измерением.',
+    ' L. Dashed stock sets displacement and clearance. 3 mm lip on both axes. Measure noise separately.')+'</small>'
+  if(active)el.querySelector('[data-radius15="'+active+'"]')?.focus({preventScroll:true})
  }
  function bind(){
   if(!$('bell29'))return;
@@ -104,9 +173,10 @@ const BellUI29=(()=>{
      if(e.key==='Enter'){e.preventDefault();el.blur()}
     }
   }
+  controls($('bellProfile29'),()=>p,(k,r)=>$(k==='out'?'flareOut29':'flareIn29').value=r,apply,sync);
   $('bellPreset29').onclick=()=>apply({out:12,in:12});
   $('bellClear29').onclick=()=>apply(null);
   sync()
  }
- return {pane,bind,sync,issue:bellIssue29,sketch}
+ return {pane,bind,sync,issue:bellIssue29,sketch,controls,diagram}
 })();
