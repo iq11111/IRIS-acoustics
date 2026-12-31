@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,149);
+ assert.equal(r.keys.length,161);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -22,6 +22,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
    for(const m of src.matchAll(/(?:data-term28="|\.term\('|Locales28\.text\([^,]+,'|term\(')([a-z]+\.[a-zA-Z0-9]+)/g))keys.add(m[1]);
    if(f==='tools/chooser.html')for(const m of src.matchAll(/'(action\.[a-z]+)'/g))keys.add(m[1]);
  }
+ for(const m of read('src/ui/drawing-drag-r34.inc.js').matchAll(/\bT\('([a-z]+)'/g))keys.add('drag.'+m[1]);
  const panel=read('src/ui/panel-design-r29.inc.js');
  const sheets=read('src/ui/panel-print-r33.inc.js');
  for(const m of sheets.matchAll(/\bA\('([a-z]+)'/g))keys.add('sheet.'+m[1]);

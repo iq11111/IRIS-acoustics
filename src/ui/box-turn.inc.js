@@ -138,5 +138,5 @@ const BoxTurn25=(()=>{
    $('turnLeft25').onclick=()=>open(false);
    $('turnRight25').onclick=()=>open(true)
  }
- return Object.freeze({turn,bind,supported})
+ return Object.freeze({turn,bind,supported,check})
 })();

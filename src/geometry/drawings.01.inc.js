@@ -366,6 +366,7 @@ function d21Render(){
  $('stock20').addEventListener('input',()=>preview22());$('stock20').addEventListener('submit',()=>preview22());
  d21Output={base:base21,axon:ax};
  shape29.segmentUI(bp,p);
+ DrawingDrag34.mount(bp);
  d21LastKey=key;preview22();bp.scrollTop=y
 }
 function preview22(){

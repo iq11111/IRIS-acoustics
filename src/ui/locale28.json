@@ -154,7 +154,19 @@
       "sheet.dash": "Пунктир · диаметр выборки снаружи",
       "sheet.extra": "Кольцо снаружи, из материала панелей. Размеры без припуска.",
       "sheet.mount": "Внутренний конец фиксирован. Снаружи заподлицо.",
-      "sheet.idle": "Есть неприменённые изменения. Примените или отмените ввод для просмотра схем."
+      "sheet.idle": "Есть неприменённые изменения. Примените или отмените ввод для просмотра схем.",
+      "drag.scope": "Перенос на чертеже доступен для прямоугольного ЗЯ или ФИ с одной прямой круглой трубой без раструбов. Нужны круглые головки наружного монтажа на одном фасаде или одной боковине, без распорок и облицовки. Проверьте посадку.",
+      "drag.title": "Переместить динамик",
+      "drag.front": "Снаружи. X от левого края.",
+      "drag.left": "Изнутри. X от передней кромки.",
+      "drag.right": "Снаружи. X от передней кромки.",
+      "drag.guide": "Y сверху. Пунктир — фланец, заливка — вырез, P — труба.",
+      "drag.blank": "Деталь",
+      "drag.box": "Корпус",
+      "drag.hint": "Тяните за номер. Esc отменяет перенос.",
+      "drag.ok": "Отпустите для переноса",
+      "drag.invalid": "Проверьте край детали, соседнюю головку или трубу.",
+      "drag.cancel": "Перенос отменён"
     }
   },
   {
@@ -312,7 +324,19 @@
       "sheet.dash": "Dashed circle · outside recess diameter",
       "sheet.extra": "External spacer in panel stock. No fit allowances.",
       "sheet.mount": "Fixed inside end. Flush outside.",
-      "sheet.idle": "Unapplied changes. Apply or cancel to view drawings."
+      "sheet.idle": "Unapplied changes. Apply or cancel to view drawings.",
+      "drag.scope": "Drawing drag requires a rectangular sealed box or one straight unflared round vent. Use surface-mounted round drivers on the front or a single side, without braces or lining. Check fit.",
+      "drag.title": "Move driver",
+      "drag.front": "Outside view. X from left.",
+      "drag.left": "Inside view. X from front edge.",
+      "drag.right": "Outside view. X from front edge.",
+      "drag.guide": "Y from top. Dashed rim, solid cutout, P for vent.",
+      "drag.blank": "Blank",
+      "drag.box": "Box",
+      "drag.hint": "Drag a number. Esc cancels.",
+      "drag.ok": "Release to move",
+      "drag.invalid": "Blocked. Check panel edge, adjacent driver or tube.",
+      "drag.cancel": "Move cancelled"
     }
   }
 ]
