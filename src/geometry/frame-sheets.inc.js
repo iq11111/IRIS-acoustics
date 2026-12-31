@@ -20,15 +20,15 @@ const FrameSheets29=(()=>{
    if(q.bp22||q.fold)return [{x:a.x,y:a.y,n:1}];
    return Drivers29.all(q).flatMap((d,i)=>DW29.key(d)===a.face?[{x:d.x-a.dx,y:d.y-a.dy,n:i+1}]:[])
  }
- function rows(q,raw){
-   if(!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)||isElbow(q)||q.bp22||shape29.active(q))return raw;
+ function rows(q,raw,marked=false){
+   if(!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)&&!marked||isElbow(q)||q.bp22||shape29.active(q))return raw;
    const split={'Фасад и задняя':['front','back'],'Верх и дно':['top','bottom'],'Боковины':['left','right']};
    return raw.flatMap(row=>row[1]===2&&split[row[0]]?split[row[0]].map(key=>[names[key],1,...row.slice(2)]):[row])
  }
  const marks=F.mountedMarks;
- function stock(q,a,sw,fill){
+ function stock(q,a,sw,fill,marked=false){
    const mouth=QwFrontR3.has(q)&&a.name===names.front?QwFrontR3.aperture(q):null;
-   if(!mouth&&!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)||isElbow(q)||shape29.active(q))return '';
+   if(!mouth&&!q.contour29&&!hasTwin21(q)&&!DW29.any(q)&&!Bell29.any(q)&&!marked||isElbow(q)||shape29.active(q))return '';
    // A tube or passive unit can be on a different blank from the
    // driven unit. Match its own board and keep its local datum when
    // the sheet optimiser turns that board by a quarter turn.

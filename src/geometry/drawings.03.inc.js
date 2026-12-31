@@ -95,7 +95,10 @@ function d21Save(){
 
 function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
  const bp=$('blueprint');
- const rows=FrameSheets29.rows(p,basicParts(true)).map(([k,n,x,y])=>[k,n,x,y,
+ // A legacy front-only blank grouped both end faces. Keep the face
+ // identity and the bore marks even when both centres stay on the front.
+ const marked=!!result&&BoxTurn25.supported(p)&&p.cut>0&&p.cut<=p.diam&&!DW29.problem(p);
+ const rows=FrameSheets29.rows(p,basicParts(true),marked).map(([k,n,x,y])=>[k,n,x,y,
    k.startsWith('Ребро ')?p.ribT:k.startsWith('Пластина ')?p.fins18?.[Number(k.match(/\d+/)?.[0])-1]?.t:p.t]);
  if(!p.fold&&!shape29.active(p))for(const [i,r] of p.stiffeners.entries())rows.push(['Ребро стенки '+(i+1),1,ribSize(r),r.h,r.b]);
  const label=(title,k,a,b)=>'<label>'+title+'<input id="sheet20_'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+stock20[k]+'" required></label>';
@@ -127,8 +130,8 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
    const fill=s.used.reduce((n,a)=>n+a.w*a.h,0)/(w*h);
    html+='<div class="page20"><h3>Лист '+(i+1)+' · '+n18(s.t,2)+' мм · занято '+n18(fill*100,1)+' %</h3><svg role="img" aria-label="Расположение деталей на листе '+(i+1)+'" viewBox="0 0 '+w+' '+h+'"><rect width="'+w+'" height="'+h+'" fill="#e1e9ed"/>';
    for(const a of s.used){
-    if(p.contour29||hasTwin21(p)||DW29.any(p)||QwFrontR3.has(p)||Bell29.any(p)){
-      const mark=FrameSheets29.stock(p,a,w,colors[(a.idx-1)%5]);
+    if(marked||p.contour29||hasTwin21(p)||DW29.any(p)||QwFrontR3.has(p)||Bell29.any(p)){
+      const mark=FrameSheets29.stock(p,a,w,colors[(a.idx-1)%5],marked);
       if(mark){html+=mark;continue}
     }
     if(isElbow(p)){
