@@ -452,7 +452,7 @@ const shape29=(()=>{
    if(!m?.front)return T.padKinds.has(q.shape29?.kind)?'Включите «Монтажная площадка» в редакторе формы.':'Для этой формы нужна отдельная плоская площадка в САПР.';
    if(q.ports20?.length&&multi20(q))return tubeScope(q)||(!mount(q)?'Выберите грань динамика.':'');
    if(!mount(q)||q.vent&&!mount(q,true))return 'Монтажная грань недоступна. Выберите другую стенку.';
-   if(q.vent&&q.slot&&q.shape29.portFacet)return 'Для щели оставьте фасад или выберите трубу.';
+   if(q.vent&&q.slot&&q.shape29.portFacet&&q.shape29.portFacet!=='front')return 'Для щели оставьте фасад или выберите трубу.';
    if(q.shape29.pad&&q.vent&&q.slot)return 'Для площадки выберите прямую круглую трубу.';
    if(q.vent&&(q.bend||Dock26.active(q)))return 'Для этого корпуса нужен прямой порт на фасаде.';
    if(q.vent&&q.slot&&(q.floor||q.side22)&&Math.abs(m.front.n[1])>.0001)return 'Для наклонного фасада выберите свободную щель или трубу.';
@@ -715,12 +715,67 @@ const shape29=(()=>{
    }
    return {gap,part}
  }
+ // Slot centre is the air opening. The material envelope is offset by half
+ // one board when a wall belongs to the cabinet. Coordinates in mm.
+ function envelope17(q){
+   return [q.px+(q.slot&&q.side22?(q.side22==='left'?1:-1)*q.t/2:0),
+           q.py-(q.slot&&q.floor?q.t/2:0)]
+ }
+ // Test perpendicular cylindrical driver envelopes against a finite box.
+ // Coordinates are relative to the outside mounting plane of the driver.
+ // A positive answer is a separating distance. Negative means that the
+ // conservative envelope is occupied, not a measured basket intersection.
+ function slotGap17(q,f,delta,axis,r,y,d,probe=null){
+   const frame=[f.u,f.v,f.n],half=[r,y,q.pl/2];
+   const i=frame.findIndex(v=>Math.abs(dot(axis,v))>1-1e-12);
+   if(i<0)return null;
+   const center=plus(delta,f.n,q.pl/2);
+   const h=dot(center,axis);
+   const radial=Math.hypot(...frame.map((v,j)=>j===i?0:Math.max(0,Math.abs(dot(center,v))-half[j])));
+   const gap=([lo,hi,R])=>Math.max(lo-h-half[i],h-half[i]-hi,radial-R);
+   if(probe)return gap(probe);
+   const neck=q.depth-d.dims.e;
+   const parts=[[d.front,d.base,d.r],[d.base,neck,Math.max(d.r,d.cut,d.m)],[neck,q.depth,d.m]];
+   if(q.ventMin>0)parts.push([q.depth,q.depth+q.ventMin,(q.ventDia||0)/2]);
+   return Math.min(...parts.map(gap))
+ }
+ function slotMode17(q,k,en){
+   if(!active(q)||k==='tube')return '';
+   const name=calc(q)?.name||q.shape29.kind;
+   if(k==='elbow')return en?'An L-port needs a rectangular box. This profile has no verified turn.':
+       name+' · Г-порт рассчитан только для прямоугольного корпуса. Поворот на этом профиле не проверен.';
+   const f=mount(q,true);
+   if(!f||q.shape29.pad)return en?'No slot model for this mounting pad. Keep the tube.':
+       name+' · для монтажной площадки предусмотрена труба. Щель не поддерживается.';
+   if(f.id!=='front')return en?'Slots need the front panel. Move the tube to Front first. Left/right refer to edges of the front panel.':
+       name+' · '+f.name+'. Для щели перенесите трубу на фасад. «Слева» и «Справа» — края фасада.';
+   if(k!=='slot'&&!shared17(q))return en?'Shared walls require a square corner and parallel sides. Try a free front slot.':
+       name+' · нет проверенного прямого стыка с общими стенками. Выберите свободную щель на фасаде.';
+   return ''
+ }
+ function shared17(q){
+   const a=calc(q);
+   // These extrusions have parallel sides and a square front-to-floor joint.
+   return !!a?.sec&&!a.sec.plan&&['wedge','half','tri'].includes(a.kind)
+ }
+ function wallFailure17(q,id,en){
+   const m=model(q),f=m?.byId.get(id);
+   if(!f||q.slot||curved(q)||multi20(q))return '';
+   // Even the outer supporting plane is an upper bound, independent of
+   // the sampled landing point. Do not claim the locator found a maximum.
+   const max=Math.max(...m.verts.map(v=>dot(f.n,minus(v,f.face.pts[0]))))-q.t;
+   const title=en?({front:'Front',back:'Rear',top:'Top',bottom:'Bottom',left:'Left',right:'Right'}[id]||'Panel'):f.name;
+   if(q.pl>max+1e-6)return title+' · L '+q.pl+(en?' mm exceeds the depth bound of ':' мм больше предельной глубины ')+
+      (Math.ceil(max*100)/100).toFixed(2).replace('.',en?'.':',')+(en?' mm. Shorten the tube first.':' мм. Сначала укоротите трубу.');
+   return title+(en?' · No clear landing found for the tube and rim. Check length, slope and drivers.':
+      ' · не найдена свободная посадка трубы с фланцем. Проверьте длину, скос и динамики.')
+ }
  function separation(q,geometry=null,issue){
    if(q.ports20?.length&&multi20(q))return Math.min(...tubes20(q).map(t=>separation(tubeOn(q,t),{u:Bell29.width(t),v:Bell29.width(t,true)})));
    if(!q.vent)return Infinity;
    const a=mount(q),b=mount(q,true);
    if(!a||!b)return -Infinity;
-   const {u,v}=geometry||port(q),r=u/2,y=v/2,py=q.py-(q.slot&&q.floor?q.t/2:0);
+   const {u,v}=geometry||port(q),r=u/2,y=v/2,[px,py]=envelope17(q);
    const mouth=q.slot?Math.hypot(r,y):Math.max(r,y,Math.max(Bell29.rim(q),Bell29.rim(q,true)));
    let min=Infinity,index=0;
    for(const g of Drivers29.all(q)){
@@ -728,17 +783,22 @@ const shape29=(()=>{
      if(a===b){
        if(q.contour29){
          const c=q.contour29,out=q.slot?Frame29.rect(u,v):Frame29.ellipse(Math.max(Bell29.rim(q)*2,u),Math.max(Bell29.rim(q,true)*2,v));
-         min=Math.min(min,Frame29.gap(c.frame,c.angle,(q.px-g.x)/a.sx,(py-g.y)/a.sy,out));
+         min=Math.min(min,Frame29.gap(c.frame,c.angle,(px-g.x)/a.sx,(py-g.y)/a.sy,out));
          continue
        }
-       const dx=Math.abs(g.x-q.px)/a.sx,dy=Math.abs(g.y-py)/a.sy;
+       const dx=Math.abs(g.x-px)/a.sx,dy=Math.abs(g.y-py)/a.sy;
        const gap=q.slot?Math.hypot(Math.max(0,dx-r),Math.max(0,dy-y)):Tube29.distance(dx,dy,Math.max(Bell29.rim(q),r),Math.max(Bell29.rim(q,true),y));
        min=Math.min(min,gap-q.diam/2);
        continue
      }
      const start=a.point(g.x,g.y),end=a.point(g.x,g.y,q.depth);
-     const inlet=b.point(q.px,py),outlet=b.point(q.px,py,q.pl);
+     const inlet=b.point(px,py),outlet=b.point(px,py,q.pl);
      const driver=RISSceneSolids.mounting(q),mag=driver.m*(driver.dims.square?Math.SQRT2:1);
+     if(q.slot&&!q.bend&&!q.contour29&&!driver.paired&&!driver.dims.square&&driver.G>=driver.dims.e&&
+        driver.dims.e>0&&driver.base>=0&&q.depth>0){
+       const gap=slotGap17(q,b,minus(inlet,start),a.n,r,y,driver);
+       if(gap!==null){min=Math.min(min,gap);continue}
+     }
      if(!q.slot&&!q.bend&&!q.contour29&&!driver.paired&&!driver.dims.square&&!Tube29.oval(q)&&
         ['wedge','front','twin','trap'].includes(q.shape29.kind)&&Math.abs(dot(a.n,b.n))<1e-12&&
         driver.G>=driver.dims.e&&driver.dims.e>0&&q.depth>0&&driver.base>=0){
@@ -766,8 +826,8 @@ const shape29=(()=>{
    if(!q.vent)return true;
    const {u,v}=geometry||port(q),r=u/2,y=v/2,z=q.pl;
    if(z<q.t||Bell29.problem(q))return false;
-   const py=q.py-(q.slot&&q.floor?q.t/2:0);
-   if(!fits(q,mount(q,true),q.px,py,[[0,q.slot?r:Bell29.rim(q),false,q.slot?y:Bell29.rim(q,true),q.slot],
+   const [px,py]=envelope17(q);
+   if(!fits(q,mount(q,true),px,py,[[0,q.slot?r:Bell29.rim(q),false,q.slot?y:Bell29.rim(q,true),q.slot],
      [0,r,true,y,q.slot],[q.t,r,true,y,q.slot],[z+.01,r,true,y,q.slot]],issue))return false;
    return separation(q,{u,v},issue)>=-.0001
  }
@@ -830,7 +890,14 @@ const shape29=(()=>{
        }
        [q.x,q.y,q.px,q.py]=old
      }
-     if(!portFits(q))return 'Порт пересекает стенку или динамик. Укоротите трубу, смените её положение или увеличьте корпус.'
+     if(q.slot){
+       const reason={};
+       if(!portFits(q,g,reason)){
+         const why=portMessage(reason,en12());
+         if(why)return why+(en12()?'. Check slot length and position.':'. Проверьте длину и положение щели.');
+         return en12()?'Check slot clearance to the driver, basket and magnet.':'Проверьте зазор щели до габаритов динамика, корзины и магнита.'
+       }
+     }else if(!portFits(q))return 'Порт пересекает стенку или динамик. Укоротите трубу, смените её положение или увеличьте корпус.'
    }
    return ''
  }
@@ -948,8 +1015,9 @@ const shape29=(()=>{
    return max
  }
  function portReach(q,g){
-   if(!active(q)||!q.vent||q.bend||q.slot&&(q.floor||q.side22))return null;
-   return depthLimit(q,mount(q,true),q.px,q.py,g.u/2,g.v/2,q.slot)
+   if(!active(q)||!q.vent||q.bend||q.slot&&(q.floor||q.side22)&&!shared17(q))return null;
+   const [px,py]=envelope17(q);
+   return depthLimit(q,mount(q,true),px,py,g.u/2,g.v/2,q.slot)
  }
  function mountingData(q){
    if(!active(q))return null;
@@ -985,10 +1053,13 @@ const shape29=(()=>{
    let gap=air-q.depth,minGap=rim-q.depth,obstacle='Стенка полости',centerObstacle=obstacle;
    const channels=q.ports20?.length&&multi20(q)?tubes20(q).map(t=>tubeOn(q,t)):[q];
    for(const v of channels)if(v.vent&&mount(v,true)&&mount(v,true)!==f){
-     const b=mount(v,true),g=port(v),a=b.point(v.px,v.py),tip=b.point(v.px,v.py,v.pl);
+     const b=mount(v,true),g=port(v),[px,py]=envelope17(v),a=b.point(px,py),tip=b.point(px,py,v.pl);
      const rad=q.slot?Math.hypot(g.u,g.v)/2:Math.max(g.u,g.v)/2;
      const stop=(max,radius)=>{
-       const inside=x=>distanceAxes(axis(q.depth),axis(q.depth+x),a,tip)<=rad+radius;
+       const inside=x=>{
+         const gap=v.slot?slotGap17(v,b,minus(a,axis(0)),f.n,g.u/2,g.v/2,null,[q.depth,q.depth+x,radius]):null;
+         return gap===null?distanceAxes(axis(q.depth),axis(q.depth+x),a,tip)<=rad+radius:gap<=0
+       };
        if(max<=0||!inside(max))return max;
        let lo=0,hi=max;
        for(let j=0;j<26;j++){const v=(lo+hi)/2;if(inside(v))hi=v;else lo=v}
@@ -1769,7 +1840,8 @@ const shape29=(()=>{
    const a=calc(q);
    if(!a?.exact)return 'Для этой поверхности раскрой нужно подготовить в САПР. Прямоугольные детали исключены.';
    const f=fit({...q});if(f)return f;
-   if(q.vent&&(q.slot||Dock26.active(q)))return 'Для раскроя скоса с таким каналом нужна отдельная разметка. Доступны ЗЯ и прямая труба на фасаде.';
+   if(q.vent&&q.slot)return en12()?'Slot sketch only. Check joints and duct boards in CAD before cutting.':'Щель · эскиз без раскроя. Проверьте стыки и детали канала в САПР.';
+   if(q.vent&&Dock26.active(q))return 'Для раскроя скоса с таким каналом нужна отдельная разметка. Доступны ЗЯ и прямая труба на фасаде.';
    if(q.stiffeners?.length)return 'Для рёбер проверьте длины по профилю боковины. Автоматический раскрой недоступен.';
    return ''
  }
@@ -1789,7 +1861,7 @@ const shape29=(()=>{
      const [a,z]=edge(i);
      return plan||a[1]<z[1]||a[1]===z[1]&&a[0]<z[0]?[a,z]:[z,a]
    }
-   function drill(frame,g,label,diam,rim=0,diamY=diam){
+   function drill(frame,g,label,diam,rim=0,diamY=diam,slot=false){
      const xyz=frame.point(g.x,g.y),{cap,strip}=frame.face;
      const isCap=cap!==undefined,i=isCap?count+cap:strip;
      let u,v,X,Y;
@@ -1807,14 +1879,15 @@ const shape29=(()=>{
        const a=point(i,0,0),ex=minus(point(i,1,0),a),ey=minus(point(i,0,1),a);
        const shape=Frame29.remap(q.contour29,dot(ex,frame.u),dot(ey,frame.u),dot(ex,frame.v),dot(ey,frame.v));
        faces.get(i).holes.push({u,v,label,diam:shape.cut.w,diamY:shape.cut.h,shape,flush:q.mount==='flush'?q.flange:0})
-     }else faces.get(i).holes.push({u,v,label,diam,diamY,rim})
+     }else faces.get(i).holes.push({u,v,label,diam,diamY,rim,...(slot?{slot:true}:{})})
    }
    const head=mount(q);
    drill(head,q,'Динамик',q.cut,q.diam);
    Drivers29.extra(q).forEach((a,i)=>drill(head,a,'Динамик '+(i+2),q.cut,q.diam));
    if(q.vent&&q.ports20?.length&&multi20(q)){
      for(const t of tubes20(q))drill(mount(tubeOn(q,t),true),{x:t.px,y:t.py},'Порт №'+t.tubeId28,Bell29.bore(t))
-   }else if(q.vent)drill(mount(q,true),{x:q.px,y:q.py},'Порт',Bell29.bore(q),0,Bell29.bore(q,true));
+   }else if(q.vent&&q.slot)drill(mount(q,true),{x:q.px,y:q.py},'Щель',q.sw,0,q.sh,true);
+   else if(q.vent)drill(mount(q,true),{x:q.px,y:q.py},'Порт',Bell29.bore(q),0,Bell29.bore(q,true));
    function point(i,u,v){
      if(i>=count)return plan?[u,i===count?0:h,v]:[i===count?0:w,v,u];
      const [a,z]=ordered(i),s=(plan?u:v)/b.strips[i].L;
@@ -1898,6 +1971,17 @@ const shape29=(()=>{
        'Заход фланца на боковину до '+f(Math.max(...seams))+' мм. Проверьте крепёж.',14);
      const issue=drillIssue(q);
      if(issue)body+='<g font-weight="bold">'+label(31,545,issue,14)+'</g>';
+   }else if(b&&q.vent&&q.slot&&!fit({...q})&&mount(q,true)?.id==='front'){
+     // Dimensional reference only. No panel export without validated joints.
+     const face=cutGeometry29(q,b).faces.get(b.front),hole=face?.holes.find(h=>h.slot);
+     body+=label(30,68,why,16);
+     if(hole){
+       const k=Math.min(850/face.w,320/face.h),x=(960-k*face.w)/2;
+       body+='<g transform="translate('+x+' 92) scale('+k+')" fill="#e0eef1" stroke="#1d5268" stroke-width="'+1.5/k+'">'+
+        '<rect width="'+face.w+'" height="'+face.h+'"/><rect data-slot17="front" x="'+(hole.u-q.sw/2)+'" y="'+(hole.v-q.sh/2)+'" width="'+q.sw+'" height="'+q.sh+'" fill="#1e5361"/></g>';
+       body+=label(30,460,(en12()?'Front · slot only, mm':'Фасад · только щель, мм')+' · '+f(q.sw)+' × '+f(q.sh)+' · L '+f(q.pl),18);
+       body+=label(30,495,(en12()?'Centre from upper left on flat panel':'Центр от левого верхнего угла развёртки')+' · U '+f(hole.u)+' · V '+f(hole.v),16)
+     }
    }else body+=label(30,110,why||'Нет сечения для раскроя.');
    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="554" viewBox="0 0 960 554">'+body+'</svg>'
  }
@@ -1963,7 +2047,7 @@ const shape29=(()=>{
  }
 
  return {active,calc,tubeOn,tubeIssue,tubeScope,wedgeEdges,drillIssue,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
-   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,portMessage,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
+   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,portMessage,wallFailure17,slotMode17,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;
 

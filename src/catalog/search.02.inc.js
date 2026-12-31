@@ -352,7 +352,8 @@ const plateEditor29=(()=>{
      }
    }
    if(!q){
-     notify('Здесь недостаточно места. Проверьте габариты, глубину и зазоры между деталями.');
+     const why=part&&seek?shape29.wallFailure17(p,id,document.documentElement.lang==='en'):'';
+     notify(why||'Здесь недостаточно места. Проверьте габариты, глубину и зазоры между деталями.');
      if(focus)editor();return false
    }
    return landFacet29(q,part,focus)
@@ -360,6 +361,7 @@ const plateEditor29=(()=>{
  function landFacet29(q,part,focus){
    const f=shape29.mount(q,part),changed=JSON.stringify(q.shape29.cuts29)!==JSON.stringify(p.shape29.cuts29);
    replace(q);
+   if(part&&p===q&&!changed)$('toast').hidden=true;
    if(changed)notify((q.shape29.cuts29?'По сегментам':'Гладкая форма')+' · '+fmt(shape29.calc(q).L,2)+' л до вычетов');
    if(focus){
      const n=f.face.n,az=Math.atan2(n[0],-n[2]),el=Math.asin(Math.max(-1,Math.min(1,-n[1])));

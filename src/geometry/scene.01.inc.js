@@ -2371,7 +2371,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const horizontalCut=!!(!bend&&!detail?.tall&&inner(false));
     const lips=()=>{for(const lip of detail?.lips||[])if(!lip.inside)paintLip(lip,.92)};
     const bottom=()=>{
-      if(current.side22)return;
+      if(current.side22||shaped&&floor)return;
       if(floor)board(0,h-t,t,w,t,d-2*t,'horizontal',.48);
       else if(horizontalCut)paintLip(inner(true),.86);
       else board(x0,top+sh,t,width,t,pl-t,'horizontal',.86);
@@ -2389,6 +2389,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       else board(...bend.upright,'upright',opacity);
     };
     const side=right=>{
+      if(shaped&&(floor||current.side22===(right?'right':'left')))return;
       if(current.side22===(right?'right':'left'))return board(right?w-t:0,t,t,t,h-2*t,d-2*t,'vertical',.19);
       if(detail?.tall&&inner(right))return paintLip(inner(right),.84);
       const corner=!floor&&horizontalCut?t:0;

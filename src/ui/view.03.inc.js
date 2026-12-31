@@ -836,6 +836,8 @@ function bindPorts(){
   if(k!=='tube'&&multi20(p))return notify(en?'A single slot cannot preserve several tube positions. Remove the extra tubes explicitly first.':'Одна щель не сохраняет позиции нескольких труб. Сначала явно удалите дополнительные трубы.');
   if(k==='tube'&&!p.slot||k==='slot'&&p.slot&&!p.floor&&!p.side22)return;
   const lower=k==='elbow'||k==='floor',side22=['left','right'].includes(k)?k:null;
+  const reason17=shape29.slotMode17(p,k,en);
+  if(reason17)return notify(reason17);
   if(k==='elbow'&&p.shape29)return notify(Dock26.elbowWarning);
   if(Dock26.flat(p)&&k!=='tube'&&k!=='elbow'&&!(side22&&isElbow(p)))return notify('Сначала переместите трубу с крышки или дна на фасад.');
   if(Dock26.active(p)&&k!=='elbow'&&(lower||side22)&&!(side22&&isElbow(p)))return notify(Dock26.warning);
@@ -859,13 +861,13 @@ function bindPorts(){
    if(!p.side22)q.sw=clamp(Math.round(oldArea*10/H)/10,5,Math.max(5,Math.min(free,H-1)));
    q.sh=H;q.px=side22==='left'?q.t+q.sw/2:q.w-q.t-q.sw/2;q.py=q.h/2;
    const min=q.t+r+1+(side22==='left'?q.sw+q.t:0),max=q.w-r-q.t-1-(side22==='right'?q.sw+q.t:0);
-   if(min<=max){if(!DW29.on(q))q.x=clamp(q.x,min,max);if(hasTwin21(q))q.twin21=Drivers29.assign(q,Drivers29.coords(q).map(d=>DW29.key(d)==='front'?{...d,x:clamp(d.x,min,max)}:d)).twin21}
+   if(min<=max&&!shape29.active(q)){if(!DW29.on(q))q.x=clamp(q.x,min,max);if(hasTwin21(q))q.twin21=Drivers29.assign(q,Drivers29.coords(q).map(d=>DW29.key(d)==='front'?{...d,x:clamp(d.x,min,max)}:d)).twin21}
    if(!q.rib)q.ribDir='h';else if(p.floor)q.ribDir=p.ribDir==='h'?'v':'h';
   }else if(p.side22&&(!q.rib||lower))q.ribDir=q.rib&&p.ribDir==='v'?'h':'v';
   if(lower&&!p.floor){
    const available=p.h-3*p.t-p.diam-6;
    q.sh=clamp(available,8,Math.min(p.sh,65));
-   if(!DW29.on(q))q.y=Math.min(p.y,Math.max(p.t+p.diam/2+2,p.h-2*p.t-q.sh-p.diam/2-2));
+   if(!shape29.active(q)&&!DW29.on(q))q.y=Math.min(p.y,Math.max(p.t+p.diam/2+2,p.h-2*p.t-q.sh-p.diam/2-2));
   }else if(!lower&&!side22&&(p.floor||p.side22)){
    q.sw=Math.min(90,p.w/4);q.sh=Math.min(105,p.h/3);q.px=p.w-p.t-(q.slot?q.sw/2+p.t:Bell29.width(q)/2)-8;q.py=p.h*.65
   }
@@ -906,6 +908,10 @@ function bindPorts(){
   if(conflict)return notify(conflict);
   const apply=()=>{
    sheet='model';replace(q);
+   if(p===q&&shape29.active(q)){
+     if(q.slot)notify((en?'Front slot · ':'Щель на фасаде · ')+round(q.sw)+' × '+round(q.sh)+' · L '+round(q.pl)+(en?' mm. Cutting requires CAD.':' мм. Раскрой в САПР.'));
+     else $('toast').hidden=true
+   }
    if(q.bend)showElbow();else if(k==='floor'||side22){xray=true;scene.xray(true);display()}
   };
   if(side22&&isElbow(p))return compareStraightSlot(q,apply);
