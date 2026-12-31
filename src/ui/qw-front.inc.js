@@ -193,12 +193,12 @@ const QwMirror23=(()=>{
  'use strict';
  const T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  const fail=(ru,en)=>{throw Error(T(ru,en))};
- function reflected(q){
+ function reflected(q,vertical=false){
    if(q.fold!=='qw'||q.horn||q.vent||q.bp22||q.activePR25||q.shape29||q.ortho27||q.solid18)
      fail('Нужен прямоугольный ЧВ.','A rectangular QW is required.');
    if(!q.free||q.flare==='rogozhin-v1')
-     fail('У шаблона нет зеркальной ориентации. Выберите свободный план и проверьте его отдельно.',
-       'Templates have no mirror orientation. Choose a free layout and check it separately.');
+     fail(vertical?'Поддерживается только свободный план ЧВ.':'У шаблона нет зеркальной ориентации. Выберите свободный план и проверьте его отдельно.',
+       vertical?'Only free QW layouts are supported.':'Templates have no mirror orientation. Choose a free layout and check it separately.');
    if(!DW29.eligible(q)||q.duo29||q.contour29||q.foam20||q.brace||q.mount!=='front')
      fail('Нужна одна круглая головка с наружным монтажом, без распорок и облицовки.',
        'Use a single round surface-mounted driver without braces or lining.');
@@ -208,6 +208,16 @@ const QwMirror23=(()=>{
        'Use a straight, L-shaped, serial or supported front-return path.');
    // Preserve endpoint order, inactive variants and the listener. Never
    // call normFree here: resizing or moving an opening is not a reflection.
+   // D28-02. The entire duct is extruded from t to H-t. Its mid-plane,
+   // XZ path and full-height mouth are invariant. The circular cut and
+   // the acoustic source both derive from the same wall-local centre.
+   if(vertical){
+     if(![q.y,q.h,q.diam,q.cut,q.t].every(Number.isFinite)||q.cut<=0||q.diam<q.cut||
+        Math.min(q.y,q.h-q.y)<q.t+q.diam/2-1e-9)
+       fail('Проверьте вырез и отступы фланца от крышки и дна.',
+         'Check the cutout and rim clearances at the lid and base.');
+     return {...q,y:mirrorQwX28(q.h,q.y)}
+   }
    const next=reflectQwDuct28(q);
    if(front){
      next.exitSide='front';
@@ -216,9 +226,9 @@ const QwMirror23=(()=>{
    FrontUIR3.reflectHead(next);
    return next
  }
- function verify(q,g,h){
+ function verify(q,g,h,vertical=false){
    const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-6;
-   const point=(a,b)=>close(a.x+b.x,q.w)&&close(a.z,b.z);
+   const point=(a,b)=>(vertical?close(a.x,b.x):close(a.x+b.x,q.w))&&close(a.z,b.z);
    if(!point(g.mouth,h.mouth)||!close(g.openWidth,h.openWidth)||!close(h.openWidth,q.exitW)||
       !['net','gross','length','tap'].every(k=>close(g[k],h[k]))||
       g.path.length!==h.path.length||!g.path.every((a,i)=>point(a,h.path[i]))||
@@ -236,11 +246,21 @@ const QwMirror23=(()=>{
        'Check the passage and driver tap. This path is not verified.');
    return g
  }
- function open(){
+ function elevation(q){
+   const side=DW29.side(q),w=side?q.d:q.w,h=q.h,t=q.t;
+   const mouth=DW29.key(q)===q.exitSide,exit=side?q.exitZ:q.exitX;
+   return '<svg viewBox="-8 -8 '+(w+16)+' '+(h+16)+'" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">'+
+     '<rect width="'+w+'" height="'+h+'"/>'+
+     '<path opacity=".5" d="M0 '+t+'H'+w+' M0 '+(h-t)+'H'+w+' M0 '+h/2+'H'+w+'" stroke-dasharray="9 5"/>'+
+     (mouth?'<rect x="'+(exit-q.exitW/2)+'" y="'+t+'" width="'+q.exitW+'" height="'+(h-2*t)+'" fill="#ef9d35" opacity=".65"/>':'')+
+     '<g transform="translate('+q.x+' '+q.y+')"><circle r="'+q.diam/2+'" stroke-dasharray="7 4"/>'+
+     '<circle r="'+q.cut/2+'" fill="#0caaa0" fill-opacity=".5"/><path d="M-12 0H12 M0 -12V12"/></g></svg>'
+ }
+ function open(vertical=false){
    const source=p;
    try{
-     const next=reflected(source),a=checked(source),b=checked(next);
-     verify(source,a,b);
+     const next=reflected(source,vertical),a=checked(source),b=checked(next);
+     verify(source,a,b,vertical);
      const r=solveModel(working(next),b);
      if(r?.wave?.engine!=='waveguide.qw/1'||!r.rows?.length||
         !r.rows.every(v=>[v.db,v.phase,v.z,v.air,v.exc].every(Number.isFinite)))
@@ -248,22 +268,32 @@ const QwMirror23=(()=>{
      const mm=T(' мм',' mm'),num=x=>T(fmt(x,2),x.toFixed(2))+mm;
      const face=k=>k==='front'?T('фасад','front'):k==='left'?T('слева','left'):T('справа','right');
      const card=(title,q,g)=>{
+       if(vertical)return '<div><b>'+title+'</b>'+elevation(q)+'<p>'+face(DW29.key(q))+' · Y '+num(q.y)+
+         '<br>'+T('Сверху / снизу ','Top / bottom ')+num(q.y-q.diam/2)+' / '+num(q.h-q.y-q.diam/2)+'</p></div>';
        const head=face(DW29.key(q))+(DW29.side(q)?' · Z ':' · X ')+num(q.x);
        const end=face(q.exitSide)+(q.exitSide==='front'?' · X '+num(q.exitX):' · Z '+num(q.exitZ));
        return '<div><b>'+title+'</b>'+FrontUIR3.mini(q,g)+'<p>'+T('Динамик','Driver')+' · '+head+
          '<br>'+T('Устье','Mouth')+' · '+end+'</p></div>'
      };
-     modal(T('Отразить слева направо','Mirror left to right'),'<div id="mirrorPreview23" class="rog3e" translate="no">'+
-       '<p>'+T('Вид сверху, фасад вверху. Бирюзовый — динамик, оранжевый — устье.',
-         'Top view, front at the top. Teal marks the driver, orange the mouth.')+'</p>'+
+     const same=vertical&&source.y===next.y;
+     const caption=vertical?T('Отразить сверху вниз','Mirror top to bottom'):T('Отразить слева направо','Mirror left to right');
+     const explanation=vertical?T('Стенка динамика. Y от верха корпуса. Зазоры от пунктирного края фланца до наружного верха и низа.',
+       'Driver wall. Y from the cabinet top. Gaps from the dashed rim to the outer top and bottom.')+
+       (DW29.side(source)?T(' Z от фасада вправо.',' Z increases rightward from the front.'):''):T('Вид сверху, фасад вверху. Бирюзовый — динамик, оранжевый — устье.',
+         'Top view, front at the top. Teal marks the driver, orange the mouth.');
+     modal(caption,'<div id="mirrorPreview23" class="rog3e" translate="no">'+
+       '<p>'+explanation+'</p>'+
        '<div class="rogPair">'+card(T('Сейчас','Current'),source,a)+card(T('После отражения','Mirrored'),next,b)+'</div>'+
-       '<p>'+T('Весь ЧВ, включая перегородки и вырезы. Длина по оси ','Entire QW including dividers and openings. Path ')+num(a.length)+
-       T('. Слушатель остаётся на месте. Вне оси АЧХ может измениться.','. The listener stays fixed. Off-axis response may change.')+'</p>'+
+       '<p>'+(vertical?T('Динамик и вырез отражаются по высоте. Перегородки и устье занимают всю внутреннюю высоту, план XZ сохраняется. Слушатель остаётся на месте.',
+         'Driver and cutout mirror vertically. Dividers and mouth span the full inside height, so the XZ plan stays unchanged. The listener stays fixed.'):
+         T('Весь ЧВ, включая перегородки и вырезы. Длина по оси ','Entire QW including dividers and openings. Path ')+num(a.length)+
+       T('. Слушатель остаётся на месте. Вне оси АЧХ может измениться.','. The listener stays fixed. Off-axis response may change.'))+'</p>'+
+       (same?'<p>'+T('Динамик посередине высоты. Изменений нет.','Driver at mid-height. No change.')+'</p>':'')+
        '<div class="rogPair"><button id="mirrorCancel23" class="outline">'+T('Отмена','Cancel')+'</button>'+
-       '<button id="mirrorApply23" class="primary">'+T('Отразить','Mirror')+'</button></div></div>');
+       '<button id="mirrorApply23" class="primary"'+(same?' disabled':'')+'>'+T('Отразить','Mirror')+'</button></div></div>');
      $('mirrorCancel23').onclick=()=>$('dialog').close();
      $('mirrorApply23').onclick=()=>{
-       if(p!==source||!$('dialog').open)return;
+       if(same||p!==source||!$('dialog').open)return;
        $('dialog').close();boxTab10='line';replace(next)
      }
    }catch(e){
@@ -275,8 +305,11 @@ const QwMirror23=(()=>{
    $('pane10_line').insertAdjacentHTML('afterbegin','<details class="group" id="transforms23" translate="no">'+
      '<summary><span lang="ru">Трансформации ЧВ</span><span lang="en">QW transforms</span></summary>'+
      '<button id="mirror23" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить слева направо</span>'+
-     '<span lang="en">Mirror left to right</span></button></details>');
-   $('mirror23').onclick=open
+     '<span lang="en">Mirror left to right</span></button>'+
+     '<button id="mirror24" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить сверху вниз</span>'+
+     '<span lang="en">Mirror top to bottom</span></button></details>');
+   $('mirror23').onclick=()=>open();
+   $('mirror24').onclick=()=>open(true)
  }
  return Object.freeze({reflected,verify,bind})
 })();
