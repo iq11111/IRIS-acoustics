@@ -45,13 +45,14 @@ const FrontUIR3=(()=>{
      return trial
    }catch(e){if(!quiet)notify(problem(e));return null}
  }
+ function reflectHead(q){
+     if(DW29.side(q))q.driverWall29=DW29.key(q)==='left'?'right':'left';
+     else q.x=mirrorQwX28(q.w,q.x)
+ }
  function reflect(source,withHead){
    const opt=F.read(source).opt;
    const q=F.design(source,{...opt,flip:!opt.flip});
-   if(withHead){
-     if(DW29.side(q))q.driverWall29=DW29.key(q)==='left'?'right':'left';
-     else q.x=mirrorQwX28(q.w,q.x)
-   }
+   if(withHead)reflectHead(q);
    return q
  }
  function sideReturn(source,side,width,gap){
@@ -67,6 +68,13 @@ const FrontUIR3=(()=>{
  function mini(q,g){
    const {w,d,t}=q;
    const line=(x,z,X,Z,color,size)=>'<line x1="'+x+'" y1="'+z+'" x2="'+X+'" y2="'+Z+'" stroke="'+color+'" stroke-width="'+size+'"/>';
+   // Analytic straight and L-shaped paths have a tap distance only.
+   let foot=g.tap29,arc=0;
+   for(let i=0;!foot&&i<g.segments.length;i++){
+     const len=g.segments[i].len,u=(g.tap-arc)/len,a=g.path[i],b=g.path[i+1];
+     if(u>=0&&u<=1)foot={x:a.x+u*(b.x-a.x),z:a.z+u*(b.z-a.z)};
+     arc+=len
+   }
    const mouth=g.mouth,front=F.has(q),h=q.exitW/2,ink='currentColor',s=Math.min(w,d)/85;
    const face=DW29.key(q),u=face==='front'?q.x:face==='right'?w:0,v=face==='front'?0:q.x;
    const r=face==='front'?q.diam/2:0,b=face==='front'?0:q.diam/2;
@@ -76,7 +84,7 @@ const FrontUIR3=(()=>{
     line(mouth.x-(front?h:0),mouth.z-(front?0:h),mouth.x+(front?h:0),mouth.z+(front?0:h),'#f18b35',2*t)+
     line(u-r,v-b,u+r,v+b,'#1ba897',2*t)+
     '<polyline fill="none" stroke="#2c99ce" stroke-width="'+s+'" points="'+g.path.map(a=>a.x+','+a.z).join(' ')+'"/>'+
-    '<circle fill="#1ba897" cx="'+g.tap29.x+'" cy="'+g.tap29.z+'" r="'+s*2+'"/></svg>'
+    '<circle fill="#1ba897" cx="'+foot.x+'" cy="'+foot.z+'" r="'+s*2+'"/></svg>'
  }
  function open(side){
    const source=p,front=side==='front',existing=F.has(source);
@@ -176,5 +184,99 @@ const FrontUIR3=(()=>{
      T('. Модель плоской волны. Местные потери на поворотах и экранирование корпусом не учтены.',
        '. Plane wave estimate. Local bend losses and cabinet shadowing are omitted.')+'</p></div>'
  }
- return Object.freeze({open,problem,issue,guard,resize,reflect,sync,cutNote,report})
+ return Object.freeze({open,problem,issue,guard,resize,reflect,reflectHead,mini,sync,cutNote,report})
+})();
+
+// D28-01. The local horizontal coordinate of a side-mounted driver is Z.
+// A free plan stores physical endpoints. Templates have no handedness bit.
+const QwMirror23=(()=>{
+ 'use strict';
+ const T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+ const fail=(ru,en)=>{throw Error(T(ru,en))};
+ function reflected(q){
+   if(q.fold!=='qw'||q.horn||q.vent||q.bp22||q.activePR25||q.shape29||q.ortho27||q.solid18)
+     fail('Нужен прямоугольный ЧВ.','A rectangular QW is required.');
+   if(!q.free||q.flare==='rogozhin-v1')
+     fail('У шаблона нет зеркальной ориентации. Выберите свободный план и проверьте его отдельно.',
+       'Templates have no mirror orientation. Choose a free layout and check it separately.');
+   if(!DW29.eligible(q)||q.duo29||q.contour29||q.foam20||q.brace||q.mount!=='front')
+     fail('Нужна одна круглая головка с наружным монтажом, без распорок и облицовки.',
+       'Use a single round surface-mounted driver without braces or lining.');
+   const front=q.exitSide==='front';
+   if(!Array.isArray(q.boards)||!front&&(!['left','right'].includes(q.exitSide)||!qwLayout26(q)))
+     fail('Поддерживаются прямой ход, Г-канал, змейка и проверенный фасадный возврат.',
+       'Use a straight, L-shaped, serial or supported front-return path.');
+   // Preserve endpoint order, inactive variants and the listener. Never
+   // call normFree here: resizing or moving an opening is not a reflection.
+   const next=reflectQwDuct28(q);
+   if(front){
+     next.exitSide='front';
+     next.exitX=mirrorQwX28(q.w,q.exitX)
+   }
+   FrontUIR3.reflectHead(next);
+   return next
+ }
+ function verify(q,g,h){
+   const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-6;
+   const point=(a,b)=>close(a.x+b.x,q.w)&&close(a.z,b.z);
+   if(!point(g.mouth,h.mouth)||!close(g.openWidth,h.openWidth)||!close(h.openWidth,q.exitW)||
+      !['net','gross','length','tap'].every(k=>close(g[k],h[k]))||
+      g.path.length!==h.path.length||!g.path.every((a,i)=>point(a,h.path[i]))||
+      g.segments.length!==h.segments.length||!g.segments.every((a,i)=>
+        close(a.len,h.segments[i].len)&&close(a.area,h.segments[i].area)))
+     fail('После отражения изменился путь, проход или точка подключения. Проект сохранён без изменений.',
+       'The path, opening or driver tap would change. The project is unchanged.')
+ }
+ function checked(q){
+   const why=DW29.problem(q);
+   if(why)throw Error(T(why,'Check the driver fit, rim, divider and motor clearances.'));
+   const g=projectLine(q);
+   if(g.error||!g.segments.length||WaveProject.exclusion(q,g))
+     fail('Проверьте проход и точку подключения. Трасса не подтверждена.',
+       'Check the passage and driver tap. This path is not verified.');
+   return g
+ }
+ function open(){
+   const source=p;
+   try{
+     const next=reflected(source),a=checked(source),b=checked(next);
+     verify(source,a,b);
+     const r=solveModel(working(next),b);
+     if(r?.wave?.engine!=='waveguide.qw/1'||!r.rows?.length||
+        !r.rows.every(v=>[v.db,v.phase,v.z,v.air,v.exc].every(Number.isFinite)))
+       fail('Не удалось проверить расчёт ЧВ.','The QW result could not be verified.');
+     const mm=T(' мм',' mm'),num=x=>T(fmt(x,2),x.toFixed(2))+mm;
+     const face=k=>k==='front'?T('фасад','front'):k==='left'?T('слева','left'):T('справа','right');
+     const card=(title,q,g)=>{
+       const head=face(DW29.key(q))+(DW29.side(q)?' · Z ':' · X ')+num(q.x);
+       const end=face(q.exitSide)+(q.exitSide==='front'?' · X '+num(q.exitX):' · Z '+num(q.exitZ));
+       return '<div><b>'+title+'</b>'+FrontUIR3.mini(q,g)+'<p>'+T('Динамик','Driver')+' · '+head+
+         '<br>'+T('Устье','Mouth')+' · '+end+'</p></div>'
+     };
+     modal(T('Отразить слева направо','Mirror left to right'),'<div id="mirrorPreview23" class="rog3e" translate="no">'+
+       '<p>'+T('Вид сверху, фасад вверху. Бирюзовый — динамик, оранжевый — устье.',
+         'Top view, front at the top. Teal marks the driver, orange the mouth.')+'</p>'+
+       '<div class="rogPair">'+card(T('Сейчас','Current'),source,a)+card(T('После отражения','Mirrored'),next,b)+'</div>'+
+       '<p>'+T('Весь ЧВ, включая перегородки и вырезы. Длина по оси ','Entire QW including dividers and openings. Path ')+num(a.length)+
+       T('. Слушатель остаётся на месте. Вне оси АЧХ может измениться.','. The listener stays fixed. Off-axis response may change.')+'</p>'+
+       '<div class="rogPair"><button id="mirrorCancel23" class="outline">'+T('Отмена','Cancel')+'</button>'+
+       '<button id="mirrorApply23" class="primary">'+T('Отразить','Mirror')+'</button></div></div>');
+     $('mirrorCancel23').onclick=()=>$('dialog').close();
+     $('mirrorApply23').onclick=()=>{
+       if(p!==source||!$('dialog').open)return;
+       $('dialog').close();boxTab10='line';replace(next)
+     }
+   }catch(e){
+     modal(T('Отражение недоступно','Mirror unavailable'),'<p id="mirrorIssue23" role="alert" translate="no"></p>');
+     $('mirrorIssue23').textContent=FrontUIR3.problem(e)
+   }
+ }
+ function bind(){
+   $('pane10_line').insertAdjacentHTML('afterbegin','<details class="group" id="transforms23" translate="no">'+
+     '<summary><span lang="ru">Трансформации ЧВ</span><span lang="en">QW transforms</span></summary>'+
+     '<button id="mirror23" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить слева направо</span>'+
+     '<span lang="en">Mirror left to right</span></button></details>');
+   $('mirror23').onclick=open
+ }
+ return Object.freeze({reflected,verify,bind})
 })();

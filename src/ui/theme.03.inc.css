@@ -42,6 +42,12 @@
 #cutoffGuide28{display:inline-block;background:none;padding:0;margin:0;border:0;border-radius:0;min-height:0;height:auto;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
 #cutoffGuide28[data-notice=yes]::after{content:' ⚠';color:var(--orange,#ce681e)}
 #cutoffGuide28:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#transforms23 summary{cursor:pointer;font-size:13px;font-weight:650;padding:7px 0}
+#transforms23 button{margin-top:5px;white-space:normal}
+html[lang=en] #transforms23 [lang=ru],html:not([lang=en]) #transforms23 [lang=en]{display:none}
+#mirrorPreview23 .rogPair>*{min-width:0}
+#mirrorPreview23 svg{display:block;width:100%;height:clamp(100px,26vh,190px);margin-top:6px;background:var(--soft);border-radius:6px}
+
 #qwOutlet28 .qwPair28:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #qwOutlet28 .qwPair28:has([data-qw-exit]){grid-template-columns:repeat(3,minmax(0,1fr))}
 #qwPreviewR3:not(:empty){display:grid;grid-template-columns:minmax(84px,1fr) 1.4fr;align-items:center;gap:10px;margin:10px 0;padding:10px;border-radius:8px;background:var(--soft)}

@@ -241,10 +241,7 @@ function qwOutletBind28(){
    const q=normFree(reflectQwDuct28(p));
    if(q.exitSide!==side||Math.abs(q.exitW-p.exitW)>.02||Math.abs(q.exitZ-p.exitZ)>.02)
      throw Error('Нельзя отразить устье без изменения сечения. Проверьте примыкания.');
-   if($('qwWithHead28').checked){
-     if(DW29.side(p))q.driverWall29=DW29.key(p)==='left'?'right':'left';
-     else q.x=mirrorQwX28(p.w,p.x)
-   }
+   if($('qwWithHead28').checked)FrontUIR3.reflectHead(q);
    return q
    })
  };
@@ -296,6 +293,7 @@ function qwPick26(n){
 }
 function qwBind26(){
  if(p.fold!=='qw'||!$('pane10_line'))return;
+ QwMirror23.bind();
  if(Rogozhin3e.has(p)){RogUI.launch();return}
  $('pane10_line').insertAdjacentHTML('afterbegin','<section class="group" id="qwBox26"><h3>Число ходов ЧВ</h3>'+
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+
