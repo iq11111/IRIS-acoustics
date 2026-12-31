@@ -7,6 +7,7 @@ assert.deepEqual(versions,{acorn:'8.15.0',scope:'8.4.0'});
 const core=require('./independence.cjs');
 const extras=[
  ['plate-dkt','PlateDKT29',[]],
+ ['../geometry/panel-response-r30','PanelResponseR30',[]],
  ['../geometry/panel-shell-r29','WallShellR29',[]],
  ['../geometry/hardware-order','HardwareOrder29',[]],
  ['../geometry/rogozhin','Rogozhin3e',[]],

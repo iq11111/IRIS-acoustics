@@ -220,6 +220,7 @@ def public_files():
         "tests/box-turn-r25.cjs", "tests/box-turn-r25.py", "tests/box-turn-r25.json",
         "tests/locale-r28.cjs", "tests/locale-r28.py",
         "tests/panel-shell-r29.cjs", "tests/panel-shell-r29.py", "tests/panel-shell-r29.json",
+        "tests/panel-response-r30.cjs", "tests/panel-response-r30.py",
         "tests/array-turn-r27.cjs", "tests/array-turn-r27.json", "tests/array-turn-r27.py",
         "tests/qw-path-r26.cjs", "tests/qw-path-r26.py",
         "tests/multi-r13.py", "tests/multi-r13.cjs",

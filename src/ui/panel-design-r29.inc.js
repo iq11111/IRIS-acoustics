@@ -73,6 +73,39 @@ const PanelDesign29=(()=>{
      [left*1000-4,g.lo[0]*1000-4,(g.hi[2]-left)*1000+8,g.outer[0]*1000+8].join(' ')+'">'+body+
      '<path d="M'+left*1000+' '+x*1000+'H'+g.hi[2]*1000+'" stroke="#8095ab" stroke-dasharray="6 5"/></svg>'
  }
+ // Geometry, mass and the plate reference are derived only on refresh.
+ function response30(g,face,raw,illustrate){
+   const T=k=>irisLanguage.term('plate.'+k);
+   const r=PanelResponseR30.evaluate(g,face,raw,{support:'SSSS',illustrate});
+   const unit=irisLanguage.term('unit.mm'),kg=T('kg');
+   const value=(x,d=3)=>x>0&&x<10**(-d)?N(x/10**Math.floor(Math.log10(x)),3)+'e'+Math.floor(Math.log10(x)):N(x,d);
+   const cell=(k,x,u,ref)=>'<div><small>'+T(k)+'</small><b data-result30="'+k+'">'+value(x)+' '+u+'</b>'+
+     (ref>0&&x!==ref?' <span>×'+value(x/ref,4)+'</span>':'')+'</div>';
+   const title='<b>'+T('heading')+' · '+L(face)+'</b>';
+   let html=title;
+   if(r.rho_kg_m3>0){
+     html+=' <small>ρ '+N(r.rho_kg_m3,5)+' '+T('density')+
+       (r.E_Pa?' · E '+N(r.E_Pa/1e9,6)+' '+T('gpa')+' · ν '+N(r.nu,6):'')+'</small>'+
+       '<div class="cells30">'+cell('plate',r.panel_kg,kg)+cell('shell',r.shell_kg,kg)+
+       (r.ring_kg>0?cell('ring',r.ring_kg,kg):r.rebateRemoved_kg>0?cell('rebate',r.rebateRemoved_kg,kg):'')+
+       '</div><small>'+T('massNote')+'</small>'
+   }
+   if(r.E_Pa){
+     html+='<div class="span30">'+T('span')+' '+mm(r.a_m)+' × '+mm(r.b_m)+' '+unit+' · t '+mm(r.t_m)+' '+unit+'</div>';
+     if(r.conditional)html+='<small>'+T('conditional')+'</small><button type="button" id="assume30" aria-pressed="'+illustrate+'">'+
+       (illustrate?T('stop'):T('assume'))+'</button>';
+     if(r.D_Nm){
+       const ref=r.reference;
+       html+='<div class="cells30">'+cell('d',r.D_Nm,T('nm'),ref?.D_Nm)+
+         (r.f11_Hz?cell('f',r.f11_Hz,irisLanguage.term('unit.hz'),ref?.f11_Hz):'')+
+         (r.centre_m?cell('w',r.centre_m*1e9,T('nano'),ref?.centre_m*1e9):'')+'</div>';
+       if(ref&&r.t_m!==raw.t/1000)html+='<small>'+T('versus')+' '+N(raw.t)+' '+unit+'</small>'
+     }
+     html+='<small>'+T('basis')+'</small>'
+   }
+   if(r.reason&&r.reason!=='confirm')html+='<div class="reason30">'+T(r.reason)+'</div>';
+   return html
+ }
  const css=`
  #shell29{box-sizing:border-box;width:min(820px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;background:#f6fafc;color:#163348;padding:18px;border:0;border-radius:16px;font:14px/1.4 system-ui}
  #shell29::backdrop{background:#081827bd}
@@ -89,6 +122,13 @@ const PanelDesign29=(()=>{
  #shell29 .stats29{line-height:1.65;font-variant-numeric:tabular-nums}
  #shell29 [role=alert]{color:#9a380e;font-weight:600}
  #shell29 svg *{vector-effect:non-scaling-stroke}
+ #shell29 #response30{margin-bottom:10px;padding:12px;background:#eaf4f6;border:1px solid #bed8dd;border-radius:10px}
+ #shell29 #response30 .cells30{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px;margin:6px 0;font-variant-numeric:tabular-nums}
+ #shell29 #response30 .cells30>div{background:white;border-radius:6px;padding:5px 8px}
+ #shell29 #response30 .cells30 span{color:#006b67;font-size:13px;white-space:nowrap}
+ #shell29 #response30 .span30{border-top:1px solid #bed8dd;margin:7px 0 3px;padding-top:6px;font-weight:600}
+ #shell29 #response30 .reason30{color:#864011;margin-top:5px}
+ #shell29 #assume30{margin:5px 0;color:#006763}
  #shell29 [hidden]{display:none}
  @media(max-width:620px){#shell29{padding:10px}#shell29 .panes29{grid-template-columns:1fr}#shell29 #plan29{display:none}#shell29 #preview29 svg{height:135px!important}}
  `;
@@ -124,11 +164,21 @@ const PanelDesign29=(()=>{
      '<small id="inherit29"></small><label>'+L('thick')+'<input type="text" inputmode="decimal" autocomplete="off" id="wallValue29"></label>'+
      '<div class="bar29">'+btn('Apply','apply',true)+btn('Reset','reset')+cancel('Cancel')+'</div>'+
      '<div id="wallError29" role="alert"></div><div id="wallStats29" aria-live="polite" class="stats29"></div></div></div>'+
+     '<div id="response30" aria-live="polite"></div>'+
      '<small>'+L('limit')+'</small><footer>'+btn('Save','save',true)+btn('Exit','return')+'</footer>'+
      '<div hidden id="wallConfirm29"><b>'+L('changed')+'</b><div class="bar29">'+btn('Discard','leave')+cancel('Stay')+'</div></div>';
    document.body.append(d);
    $('designName29').textContent=L('base')+' · '+q.project;
    const err=$('wallError29'),input=$('wallValue29'),menu=$('wallFace29');
+   let illustrate=false;
+   function showPlate(g){
+     $('response30').innerHTML=response30(g,face,base.params,illustrate);
+     const b=$('assume30');
+     if(b)b.onclick=()=>{
+       illustrate=!illustrate;showPlate(g);
+       $('assume30').focus({preventScroll:true})
+     }
+   }
    function refresh(){
      pending=false;err.textContent='';$('wallConfirm29').hidden=true;
      const g=model(overrides),s=g.seat;
@@ -141,6 +191,7 @@ const PanelDesign29=(()=>{
      $('inherit29').textContent=L('common')+' '+N(q.t)+unit+' · '+L(Object.hasOwn(overrides,face)?'custom':'inherited');
      $('wallUndo29').disabled=!past.length;$('wallRedo29').disabled=!future.length;
      $('wallReset29').disabled=!Object.hasOwn(overrides,face);
+     showPlate(g);
      const stats=$('wallStats29');
      const seat=s.ring?L('ring')+' '+mm(s.ring)+unit:s.rebate?L('rebate')+' '+mm(s.rebate)+unit:L('flush');
      stats.innerHTML='<b>'+L('outside')+'</b><br>'+dims(g.outer)+'<br>'+L('inside')+' · '+dims(g.inside)+
