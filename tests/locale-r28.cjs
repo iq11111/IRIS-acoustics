@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,209);
+ assert.equal(r.keys.length,222);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -27,6 +27,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  for(const m of read('src/ui/driver-row-r37.inc.js').matchAll(/(?<!\.)\bT\('([a-z]+)'/g))keys.add('row.'+m[1]);
  for(const m of (read('src/ui/driver-guides-r35.inc.js')+read('src/ui/drawing-drag-r34.inc.js')).matchAll(/PipeGuides38\.T\('([a-z]+)'/g))keys.add('pipe.'+m[1]);
  for(const m of read('src/ui/pipe-guides-r38.inc.js').matchAll(/(?<!\.)\bT\('([a-z]+)'/g))keys.add('pipe.'+m[1]);
+ for(const m of read('src/ui/rib-guides-r39.inc.js').matchAll(/(?<!\.)\bT\('([a-z]+)'/g))keys.add('rib.'+m[1]);
  const panel=read('src/ui/panel-design-r29.inc.js');
  const sheets=read('src/ui/panel-print-r33.inc.js');
  for(const m of sheets.matchAll(/\bA\('([a-z]+)'/g))keys.add('sheet.'+m[1]);

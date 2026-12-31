@@ -779,7 +779,8 @@ function slotControls(){
  };
  return group('Порт фазоинвертора',(shape29.active(p)?facetSelection(p,true):'')+'<nav class="seg portKinds portTypes" aria-label="Расположение порта" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px"><button id="tube" class="'+(!p.slot?'active':'')+'">Труба</button><button id="slot" class="'+(p.slot&&!p.floor&&!p.side22?'active':'')+'">Щель</button><button id="floor" class="'+(p.floor&&!p.bend?'active':'')+'">По дну</button><button id="elbow" class="'+(p.bend?'active':'')+'" title="Канал с поворотом на 90°">Г-порт</button>'+btn('sideLeft22',p.bend?'Прямая слева':'Слева',p.side22==='left')+btn('sideRight22',p.bend?'Прямая справа':'Справа',p.side22==='right')+'</nav><p id="ductScope3c" translate="no" hidden></p>'+(p.side22?'<p>Вертикальная щель вдоль '+(p.side22==='left'?'левой':'правой')+' стенки. Канал прямой. Для канала с поворотом выберите Г-порт.</p>':'')+elbowControls(p)+volumeButton()+(p.slot?bevelControls():'')+
  (p.slot?'<div id="ribCard"></div>'+plateEditor29.card()+'<div class="row"><button id="ribBtn" class="full '+(p.rib?'on':'outline')+'">'+(p.rib?(two?'− Убрать рёбра':'− Убрать ребро'):'+ Ребро жёсткости')+'</button><button class="full outline" id="stiffBtn">Прогиб</button></div>'+
- (p.rib?'<div class="ribBox">'+mode+upChoice()+fieldsRib()+'<button class="full outline" id="centerRib">'+(two?'Равные просветы':'По центру')+'</button>'+
+ (p.rib?'<div class="ribBox">'+mode+upChoice()+fieldsRib()+
+ '<div id="guides39" translate="no"><button type="button" id="mirror39" class="full" hidden></button><small id="hint39"></small><p id="flow39"></p></div>'+'<button class="full outline" id="centerRib">'+(two?'Равные просветы':'По центру')+'</button>'+
  (p.bend?'<p id="ribFit29" aria-live="polite"></p>':'')+
  (!p.bend||p.ribH!==a.reach?'<button class="full" id="joinRib"></button>':'')+
  (p.bend?'<p>Бирюзовая точка двигает ребро поперёк прохода. Размер меняется вместе со щелью.</p></div>':
@@ -955,6 +956,7 @@ function bindPorts(){
 }
 let rigidity=null;
 function syncRoute26(){
+ RibGuides39.sync();
  const root=$('route26');if(!root)return;
  if(shape29.active(p)){
   root.dataset.value='';

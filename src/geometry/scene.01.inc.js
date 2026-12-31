@@ -4291,7 +4291,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       g.fillStyle='#fff';g.fillText(label,x,y,w-10);
     }
     const fp=(x,y)=>P(x,y,-separation);
-    if(hot&&front&&!diameterDrag16()&&target!=='slotMove29'&&target!=='length'&&target!=='elbow'&&!target.startsWith('bevel')){
+    if(hot&&front&&drag?.type!=='rib39'&&!diameterDrag16()&&target!=='slotMove29'&&target!=='length'&&target!=='elbow'&&!target.startsWith('bevel')){
       const [u,v]=fp(px,py-(slot?sh:Tube29.height(current)+Bell29.extra(current))*.5);
       const rib=fins().find(f=>target===f.key||target===f.tip);
       if(rib&&view.magnet&&drag){
@@ -4532,7 +4532,15 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const at=(u,v)=>[o[0]+a*u+c*v,o[1]+b*u+d*v];
     const center=at(x,y);
     g.save();
-    for(const rad of [r,cut]){
+    if(out.plates){
+      for(const plate of out.plates){
+        g.beginPath();
+        for(const pt of plate)g.lineTo(...at(...pt));
+        g.closePath();g.fillStyle=why?'#e82b22bb':'#00a8b8cc';g.fill();
+        g.strokeStyle='#fff';g.lineWidth=4;g.stroke();
+        g.strokeStyle=why?'#b52b13':'#005579';g.lineWidth=2;g.stroke()
+      }
+    }else for(const rad of [r,cut]){
       g.beginPath();
       for(let j=0;j<=80;j++){
         const t=tau*j/80,z=at(x+rad*Math.cos(t),y+rad*Math.sin(t));
@@ -4613,6 +4621,16 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       render();return;
     }
 
+    if(target==='ribX'||target==='ribX2'){
+      const session35=canvas.risRib39?.(target);
+      if(session35){
+        const wall='front',origin=position(e);
+        const [u,v]=PR25.project(current,wall,P,separation).uv(origin);
+        drag={type:'rib39',target,id:e.pointerId,wall,origin,session35,
+          du:u-current[target],dv:v-current[target]};
+        canvas.setPointerCapture(e.pointerId);canvas.style.cursor=mouseStyle(target);render();return
+      }
+    }
     if(target==='slotMove29'){
       drag={type:'slot29',target,id:e.pointerId,origin:position(e),wall:duct29.face,valid:true};
       canvas.risElbow29(null,null,null,'start');
@@ -4684,6 +4702,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
 
     if(drag.type==='facet29'){moveFacet29(e);return}
     if(drag.type==='slot29'){moveSlot29(e);return}
+    if(drag.type==='rib39'){
+      if(!drag.moved&&position(e).every((v,i)=>Math.abs(v-drag.origin[i])<1))return;
+      drag.moved=true;previewHead35(e);render();return
+    }
     if(drag.type==='head29'){
       const pt=position(e);
       if(!drag.moved&&Math.hypot(pt[0]-drag.origin[0],pt[1]-drag.origin[1])<3)return;
@@ -4792,7 +4814,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       drag=null;hover=false;canvas.style.cursor='grab';
       canvas.risElbow29(null,null,null,commit?'end':'cancel');render();return
     }
-    if(drag.type==='pipe38'){
+    if(drag.type==='pipe38'||drag.type==='rib39'){
       const d=drag;
       if(d.moved&&e.type==='pointerup')previewHead35(e);
       drag=null;hover=false;canvas.style.cursor='grab';

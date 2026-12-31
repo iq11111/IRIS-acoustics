@@ -214,7 +214,20 @@
       "pipe.bad": "Проверьте границы панели и зазоры до мотора, фланцев и труб.",
       "pipe.motor": "Труба пересекает габарит мотора или вентиляции.",
       "pipe.invalid": "Проверьте настройку и монтаж всех труб.",
-      "pipe.magnet": "Магнит на панели для труб и доступных головок. Ctrl временно отключает привязки."
+      "pipe.magnet": "Магнит на панели для труб и доступных головок. Ctrl временно отключает привязки.",
+      "rib.mirror": "Зеркальная пара в 3D",
+      "rib.hint": "Тяните бирюзовую точку на ребре. Ctrl снимает магнит. Числа вводятся отдельно.",
+      "rib.limit": "Для направляющих нужен прямой фасадный канал с рёбрами на весь просвет, без скруглений и препятствий.",
+      "rib.air": "Проходы",
+      "rib.rib": "Ребро",
+      "rib.link": "Пара",
+      "rib.stop": "Нужен просвет ≥ 0,1 мм у каждой грани",
+      "rib.bad": "Проверьте геометрию щели и её выход",
+      "rib.snap": "Магнит",
+      "rib.litre": "л",
+      "rib.area": "см²",
+      "rib.unit": "мм",
+      "rib.gap": "Просветы"
     }
   },
   {
@@ -432,7 +445,20 @@
       "pipe.bad": "Check the panel edges, motor, rim and tube clearances.",
       "pipe.motor": "Tube intersects the motor or vent envelope.",
       "pipe.invalid": "Check tuning and mounting of all tubes.",
-      "pipe.magnet": "Panel guides for tubes and supported drivers. Hold Ctrl to bypass snapping."
+      "pipe.magnet": "Panel guides for tubes and supported drivers. Hold Ctrl to bypass snapping.",
+      "rib.mirror": "Mirror pair in 3D",
+      "rib.hint": "Drag the turquoise grip on a rib. Ctrl bypasses snapping. Numeric inputs stay independent.",
+      "rib.limit": "Guides require a straight front slot with full dividers, clear of obstructions, without lip shaping.",
+      "rib.air": "Passages",
+      "rib.rib": "Rib",
+      "rib.link": "Pair",
+      "rib.stop": "Each clear gap must be ≥ 0.1 mm",
+      "rib.bad": "Check slot geometry and outlet clearance",
+      "rib.snap": "Snap",
+      "rib.litre": "L",
+      "rib.area": "cm²",
+      "rib.unit": "mm",
+      "rib.gap": "Clear gaps"
     }
   }
 ]

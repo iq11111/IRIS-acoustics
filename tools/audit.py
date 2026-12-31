@@ -225,6 +225,7 @@ def public_files():
         "tests/drawing-drag-r34.py", "tests/driver-guides-r35.py", "tests/driver-guides-r35.cjs",
         "tests/driver-row-r37.py", "tests/driver-row-r37.cjs",
         "tests/pipe-guides-r38.py", "tests/pipe-guides-r38.cjs",
+        "tests/rib-guides-r39.py", "tests/rib-guides-r39.cjs",
         "tests/driver-spacing-r36.py", "tests/driver-spacing-r36.cjs",
         "tests/vented-panels-r31.cjs", "tests/vented-panels-r31.py",
         "tests/panel-response-r30.cjs", "tests/panel-response-r30.py",
