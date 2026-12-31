@@ -919,7 +919,13 @@ const RISSceneSolids=(()=>{
     if(horn){
       include(0,horn.r0);include(-horn.chamber,horn.r1);include(horn.end-sep,horn.r2*1.04);
     }else if(assembly?.paired){
-      for(const [z,r] of assembly.bounds)include(z-sep,r);
+      for(const [z,r] of assembly.bounds){
+        if(!DW29.sidePair(p)){include(z-sep,r);continue}
+        const x=DW29.key(p)==='left'?z-sep:p.w-z+sep;
+        lo[0]=Math.min(lo[0],x);hi[0]=Math.max(hi[0],x);
+        lo[1]=Math.min(lo[1],p.y-r);hi[1]=Math.max(hi[1],p.y+r);
+        lo[2]=Math.min(lo[2],p.x-r);hi[2]=Math.max(hi[2],p.x+r)
+      }
     }
     const u=Math.hypot(hi[0]-lo[0],hi[2]-lo[2]),v=Math.hypot(u,hi[1]-lo[1]);
     const gutter=lid?Math.min(52,W*.065):0,reserve=lid?Math.hypot(p.w,p.d):0;
@@ -3475,7 +3481,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const eye=[sa*ce,-se,-ca*ce],tz=eye[n]*PR25.dirs[f][n],tu=eye[u],tv=eye[v],co=Math.hypot(tz,tu)||1e-8;
       const axes=[A,B,C],local=(x,y,z)=>P(...PR25.pos(current,{face:f,u:x,v:y},separation-z));
       const m=RISSceneSolids.assembly(q,mount,g,local,axes[u],axes[v],tz/co,tu/co,co,-tv,0,hot,cut||!!view.wire);
-      const pivot={inside(){g.save();g.translate(...C.map(z=>z*separation));m.inside();g.restore()},outside(){},paint(){
+      const pivot={behind(){if(mount.paired&&tz<=.0001)m.outside(()=>{})},inside(){g.save();g.translate(...C.map(z=>z*separation));m.inside();g.restore()},outside(){},paint(){
         if(tz<=.0001)return;
         m.outside(()=>{if(!paintPiston?.(g,q,diam/2,scale,Math.min(3,window.devicePixelRatio||1),tz/co,tu/co,co,-tv,hot))speaker(diam/2,false)})
       }};
@@ -3512,6 +3518,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     function showRibs(near){
       for(const rib of ribs)if(rib.near===near)rib.paint();
     }
+    if(mount.paired)pivots29.forEach(m=>m.behind());
     if(!shaped&&!activeHorn&&ca<=.001)translated(()=>{driver.outside(cone);for(const d of others21)d.outside(cone)});
     if(activeHorn&&ca<=0)translated(()=>drawHorn(activeHorn));
     if(globalThis.irisShape29?.active(current)){
@@ -4481,6 +4488,8 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const piHit=pickPr25(e);if(piHit)return piHit;
     const handle=hitHandle(e);
     if(handle)return handle;
+    // Pairs use the staged wall dialog. Never project a side drag onto the front.
+    if(DW29.sidePair(current))return false;
     if(DW29.any(current))for(const [i,d] of Drivers29.all(current).entries()){
       const f=DW29.key(d);if(facing25(f)<=.05)continue;
       const [u,v]=PR25.project(current,f,P,separation).uv(position(e));

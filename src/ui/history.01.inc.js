@@ -48,7 +48,7 @@ function initHistory22(){
  document.addEventListener('pointerdown',e=>{if(e.target.matches('canvas'))group22=e.target},true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{if(group22?.tagName==='CANVAS')setTimeout(()=>{if(group22?.tagName==='CANVAS')group22=null},60)},true)
 }
-function replace(q,newProject=false,setupView=null){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q)}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
+function replace(q,newProject=false,setupView=null){if(q.activePR25&&(q.vent||q.horn||q.bp22||q.fold))q.activePR25=false;try{syncDriverVolume(q);if(DW29.sidePair(q)){const why=Isobaric29.issue(q);if(why)throw Error(why)}}catch(e){notify(e.message);return}if(DW29.any(q)&&(!DW29.any(p)||Drivers29.distributed(q)&&!DW29.problem(p))&&DW29.problem(q))return notify(DW29.problem(q));if(q.vent&&!fitPort(q))return notify('Щель не помещается');
  // A stored R2 variant retains its own opening. Never carry a QW-only
  // aperture over to an unrelated alignment created from these parameters.
  if(q.exitSide==='front'&&q.fold!=='qw'&&p.exitSide==='front'&&!newProject){
@@ -79,7 +79,7 @@ function slopeFieldsR11(prefix){
 }
 function changeTab(k){if(sheet==='walls')sheet='model';if(k==='cool'){driverTab9='cool';k='speaker'}tab=k;view.draw=false;view.cool=k==='speaker'&&driverTab9==='cool';editor();display();syncTab20(tab)}
 function headReset29(){
- if(p.ortho27||DW29.key(p)==='front'||DW29.eligible(p))return;
+ if(DW29.sidePair(p)||p.ortho27||DW29.key(p)==='front'||DW29.eligible(p))return;
  p={...p,driverWall29:'front',x:p.w/2,y:p.h/2};
  notify('Для выбранной конструкции динамик возвращён на фасад. Проверьте посадку.')
 }
@@ -146,7 +146,7 @@ function editor(){
     label.textContent=irisLanguage.term('guide.precise');
     target40.append(label);host.append(target40)
   }
-  target40.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">'+(DW29.side(p)?'По Z':'По X')+'</button><button class="outline" id="centerY">По Y</button></div>');
+  target40.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">'+((DW29.side(p)||DW29.sidePair(p))?'По Z':'По X')+'</button><button class="outline" id="centerY">По Y</button></div>');
   $('driverCenter').onclick=()=>centerDriver('xy');$('centerX').onclick=()=>centerDriver('x');$('centerY').onclick=()=>centerDriver('y')
  }
  if(tab==='box'&&p.fold==='bh')$('enclosure').insertAdjacentHTML('afterend','<p id="bhNote29">Свёрнутый тыловой рупор. Как у ЧВ, сверху видны повороты канала. За динамиком расположена задняя камера, дальше идут горло и канал к устью. В исходной схеме сечение ступенчато растёт. При ручной перестройке проверьте сечения.</p>');
@@ -223,6 +223,10 @@ function editor(){
     if(adjusted.vent&&Bell29.any(adjusted)&&['x','y','px','py','w','h','d','t','pd','ph29','pl','diam','depth','cut'].includes(k)){
      const why=BellUI29.issue(adjusted);
      if(why){el.setCustomValidity(why);return}
+    }
+    if(DW29.sidePair(adjusted)){
+     const why=Isobaric29.issue(adjusted);
+     if(why){el.setCustomValidity(why);notify(why);return}
     }
     if(DW29.any(adjusted)&&DW29.problem(adjusted)&&!DW29.problem(p)){
      const reason=DW29.problem(adjusted);el.setCustomValidity(reason);notify(reason);return

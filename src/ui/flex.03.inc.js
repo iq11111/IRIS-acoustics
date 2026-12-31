@@ -362,6 +362,7 @@ function shapeFrom9(r,box){
   equalPower:!!r?.equalPower,speed:r?.speed||p.speed,rt60:r?.rt60??.4,f:60,z:listener.z,quality:0,compare:false,floor:null})
 }
 function spaceSource14(){
+ if(DW29.sidePair(p))throw Error('Для боковой пары недоступен фронтальный эталон среды / Front room reference unavailable for a side pair.');
  // Compute each frequency directly, including phase and port cancellation.
  const input={...p,dist:1,angle:0},q=working(input,ventClearance(input)),g=projectLine(input);
  let stock;

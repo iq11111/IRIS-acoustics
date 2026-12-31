@@ -35,7 +35,20 @@ const DW29=(()=>{
    return ''
  }
  const eligible=q=>(!q.fold||q.fold==='qw'&&(key(q)==='front'||q.free&&['left','right'].includes(key(q))))&&!q.horn&&!q.bp22&&!q.activePR25&&!q.ortho27&&!q.shape29&&(!q.twin21||!q.fold)&&(!q.isobaric||q.isobaric==='single')&&!q.stiffeners?.length;
- const on=q=>!!q&&key(q)!=='front'&&eligible(q);
+ // Keep generic cross-edge placement single-only. A pair needs an explicit
+ // listener check and a separate transaction for the two motors.
+ const sidePair=q=>!!q&&['series','parallel'].includes(q.isobaric)&&['left','right'].includes(key(q));
+ function pairFrame(q){
+  // mm, origin at top left of front. Positive local depth runs towards rear
+  // on BOTH sides. Listener remains referenced to the centre of the front.
+  const sign=key(q)==='left'?-1:1,a=q.angle*Math.PI/180,R=1000*q.dist;
+  const plane=q.isoGap+2*q.flange,tip=plane+q.driverDepth;
+  const axial=sign*R*Math.sin(a)-q.w/2-plane;
+  const lateral=Math.hypot(q.x+R*Math.cos(a),q.y-q.h/2);
+  return {sign,plane,tip,axial,lateral,path:Math.hypot(axial,lateral),
+   u:q.x-q.t,v:q.y-q.t,width:q.d-2*q.t,height:q.h-2*q.t}
+ }
+ const on=q=>!!q&&key(q)!=='front'&&(eligible(q)||sidePair(q));
  const any=q=>on(q)||Drivers29.distributed(q);
  const dim=q=>PR25.dims(q,on(q)?key(q):'front');
  const point=(q,z=0)=>PR25.pos(q,{face:key(q),u:q.x,v:q.y},-z);
@@ -141,5 +154,5 @@ const DW29=(()=>{
   if(Elbow29.on(q))return Elbow29.gap(q)<-1e-6?'Динамик пересекает Г-порт. Выберите другую кромку или переместите динамик.':'';
   return q.vent?portProblem20(q):''
  }
- return {key,eligible,on,any,contact,envelopes,groupProblem,groupBorder,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
+ return {key,sidePair,pairFrame,eligible,on,any,contact,envelopes,groupProblem,groupBorder,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
 })();

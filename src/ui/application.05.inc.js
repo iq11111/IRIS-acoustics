@@ -379,6 +379,7 @@ class AudioDSP19 {
 // Auralization in the project editor. RMS phasors and 1 m calibration.
 function listenSource19(mode,where){
  if(mode==='dry')return {title:'Исходная запись',spec:null};
+ if(DW29.sidePair(p))throw Error('Для боковой пары нет фронтального эталона прослушивания / No frontal playback reference for a side pair.');
  const piPoint=!!(p.activePR25&&!where);let q={...p,dist:piPoint?p.dist:1,angle:piPoint?p.angle:0},preset=false;
  if(q.bp22&&mode!=='live')q.bp22=null;
  if(mode==='live')mode=q.activePR25?'pr25':q.bp22?'bp22':q.fold||(q.horn?'horn':q.vent?'vent':'sealed');

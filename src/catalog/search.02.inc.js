@@ -385,6 +385,7 @@ const plateEditor29=(()=>{
   return '<label class="field">Стенка динамика<select id="driverWall29" class="full">'+Object.entries(PR25.names).filter(([f])=>!p.fold||['front','left','right'].includes(f)).map(([f,t])=>'<option value="'+f+'" '+(f===DW29.key(p)?'selected':'')+'>'+t+'</option>').join('')+'</select></label><button id="showHead29" class="outline full" type="button" style="margin:6px 0">К динамику</button>'
  }
  function headAxes29(q){
+  if(DW29.sidePair(q))return document.documentElement.lang==='en'?'X = depth from front, Y from top (outer edges).':'X — глубина от фасада, Y сверху по внешним граням.';
   if(DW29.maze(q)&&DW29.eligible(q))return (DW29.side(q)?'Z от фасада, Y сверху. ':'X слева, Y сверху. ')+'Перетяните динамик через ребро на соседнюю стенку.';
   if(shape29.active(q)){
    const f=shape29.mount(q);

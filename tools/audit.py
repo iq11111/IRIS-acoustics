@@ -228,7 +228,7 @@ def public_files():
         "tests/rib-guides-r39.py", "tests/rib-guides-r39.cjs",
         "tests/motion-r40.py",
         "tests/bp-slot-r41.cjs", "tests/bp-slot-r41.py",
-        "tests/bp-parallel-r42.cjs", "tests/bp-parallel-r42.py",
+        "tests/bp-parallel-r42.cjs", "tests/bp-parallel-r42.py", "tests/pair-side-r43.py", "tests/pair-side-r43.cjs",
         "tests/driver-spacing-r36.py", "tests/driver-spacing-r36.cjs",
         "tests/vented-panels-r31.cjs", "tests/vented-panels-r31.py",
         "tests/panel-response-r30.cjs", "tests/panel-response-r30.py",

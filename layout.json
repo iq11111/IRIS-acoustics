@@ -282,6 +282,7 @@
     "src/ui/application.02.inc.js",
     "src/ui/application.03.inc.js",
     "src/ui/frequency.inc.js",
+    "src/ui/bp-port-r41.inc.js",
     "src/ui/isobaric.inc.js",
     "src/ui/snapshot.inc.js",
     "src/ui/frame-editor.inc.js",
@@ -403,7 +404,6 @@
     "src/geometry/wall-shape.inc.js",
     "src/ui/bell-editor.inc.js",
     "src/ui/driver-bank.inc.js",
-    "src/ui/bp-port-r41.inc.js",
     "src/core/bandpass.01.inc.js",
     "src/ui/desktop.01.inc.js",
     {

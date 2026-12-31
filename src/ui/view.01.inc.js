@@ -8,6 +8,7 @@ function switchType(fold,vent=false,horn=false,pi=false,mode='single',wire=null)
 function firstTypeR2(fold,vent,horn,pi,mode,wire){
  const before=p,introducing=mode==='pair',leaving=mode==='single'&&isPair(before);
  const t=(ru,en)=>document.documentElement.lang==='en'?en:ru;
+ if(mode==='keep'&&vent&&DW29.sidePair(before))return notify(t('Для ФИ сначала верните пару на фасад.','Move the pair to the front before selecting bass reflex.'));
  if(hasTwin21(before)&&(fold||horn||introducing||pi))return notify(t('Для этой схемы сначала выберите одну головку. Проект группы сохранён.','Select a single driver for this alignment first. The group is unchanged.'));
  if(introducing&&shape29.active(before))return notify(t('Для пары сначала выберите прямоугольный корпус.','Select a rectangular enclosure before pairing.'));
  if(!introducing&&!leaving&&!!before.activePR25===pi&&!before.bp22&&fold===before.fold&&vent===before.vent&&horn===before.horn)return;

@@ -98,6 +98,7 @@ function cutCentres29(q){
    table(en?['No.','Panel','X, mm','Y, mm']:['№','Деталь','X, мм','Y, мм'],rows)
 }
 function parts(){
+ if(DW29.sidePair(p))return '<p translate="no">'+Isobaric29.blocked()+'</p>';
  if(shape29.active(p))return shape29.panels(p,false);
  if(p.bp22)return bp22Parts(false);
  const cut=p.contour29?FrameSheets29.desc(p.contour29.cut)+' мм':p.cut?'Ø '+fmt(p.cut)+' мм':'по чертежу головки';

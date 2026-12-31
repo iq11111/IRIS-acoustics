@@ -291,7 +291,9 @@ function simulate(p) {
     return aperture(w/2+1000*(lateral-offset),h/2,pistonArea,false,-1,Math.abs(delta[axis]))
   };
   const pistonArea=S/count21;
-  const primary21=plates?.head?onPlate(plates.head,p.x,p.y,pistonArea,false,-1,offset22):
+  const pairSide=DW29.sidePair(p)?DW29.pairFrame(p):null;
+  if(pairSide&&!(pairSide.axial>0))throw Error('Слушатель за плоскостью пары / Listener behind pair plane');
+  const primary21=pairSide?TransducerSI.disk(pistonArea,pairSide.lateral/1000,pairSide.axial/1000,dist,c):plates?.head?onPlate(plates.head,p.x,p.y,pistonArea,false,-1,offset22):
     DW29.on(p)?mounted29(p):aperture(p.x,p.y,pistonArea,false,-1,axial-offset22);
   const fields21=[primary21,...Drivers29.extra(p).map((d,i)=>{
     const {x,y}=d;

@@ -48,6 +48,7 @@ function initDriver9(){
  $('measure').after(fitBtn);fitBtn.onclick=()=>openCurve9(p);
 }
 function roomReference9(){
+ if(DW29.sidePair(p))throw Error('Для боковой пары недоступен фронтальный эталон среды / Front room reference unavailable for a side pair.');
  const q={...p,dist:1,angle:0};
  return solveModel(working(q,ventClearance(q)),projectLine(q))
 }

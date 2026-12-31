@@ -11,7 +11,7 @@ def near(a,b,tol=1e-8):
     assert isclose(a,b,rel_tol=1e-9,abs_tol=tol),(a,b)
 
 
-def piston_paths():
+def piston_paths(side=None):
     # Independent quadrature of the displaced 70 mm port, in radius
     # (not squared radius), and 48 azimuths. Integrate in the x,y plane.
     # The origin is the baffle centre, listener at 1 m.
@@ -29,7 +29,15 @@ def piston_paths():
         w=2*r/((1-x*x)*slope*slope)
         for j in range(48):
             t=j*pi/24
-            d=hypot(.169+.035*r*cos(t),.070+.035*r*sin(t),1)
+            if side:
+                # Global XYZ, direct distance from a disk element to the
+                # receiver. The exterior flange seat is 6+40+6 mm out.
+                angle=side['angle']*pi/180
+                x=(-1 if side['driverWall29']=='left' else 1)*(.245+.052)
+                radius=sqrt(.033/pi)*r
+                d=hypot(x-sin(angle),-.009+radius*sin(t),.168+radius*cos(t)+cos(angle))
+            else:
+                d=hypot(.169+.035*r*cos(t),.070+.035*r*sin(t),1)
             sample.append((d,w/48/d))
     near(sum(d*g for d,g in sample),1,1e-12)
     return sample
@@ -61,6 +69,7 @@ def coupled(csv_bytes,q):
         omega_b=1/sqrt(compliance*mass)
         loss=omega_b*compliance/7
     length=motor_count*.145+q["isoGap"]/1000
+    side_paths=piston_paths(q) if q.get('driverWall29') in ('left','right') else None
     z0=1-length-.012
     data=list(csv.reader(io.StringIO(csv_bytes.decode('utf-8-sig')),delimiter=';'))
     assert len(data)==514
@@ -91,6 +100,9 @@ def coupled(csv_bytes,q):
         radius2=S/pi
         k=w/c
         integral=2*(exp(-1j*k*(z0-1))-exp(-1j*k*(sqrt(z0*z0+radius2)-1)))/(1j*k*radius2)
+        if side_paths:
+            assert not vent and not motor_count and length==.040
+            integral=sum(g*exp(-1j*k*(d-1)) for d,g in side_paths)
         flow=S*speed
         if vent:
             inside=flow*box_z
