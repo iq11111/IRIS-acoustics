@@ -88,6 +88,8 @@ def dimensions(page, kind="vented"):
     page.click("#iwClear")
     setfields(page, DRIVER)
     page.click("#iwNext")
+    if kind in ('qw','horn','bh') and page.locator('.iwKinds .wave52:not([open])').count():
+        page.click('.iwKinds .wave52 summary')
     page.click(f'[data-kind="{kind}"]')
     page.click("#iwNext")
     setfields(page, MOUNT)

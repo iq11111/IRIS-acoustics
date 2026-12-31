@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,375);
+ assert.equal(r.keys.length,385);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -41,6 +41,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  for(const reason of ['front','port','ply','support','missing','large','thick'])keys.add('plate.'+reason);
  for(const m of read('src/ui/rogozhin.inc.js').matchAll(/\btr\('([a-z]+)'/g))keys.add('rog.'+m[1]);
  for(const m of read('src/ui/linear-study-r51.inc.js').matchAll(/\bT\('([a-z]+)'/g))keys.add('linear.'+m[1]);
+ for(const m of read('src/ui/history.01.inc.js').matchAll(/\bwaveTerm52\('([a-z]+)'/g))keys.add('wave.'+m[1]);
  const tandem=read('src/ui/inner-tandem-r47.inc.js');
  for(const m of tandem.matchAll(/\b(?:T|row)\('([a-z]+)'/g))keys.add('tandem.'+m[1]);
  for(const m of read('src/geometry/inner-tandem-r47.cjs').matchAll(/,'(wire|enter|seat|edge|space|measure|rear|link|span|travel|scope)'\)/g))keys.add('tandem.'+m[1]);

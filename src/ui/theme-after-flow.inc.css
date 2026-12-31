@@ -523,3 +523,29 @@ html body.app20 #top .monitor .tone #freq:focus-visible{outline:none;text-decora
 #qwPanel21 .section22 b{font-weight:750}
 #qwPanel21 .warn22{font-weight:650}
 #qwPanel21 span.warn22::before{content:'⚠ ';color:var(--teal20)}
+/* Shared waveguide disclosure. Keep the three actual alignment controls. */
+.wave52{grid-column:1/-1;min-width:0}
+.wave52>summary{cursor:pointer;text-align:left;font-size:13px;font-weight:650;line-height:1.35;padding:6px;white-space:normal}
+.wave52>summary::marker{color:var(--teal20)}
+.wave52>summary:focus-visible{outline:2px solid #16af97;outline-offset:1px}
+.waveOptions52{display:flex;gap:4px}
+.waveOptions52>button{flex:1 1 0;min-width:0}
+.wave52 .waveStudy52{font-size:12px;line-height:1.4;margin:6px;text-align:left;white-space:normal;font-weight:400}
+#enclosure .wave52{color:var(--ink);padding:0 2px}
+#enclosure .wave52 .waveOptions52>button{min-height:38px}
+#iw20 .iwKinds>button[data-kind]{grid-column:span 2}
+#iw20 .wave52{padding:5px 7px;border:1px solid var(--linew);border-radius:10px;background:var(--fillw)}
+#iw20 .wave52>summary{color:var(--tw);padding:8px}
+#iw20 .wave52>summary small{display:inline;margin-left:8px;color:var(--mutew);font-size:12px}
+#iw20 .wave52 .waveOptions52 small{color:var(--mutew);font-size:12px}
+#iw20 .wave52 .waveStudy52{color:var(--inkw)}
+.wave52>summary .chosen52,#iw20 .wave52>summary .chosen52,
+#iw20 .wave52:has([aria-pressed=true])>summary .hint52{display:none}
+:is(#iw20,#enclosure) .wave52:has(:is(#qw,[data-kind=qw])[aria-pressed=true])>summary .qw,
+:is(#iw20,#enclosure) .wave52:has(:is(#bh,[data-kind=bh])[aria-pressed=true])>summary .bh,
+:is(#iw20,#enclosure) .wave52:has(:is(#horn,[data-kind=horn])[aria-pressed=true])>summary .horn{display:inline;margin-left:9px;font-weight:500;font-size:12px}
+@media(max-width:720px){
+ #iw20 .iwKinds>button[data-kind]{grid-column:auto}
+ #iw20 .waveOptions52{flex-direction:column}
+ #iw20 .waveOptions52>button{flex:auto;text-align:left;padding:8px 10px}
+}

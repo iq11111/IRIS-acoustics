@@ -245,7 +245,7 @@ def public_files():
         "tests/rear-r19.cjs", "tests/rear-r19.py", "tests/rear-r18.cjs", "tests/rear-r18.py", "tests/slot-r17.cjs", "tests/slot-r17.py", "tests/diameter-r16.py", "tests/flare-r15.py", "tests/flare-r15.cjs", "tests/clearance-r14.py", "tests/clearance-r14.cjs",
         "docs/PROFILE-R10.md", "tests/profile-sketch-r10.cjs", "tests/profile-diagnostics-r10.cjs", "tests/profile-browser-r10.py", "tests/profile-editor-r10.py",
         "tests/author-support-r9.py", "tests/author-support-r9.cjs", "tests/author-support-controls.json",
-        "docs/WIZARD-R8.md", "tests/wizard-roundtrip-r8.py", "tests/wizard-quality-browser.py", "tests/wizard-quality-r8.cjs", "tests/r8-draft.cjs",
+        "docs/WIZARD-R8.md", "tests/wizard-roundtrip-r8.py", "tests/wave-menu-r52.py", "tests/wizard-quality-browser.py", "tests/wizard-quality-r8.cjs", "tests/r8-draft.cjs",
         "docs/R7-CONTROLS.md", "docs/TRANSITIONS.md", "tests/mount-transfer-r7.cjs", "tests/transition-controls.py", "tests/transition-browser.py",
         "tests/tube-restore.cjs", "tests/tube-restore.py", "tests/tube-restore.json",
         "tests/slot-section.cjs", "tests/slot-section.py", "tests/slot-section.json", "docs/SLOT-SECTION.md",

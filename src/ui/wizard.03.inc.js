@@ -31,8 +31,10 @@
   q('Wire').onchange=()=>{state.wire=q('Wire').value;clearWarn();pairPanel();q('Wire').focus()}
  }
  function kindsMarkup(recommended){
+  const button=(key,title)=>'<button type="button" data-kind="'+key+'" aria-pressed="'+(key===kindChoice29())+'">'+title+(recommended===key?'<small>Рекомендация</small>':'')+'</button>';
   return '<div class="iwChoiceTitle22">'+heading('Выберите оформление','Шкалы относятся к ЗЯ и ФИ. Для рупоров и четвертьволновых линий важен профиль канала. У бандпасса две камеры. При четвёртом порядке задняя камера закрыта, при шестом у обеих камер есть порты.')+'</div>'+
-   '<div class="iwKinds">'+Object.entries(names).map(([key,title])=>'<button type="button" data-kind="'+key+'" aria-pressed="'+(key===kindChoice29())+'">'+title+(recommended===key?'<small>Рекомендация</small>':'')+'</button>') .join('')+'</div>'
+   '<div class="iwKinds">'+Object.keys(names).filter(k=>!['qw','bh','horn'].includes(k)).map(k=>button(k,names[k])).join('')+
+   waveGroup52(true,kindChoice29(),button)+'</div>'
  }
  function physicsIssues(){return ask([...tKeys,'volts'],0)}
  function draftNotice(issues){

@@ -83,11 +83,28 @@ function headReset29(){
  p={...p,driverWall29:'front',x:p.w/2,y:p.h/2};
  notify('Для выбранной конструкции динамик возвращён на фасад. Проверьте посадку.')
 }
+// Same IDs, handlers and pressed states. Expanding never selects a model.
+function waveTerm52(k){
+ return '<span translate="no" data-term28="wave.'+k+'">'+irisLanguage.term('wave.'+k)+'</span>'
+}
+function waveGroup52(wizard,current,button){
+ const names={qw:wizard?waveTerm52('qw'):waveTerm52('short'),bh:waveTerm52('bh'),horn:waveTerm52('horn')};
+ const info={qw:waveTerm52('guide'),bh:waveTerm52('rear'),horn:waveTerm52('front')};
+ const ids=Object.keys(names);
+ const badges=ids.map(id=>'<small class="chosen52 '+id+'">'+names[id]+'</small>').join('');
+ return '<details class="wave52"'+(!wizard||ids.includes(current)?' open':'')+'><summary>'+
+   waveTerm52('title')+(wizard?'<small class="hint52">'+waveTerm52('types')+'</small>':'')+badges+'</summary>'+
+   '<div class="waveOptions52">'+ids.map(id=>button(id,names[id]+(wizard?'<small>'+info[id]+'</small>':''))).join('')+'</div>'+
+   (wizard||current==='qw'?'<div class="waveStudy52">'+waveTerm52('study')+'</div>':'')+'</details>'
+}
 function enclosureNav29(ortho){
  const titles={sealed:'ЗЯ',vented:'Фазоинвертор',horn:'Рупор',qw:'ЧВ',bh:'Складной рупор',bp422:'Бандпасс 4',bp622:'Бандпасс 6',passive25:'Пассивный излучатель',iso29:'Изобарик',nosov26:'Ортогональная АС Носова <span>· ORTHO'+(p.nosov26?' ✓':'')+'</span>'};
  const hints={sealed:'Закрытый ящик',passive25:'Короб с пассивным излучателем',nosov26:'Открыть оформление, 3D, прослушивание и раскрой'};
  const selected=ortho?'nosov26':Isobaric29.active(p)?'iso29':p.bp22?'bp'+p.bp22.order+'22':p.fold|| (p.activePR25?'passive25':p.vent?'vented':p.horn?'horn':'sealed');
- const buttons=Object.entries(titles).map(([id,title])=>'<button type="button" '+(ortho?'data-enclosure27':'id')+'="'+id+'" class="'+(id===selected?'active':'')+'" aria-pressed="'+(id===selected)+'"'+(hints[id]?' title="'+hints[id]+'"':'')+'>'+title+'</button>');
+ const button=(id,title)=>'<button type="button" '+(ortho?'data-enclosure27':'id')+'="'+id+'" class="'+(id===selected?'active':'')+'" aria-pressed="'+(id===selected)+'"'+(hints[id]?' title="'+hints[id]+'"':'')+'>'+title+'</button>';
+ const buttons=ortho?Object.entries(titles).map(([id,title])=>button(id,title)):
+  ['sealed','vented','bp422','bp622','passive25','iso29'].map(id=>button(id,titles[id]))
+    .concat(waveGroup52(false,selected,button),button('nosov26',titles.nosov26));
  return group('Оформление','<nav id="'+(ortho?'o27_types':'enclosure')+'" class="seg">'+buttons.join('')+'</nav>'+(ortho?'':Isobaric29.panel(p)))
 }
 function editor(){
