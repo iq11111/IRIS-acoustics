@@ -2844,9 +2844,13 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   // The BP camera uses the same canvas, local panel textures and driver assembly.
   let bpPins29={},bpZones29=[];
   function pickBP29([x,y]){
+    // Projected hit areas can overlap. Prefer the closest grip, then paint order.
+    let nearest=null,limit=13;
     for(const k of Object.keys(bpPins29).reverse()){
-      const [u,v]=bpPins29[k].pt;if(Math.hypot(u-x,v-y)<13)return k
+      const [u,v]=bpPins29[k].pt,distance=Math.hypot(u-x,v-y);
+      if(distance<limit){nearest=k;limit=distance}
     }
+    if(nearest!==null)return nearest;
     for(const z of bpZones29){
       if(z.path&&g.isPointInPath(z.path,x*canvas.width/W,y*canvas.height/H))return z.key;
       if(z.seg){

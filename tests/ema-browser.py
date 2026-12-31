@@ -252,13 +252,23 @@ def test(p,name,engine):
     if not p.locator('#ema29').evaluate('e=>e.open'):p.locator('#ema29 summary').click()
     expect(p.locator('#ema29 [data-driver]')).to_have_count(10)
     expect(p.locator('#emaFile29')).to_be_enabled()
+    prior=json.loads(download(p))
+    assert prior['params']['vent'] is False
     p.click('#vented');tick(p)
+    expect(p.locator('#toast')).to_contain_text('Проверьте посадку перед сменой оформления')
     expect(p.locator('#driverCount29')).to_have_value('10')
-    # Sealed placement can put a basket where the old round port used to be.
-    # A failed design must never leave the last good SI download available.
+    assert json.loads(download(p))==prior
+    # The rejected switch leaves a valid sealed project. Verify its SI state,
+    # then explicitly load a legacy vented design with the same collision.
+    if not p.locator('#ema29').evaluate('e=>e.open'):p.locator('#ema29 summary').click()
+    expect(p.locator('#emaFile29')).to_be_enabled()
+    expect(p.locator('#ema29 [data-driver]')).to_have_count(10)
+    ten['params']['vent']=True
+    load(p,json.dumps(ten).encode())
     if not p.locator('#ema29').evaluate('e=>e.open'):p.locator('#ema29 summary').click()
     conflict=json.loads(download(p))
     bad=conflict['params']
+    assert bad['vent'] and (bad['px'],bad['py'])==(ten['params']['px'],ten['params']['py'])
     assert any(math.hypot(h['x']-bad['px'],h['y']-bad['py']) < (bad['diam']+bad['pd'])/2
                for h in [bad,bad['twin21'],*bad['twin21']['more']])
     expect(p.locator('#emaFile29')).to_be_disabled()

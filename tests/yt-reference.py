@@ -48,7 +48,8 @@ def analytical(out):
 
 
 def test(page):
-    page.click('#iwSkip')
+    page.click('#iwProject')
+    page.click('#iwClose')
     project=json.loads(download(page))
     p=project['params']
     p.update(name='IRIS Reference',project='YT-06 sealed 1 V RMS',source='IRIS',

@@ -511,6 +511,24 @@ def chart_export(page,q):
     return data
 
 
+def reference_box(page):
+    # The historical route requires locked L = 520 < W, and a 7 mm
+    # clearance to the basket. Do not inherit the current QW starter depth.
+    page.click("#vented")
+    doc=json.loads(download(page))
+    fixture=dict(w=560,h=410,d=380,t=18,x=207,y=205,diam=316,depth=192,
+                 px=459,py=293,pd=90,pl=260,sh=106,sw=60)
+    doc['params'].update(fixture)
+    page.locator('[data-menu="0"]').click()
+    with page.expect_file_chooser() as chooser:
+        page.locator('#menu20 [data-do="open"]').click()
+    chooser.value.set_files(dict(name="box.json",mimeType="application/json",buffer=json.dumps(doc).encode()))
+    expect(page.locator("#toast")).to_contain_text("Проект открыт")
+    current=params(download(page))
+    assert all(current[k]==v for k,v in fixture.items()),current
+    page.click("#go20_box")
+
+
 def routes(page,raw):
     canvas=page.locator("#model3d")
     watch(canvas)
@@ -585,7 +603,7 @@ if __name__=="__main__":
         with local_app(browser,folder) as page:
             page.click("#iwProject")
             page.click("#iwClose")
-            page.click("#vented")
+            reference_box(page)
             page.get_by_role("button", name="Порт", exact=True).first.click()
             page.click("#elbow")
             raw=download(page)
@@ -595,7 +613,7 @@ if __name__=="__main__":
         with local_app(browser,folder) as page:
             page.click("#iwProject")
             page.click("#iwClose")
-            page.click("#vented")
+            reference_box(page)
             tab(page,"Порт")
             page.click("#elbow")
             tune_and_resize(page)
@@ -604,7 +622,7 @@ if __name__=="__main__":
         with local_app(browser,folder) as page:
             page.click("#iwProject")
             page.click("#iwClose")
-            page.click("#vented")
+            reference_box(page)
             tab(page,"Порт")
             page.click("#elbow")
             handles(page)

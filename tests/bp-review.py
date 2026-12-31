@@ -50,9 +50,19 @@ def geometry(page,order):
     point(page,"left",36)
     point(page,"right",38)
     start=pins(page)
+    original=params(download(page))
     point(page,"divider",18)
     after=pins(page)
-    assert after["left"]["value"]+after["right"]["value"]==start["left"]["value"]+start["right"]["value"]
+    # Compare the stored span exactly, then both displayed widths independently.
+    # Adding SI projections back in mm loses one ulp at 326 + 276.09999999999997.
+    changed_box=params(download(page))
+    assert (original["w"],original["t"])==(changed_box["w"],changed_box["t"])
+    for anchors,box in ((start,original),(after,changed_box)):
+        w,t,rear=box["w"]/1000,box["t"]/1000,box["bp22"]["rear"]/1000
+        assert anchors["w"]["value"]==box["w"]
+        assert anchors["left"]["value"]==rear*1000
+        assert anchors["right"]["value"]==(w-2*t-t-rear)*1000
+        assert anchors["divider"]["value"]==box["bp22"]["rear"]+box["t"]
     assert after["left"]["value"]>start["left"]["value"] and after["right"]["value"]<start["right"]["value"]
     assert after["left"]["cap"]!=start["left"]["cap"] and after["right"]["cap"]!=start["right"]["cap"]
     for key in ["h","d"]:
@@ -61,6 +71,7 @@ def geometry(page,order):
         before=pins(page)
         point(page,key,-53)
         changed=pins(page)
+        assert before["divider"]["value"]==changed["divider"]["value"]
         assert before[key]["cap"]!=changed[key]["cap"]
         if order==6:
             other="lf" if key=="lr" else "lr"
@@ -74,6 +85,22 @@ def geometry(page,order):
         input_number(page,"#bp29num",204.5)
         page.click("#bp29apply")
         page.wait_for_function("(k)=>document.querySelector('#model3d').bp29Anchors[k].value===204.5",arg=key)
+    # At the inherited 916.1 mm depth a 31 L chamber would be narrower
+    # than the tube and its clearances. Check the refusal, then use the
+    # original reference depth (380 mm plus the 40 mm drag) for this target.
+    if pins(page)["d"]["value"]>900:
+        unchanged=params(download(page))
+        point(page,"right")
+        page.click("#bp29target")
+        input_number(page,"#bp22target",31)
+        expect(page.locator("#bp22apply")).to_be_disabled()
+        expect(page.locator("#bp22test")).not_to_be_empty()
+        page.keyboard.press("Escape")
+        assert params(download(page))==unchanged
+    point(page,"d")
+    input_number(page,"#bp29num",420)
+    page.click("#bp29apply")
+    page.wait_for_function("()=>document.querySelector('#model3d').bp29Anchors.d.value===420")
     point(page,"right")
     page.click("#bp29target")
     input_number(page,"#bp22target",31)

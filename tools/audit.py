@@ -134,7 +134,7 @@ def public_files():
         "README.md", "CONTRIBUTING.md", "LICENSE", ".gitignore", ".gitattributes",
         "package.json", "package-lock.json",
         "layout.json", "tools/build.py", "tools/audit.py", "tools/package.py",
-        "docs/PREVIEW12.md", "docs/PREVIEW13.md", "docs/R3.md", "docs/R3-PC.md", "tools/r3/pack.py", "tools/chambers/front-cases.cjs",
+        "docs/PREVIEW12.md", "docs/PREVIEW13.md", "docs/PREVIEW14.md", "docs/R3.md", "docs/R3-PC.md", "tools/r3/pack.py", "tools/chambers/front-cases.cjs",
         "tests/qw-front.cjs", "tests/qw-front-fixture.cjs", "tests/qw-front-reference.json",
         "tests/qw-front-pins.json", "tests/qw-front-p12.json", "tests/qw-front-browser.py",
         "tests/qw-front-transport.cjs",

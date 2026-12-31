@@ -24,7 +24,7 @@ const inputPins={preset:'91f86604e48f25f56263dc6483d1ef81a1f4742db243637758455cd
 // Release checks must also work in a shallow checkout and in a source ZIP.
 // Only the two reviewed deltas may be reversed. No checkout or subprocess
 // is used to reconstruct names, and no archived application code is run.
-const historyPin='4b6156bc25c4867c5e2cd84d6ed6e1df7646d9bfb3c28cd5c7ce517752f77275';
+const historyPin='563b0fb276a54d45639ada11d21a9b564e608cfb83adcd8573506081f1e594cd';
 function frozen(file,pin){
   const p=path.join(root,'tests',file);
   assert(fs.lstatSync(p).isFile());

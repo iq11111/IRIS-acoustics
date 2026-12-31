@@ -17,7 +17,8 @@ PINS = {
     'tools/products.py':'19a6c42638d7e638dbf139a2b7e0bd2999a7be7685bccb8382c6233408a6bd96',
     'tools/editions.py':'61766a5152e1f9548649cfd5d7a4312b2201006b48649a2d6b2392eb09e413f1',
     CI:'23a3f6d6b0eb513f8be45bd748ce444de43cd9048ca36cffcd33dc0298008920',
-    'layout.json':'0b20c0da70fd9d97a98b97583d60c2e25a9261c7fabac10b0f755b0ddfb950e3',
+    # Preview 14 reviewed against R52. Only preview.build changed from 13 to 14.
+    'layout.json':'3199b31a24ef9042a133b3942f18f22b322c5887dd0d9cca6b57d525e50a2455',
     'contracts/editions.json':'91896984035fec6dbd407f3989967d68bd6b2256e3f51735c3eb377bfe095c51'
 }
 # R29/30/33/47 studies plus chamber -> rect-duct and rect-duct -> acoustic-ops.

@@ -6,7 +6,7 @@
   },
   "live": {
     "sourceSHA256": "f878fc0bd17974dce3e03dbb25789a8d05aa019a8ec72a50e2fc8756bf688522",
-    "geometrySHA256": "d3bf84827dd2e0f4d7bf99bbbeb429d27d196f250cf43bf073b419f2529fb1f4"
+    "geometrySHA256": "1cc63aa9e907db45b11f0a2be0c59cce49785db8c5c667dc040ba74a3f1ce2a5"
   },
   "r3ToP13": {
     "src/core/bandpass.01.inc.js": [
@@ -121,7 +121,7 @@
     ],
     "src/geometry/brace.01.inc.js": [
       "b04d5a97cb515011fafbd292d6f45a91c49823c3befc88f02b751da9508c386d",
-      "62cbd8552f6ae3972e41baef54575cf34cb40303f39a3c0a38b6abce67f8ad69"
+      "38d40c00b7d6c2847a6434862b64a1cc080cf876e3360d6133148f0d3ffea0a0"
     ],
     "src/geometry/chambers.cjs": [
       "504c8511c922f8c0351d9ab462c298c19347a6b96e9bfd064276836be202db17",
@@ -169,7 +169,7 @@
     ],
     "src/geometry/scene.01.inc.js": [
       "95d0be7b41d474b2e786c15b7403853fcf0f4cd6f0e65e6c6f111106fc81ac4b",
-      "e5c7f05116a51225dc784911d822f9fa96a3e72788d7cfee4cb72487dc9a8100"
+      "569fda31b80566d20f2ef762b628dde9eba8fdbb50959c977de033cae9392919"
     ],
     "src/geometry/shape-editor.01.inc.js": [
       "b1de1c47b377f31b37575c95931814c72164b9822690db633ad81c2a73941da8",

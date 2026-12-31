@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 from playwright.sync_api import sync_playwright, expect
 from browser import local_app, download, params
-from elbow import AXES, tab, tick, check_sheet, near, chart_export, drag, watch, point, project, values
+from elbow import reference_box, AXES, tab, tick, check_sheet, near, chart_export, drag, watch, point, project, values
 
 
 def imported(page, raw, q, rejected=False):
@@ -353,7 +353,7 @@ if __name__=="__main__":
         with local_app(browser,folder) as page:
             page.click("#iwProject")
             page.click("#iwClose")
-            page.click("#vented")
+            reference_box(page)
             tab(page,"Порт")
             page.click("#elbow")
             raw=download(page)

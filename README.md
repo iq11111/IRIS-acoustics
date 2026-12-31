@@ -1,12 +1,12 @@
-# IRIS Wavecraft · 29.2 Preview №13
+# IRIS Wavecraft · 29.2 Preview №14
 
-**[Изменения №13 · What’s new](docs/PREVIEW13.md)** — фасадный выход ЧВ, сохранение раструбов, переходы и подсказки мастера, диагностика профиля. Скачайте HTML из релиза GitHub. На сайте остаётся [№12](docs/PREVIEW12.md).
+**[Изменения №14 · Tester notes](docs/PREVIEW14.md)** — фильтры, чертежи и привязки, порты бандпассов и сравнение волноводов. Для проверки именно №14 используйте HTML из комплекта выпуска. [История №13](docs/PREVIEW13.md).
 
  В Full, Автозвуке и Домашней акустике можно вернуться к сохранённому оформлению, наложить на один график до трёх снимков и закрепить диапазон каждой шкалы. [Инструкция и пример R2](docs/R2.md). Сохраните копию JSON до перехода. Ранее выпущенные программы могут потерять новые поля при повторном сохранении.
 
 **В Full, Автозвуке и Домашней акустике** [ядро 3Б](docs/STAGE3B.md) рассчитывает от 1 до 10 одинаковых головок в общей прямоугольной камере. Поддерживаются закрытый ящик и базовый фазоинвертор с одной прямой круглой трубой постоянного сечения. **Compact** рассчитывает одну головку. Все четыре редакции работают без сети.
 
-[Сайт с №12](https://iq11111.github.io/IRIS-acoustics/) · [Скачать файлы Preview №13](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.13) · [Сборка](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
+[Сайт проекта](https://iq11111.github.io/IRIS-acoustics/) · [Скачать файлы Preview №14](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.14) · [Сборка](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
 
 IRIS помогает спроектировать акустический корпус, увидеть вклад динамика и порта в отклик и проверить, что можно изготовить по чертежу. Выберите редакцию на сайте. Кнопка **Открыть** запускает её в браузере, **Скачать** сохраняет автономный HTML. Внутри программы вернуться к выбору можно через **Все редакции**.
 
@@ -37,13 +37,13 @@ The main editors in **Full, Car and Home** support 1–10 identical drivers shar
 
 `python3 tools/web.py` собирает сайт и четыре продукта в `dist/site`. Для группы из четырёх головок выполните `node examples/solve.cjs examples/ema-four.json`. Для одной головки без браузера запустите `node examples/solve.cjs examples/vented.json` или `node examples/solve.cjs examples/sealed.json`. Имена Sealed и Vented относятся к отдельным техническим тестам сборщика.
 
-[Общая камера и электрическая сеть 3Б](docs/STAGE3B.md) · [Формулы и единицы](docs/STAGE3A.md) · [Контракты 3A](docs/MODULES-3A.md) · [Сравнение моделей](docs/REFERENCE-3A.md) · [Критерии ФИ](docs/VENTED-ACCEPTANCE.md) · [Критерии ЗЯ](docs/SEALED-ACCEPTANCE.md) · [Открытый код](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-13)
+[Общая камера и электрическая сеть 3Б](docs/STAGE3B.md) · [Формулы и единицы](docs/STAGE3A.md) · [Контракты 3A](docs/MODULES-3A.md) · [Сравнение моделей](docs/REFERENCE-3A.md) · [Критерии ФИ](docs/VENTED-ACCEPTANCE.md) · [Критерии ЗЯ](docs/SEALED-ACCEPTANCE.md) · [Открытый код](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-14)
 
 ## Совместимость с предыдущими версиями
 
 **Сверьте Vas в старых проектах с паспортом.** Раньше при текстовом импорте запись `0,0582 м³` с русской «м» могла стать `0,0582 л`. Правильный результат — **58,2 л**. Из числа в старом JSON невозможно восстановить исходную единицу. Проверьте поле вручную и сохраните исправленный проект под новым именем.
 
-[Запустить №12 в браузере](https://iq11111.github.io/IRIS-acoustics/) · [Исходный код публичного выпуска](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-13) · [Сборка и проверки](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
+[Открыть сайт](https://iq11111.github.io/IRIS-acoustics/) · [Исходный код публичного выпуска](https://github.com/iq11111/IRIS-acoustics/tree/preview/29.2-14) · [Сборка и проверки](docs/BUILD.md) · [Сообщить об ошибке](https://github.com/iq11111/IRIS-acoustics/issues)
 
 Это **тестовая версия** бесплатной программы расчёта акустических оформлений. Стабильная версия по обозначению владельца — **1.9**. Сохранены [Preview №11](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.11), [Preview №10](https://github.com/iq11111/IRIS-acoustics/releases/tag/v29.2-preview.10), [релиз v28](https://github.com/iq11111/IRIS-acoustics/releases/tag/v28) и [инженерная ветка 29.1](https://github.com/iq11111/IRIS-acoustics/tree/engineering/baseline-29-1). Страница на GitHub Pages может со временем перейти на новую Preview. При проверке сравните номера в заголовке программы и в [layout.json](layout.json).
 
