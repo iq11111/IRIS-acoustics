@@ -38,7 +38,7 @@ const RogUI=(()=>{
  function fields(){
    return '<section class="group rog3e" translate="no" data-rog-size><h3 id="rogName"></h3><p id="rogBox"></p><button type="button" class="outline full" id="rogSize"></button></section>'+
     '<section class="group rog3e" translate="no"><h3 id="rogNameLine"></h3><p id="rogInfo"></p><button type="button" class="primary full" id="rogEdit"></button>'+
-    '<p id="qwEngine3e"></p><div id="rogReference"></div><p id="rogNote"></p><button type="button" class="outline full" id="rogDetach"></button></section>'+
+    '<button id="rogCompare48" type="button" class="outline full"></button><p id="qwEngine3e"></p><div id="rogReference"></div><p id="rogNote"></p><button type="button" class="outline full" id="rogDetach"></button></section>'+
     group('Среда и потери',grid('loss speed'))
  }
  function box(q,g){
@@ -70,6 +70,7 @@ const RogUI=(()=>{
    if(!$('rogName')||!Rogozhin3e.has(p))return;
    $('rogName').textContent=$('rogNameLine').textContent=title();
    $('rogEdit').textContent=$('rogSize').textContent=say('Изменить размеры и точку ввода','Edit dimensions and driver position');
+   $('rogCompare48').textContent=tr('open');
    $('rogDetach').textContent=say('Обычная ЧВ без скосов…','Standard QW without mitres…');
    if(geometry?.rog){
      $('rogBox').textContent=box(p,geometry);
@@ -81,6 +82,7 @@ const RogUI=(()=>{
  function launch(){
    if(Rogozhin3e.has(p)){
      $('rogEdit').onclick=$('rogSize').onclick=open;
+     $('rogCompare48').onclick=compareTaps;
      $('rogDetach').onclick=()=>{
        modal(title(),'<p translate="no">'+say('Убрать оба скоса и перейти к обычной ЧВ с одной перегородкой? Изменятся ось и объём. Ctrl+Z вернёт пресет.',
         'Remove both mitres and switch to standard QW with a single divider? The axis and volume will change. Ctrl+Z restores the preset.')+
@@ -92,6 +94,118 @@ const RogUI=(()=>{
      $('rogLaunch').onclick=open
    }
    sync()
+ }
+ // D28-64/65. The project remains the sole owner of the applied tap.
+ const tr=k=>irisLanguage.term('rog.'+k);
+ function compareTaps(){
+   const source=p,snapshot=JSON.stringify(source),g=checked(source);
+   const L=g.length,lo=p.diam/2,hi=g.rog.divider-lo,F=250*p.speed/L;
+   const ceiling=500*p.speed/Math.max(g.rog.g,g.rog.H);
+   const modes=Rogozhin3e.reference(g,p.speed);
+   const exact=modes.map(m=>m.hz),end=Math.min(5.75*F,.995*ceiling);
+   if(!exact.length||end<=.5*F){notify(tr('error'));return}
+   const grid=Array.from({length:129},(_,i)=>.5*F+(end-.5*F)*i/128)
+     .filter(f=>exact.every(h=>Math.abs(f-h)>1e-8*h)).concat(exact).sort((a,b)=>a-b);
+   const d=document.createElement('dialog'),colors=['#194773','#b24500','#097565','#823999'];
+   d.id='taps48';d.setAttribute('translate','no');d.setAttribute('aria-labelledby','title48');
+   const entry=(id,t)=>'<label>'+id+' · x <input id="tap48'+id+'" type="text" inputmode="decimal" value="'+String(Number((lo+t*(hi-lo)).toFixed(6)))+'"></label>';
+   const metrics=['SPL, dB','|Z|, Ω',tr('motion'),tr('angle'),tr('head')+' SPL, dB',tr('mouth')+' SPL, dB'];
+   d.innerHTML='<style>#taps48{box-sizing:border-box;width:min(872px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;border:0;border-radius:14px;padding:16px;background:#f5f8fb;color:#183649;font:14px/1.45 system-ui}#taps48::backdrop{background:#162536aa}'+
+    '#taps48 button,#taps48 input,#taps48 select{width:auto;background:white;color:#174057;border:1px solid #a6bac4;font:600 14px system-ui;min-height:34px;border-radius:8px;padding:5px 9px;margin:3px}#taps48 button{cursor:pointer}#taps48 button:disabled{opacity:.52;cursor:default}#taps48 input[type=text]{width:95px}#taps48 button.primary{color:white;background:#006d66}'+
+    '#taps48 p{font:14px/1.45 system-ui;color:inherit;margin:6px 0}#taps48 .scroll48{overflow:auto;background:white;border-radius:10px;margin:8px 0}#taps48 table{width:100%;font:13px system-ui;font-variant-numeric:tabular-nums;color:inherit;white-space:nowrap}#taps48 td,#taps48 th{padding:5px;text-align:right}#taps48 td:first-child,#taps48 th:first-child{text-align:left}#taps48 svg{width:100%;display:block}#taps48 #probe48{width:100%;margin:0;padding:0}#warn48{color:#913707}</style>'+
+    '<button id="close48" style="float:right">'+tr('close')+'</button><b id="title48" style="font-size:18px">'+tr('open')+'</b>'+
+    '<p>'+tr('axis')+' '+num(L)+' '+tr('unit')+' · '+num(g.rog.area)+area()+' · '+num(p.speed)+' m/s · '+tr('limit')+' '+num(ceiling)+' '+tr('hz')+'</p>'+
+    '<p>'+tr('range')+' · '+num(lo,3)+' … '+num(hi,3)+'</p>'+entry('A',.25)+entry('B',.75)+'<button class="primary" id="calc48">'+tr('calc')+'</button>'+
+    '<div id="warn48" role="alert"></div><div id="results48"></div>';
+   document.body.append(d);
+   d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();$('close48').onclick=()=>d.close();
+   const warn=$('warn48'),out=$('results48');
+   const fresh=()=>source===p&&JSON.stringify(p)===snapshot;
+   function calculate(){
+     out.replaceChildren();warn.textContent='';
+     if(!fresh()){warn.textContent=tr('error');return}
+     const read=id=>{
+       const s=$('tap48'+id).value.trim().replace(',','.');
+       return /^\d+(?:\.\d+)?$/.test(s)?Number(s):NaN
+     };
+     const cases=[],errors=[],names=[tr('current'),'L/3','A','B'];
+     for(const [i,tap] of [g.tap,L/3,read('A'),read('B')].entries()){
+       try{
+         const q=structuredClone(source);
+         if(i)q.x=q.t+tap;
+         const shape=checked(q),input=WaveProject.fromEffective(working(q),shape,grid.slice());
+         const result=WaveguideSI.solve(input);
+         if(!result.rows.every(r=>r.planeWave&&r.response?.field))throw RangeError();
+         // Keep project values. Report sensitivity near the projected piston rim separately.
+         const refined=WaveguideSI.solve({...input,listener:{...input.listener,quadrature:'edge-refined-gl6'}});
+         const delta=result.rows.map((r,k)=>{
+           const x=r.response.field.spl_dB,y=refined.rows[k].response.field.spl_dB;
+           return Number.isFinite(x)&&Number.isFinite(y)?Math.abs(x-y):NaN
+         });
+         const maxDelta_dB=delta.every(Number.isFinite)?Math.max(...delta):null;
+         cases.push({maxDelta_dB,id:['current','third','A','B'][i],i,centre_mm:q.x,x_mm:shape.tap,reference:Rogozhin3e.reference(shape,q.speed),input,result})
+       }catch(e){
+         errors.push(names[i]+' · '+(e.code==='POSITION'?problem(e):tr('error')));
+         if(!i)break
+       }
+     }
+     warn.textContent=errors.join(' ');
+     if(!cases.length)return;
+     const label=c=>'<b style="color:'+colors[c.i]+'">'+names[c.i]+' · '+num(c.x_mm,3)+'</b>';
+     const table=(headers,rows)=>'<div class="scroll48"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+     const duplicate=c=>Math.abs(c.x_mm-g.tap)<1e-8;
+     out.innerHTML='<p>'+tr('coupling')+' · cos(nπx/2L)</p>'+
+       table(['x, '+tr('unit'),...modes.map(m=>'<button data-hz="'+m.n+'">'+m.n+'F · '+num(m.hz)+' '+tr('hz')+'</button>'),''],
+         cases.map(c=>[label(c),...c.reference.map(m=>num(Math.abs(m.coupling)<1e-12?0:m.coupling,4)),
+           c.i===0?'':duplicate(c)?tr('same'):'<button data-apply="'+c.id+'">'+tr('apply')+' '+names[c.i]+'</button>']))+
+       '<p>'+tr('note')+'</p><select id="metric48" aria-label="Y">'+metrics.map(x=>'<option>'+x+'</option>').join('')+'</select> <b id="hz48"></b>'+
+       '<div id="chart48"></div><input type="range" aria-label="'+tr('hz')+'" id="probe48" min="0" max="'+(grid.length-1)+'" value="'+grid.indexOf(exact[1]??exact[0])+'">'+
+       '<div id="data48"></div><p>'+num(cases[0].input.source.voltage_Vrms)+' V RMS · '+num(cases[0].input.listener.referenceDistance_m)+' m · '+tr('field')+'</p>'+
+       '<details><summary>'+tr('sensitivity')+'</summary><p>'+tr('kernel')+'</p>'+
+       cases.map(c=>label(c)+' · '+(c.maxDelta_dB===null?'—':c.maxDelta_dB.toExponential(2))+' dB').join('<br>')+'</details><button id="save48">'+tr('save')+'</button>';
+     const probe=$('probe48'),metric=$('metric48');
+     const values=r=>[r.field.spl_dB,Math.hypot(...r.electrical.impedance_ohm),1000*r.cone.displacementPeak_m,
+       r.field.pressurePhase_rad===null?null:r.field.pressurePhase_rad*180/Math.PI,r.field.frontSPL_dB,r.field.mouthSPL_dB];
+     function plot(){
+       const j=metric.selectedIndex,k=probe.valueAsNumber;
+       const curves=cases.map(c=>c.result.rows.map(row=>values(row.response)[j]));
+       const finite=curves.flat().filter(Number.isFinite);
+       const b=finite.length?Math.min(...finite):0,h=Math.max(b+1e-6,...finite);
+       const X=f=>77+625*(f-grid[0])/(grid.at(-1)-grid[0]),Y=v=>15+146*(h-v)/(h-b);
+       const tick=(x,y,s)=>'<text x="'+x+'" y="'+y+'" fill="#284760" font-size="14" text-anchor="end">'+s+'</text>';
+       $('chart48').innerHTML='<svg viewBox="0 0 730 192" role="img" aria-label="'+metrics[j]+'"><rect x="77" y="15" width="625" height="146" fill="white"/>'+
+         [b,(b+h)/2,h].map(v=>tick(72,Y(v)+5,num(v,2))).join('')+
+         [0,.25,.5,.75,1].map(a=>{const f=grid[0]+a*(grid.at(-1)-grid[0]);return tick(X(f)+20,183,num(f,1))}).join('')+
+         curves.map((row,i)=>'<path fill="none" stroke="'+colors[cases[i].i]+'" stroke-width="2.3" d="'+row.map((v,l)=>Number.isFinite(v)?
+           ((!Number.isFinite(row[l-1])||j===3&&Math.abs(v-row[l-1])>180?'M':'L')+X(grid[l])+' '+Y(v)):'').join(' ')+'"/>').join('')+
+         '<path stroke="#324c64" stroke-dasharray="4 3" d="M'+X(grid[k])+' 15v146"/></svg>';
+       $('hz48').textContent=num(grid[k],3)+' '+tr('hz');
+       let over=false;
+       $('data48').innerHTML=table(['x, '+tr('unit'),...metrics],cases.map(c=>{
+         const r=c.result.rows[k].response;
+         if(r.cone.exceedsXmax)over=true;
+         return [label(c),...values(r).map((v,l)=>num(v,l===2?4:2)+(l===2&&r.cone.exceedsXmax?' *':''))]
+       }))+(over?tr('peak'):'')
+     }
+     probe.oninput=metric.onchange=plot;plot();
+     for(const b of out.querySelectorAll('[data-hz]'))b.onclick=()=>{
+       probe.value=grid.indexOf(modes.find(m=>m.n===Number(b.dataset.hz)).hz);plot()
+     };
+     for(const b of out.querySelectorAll('[data-apply]'))b.onclick=()=>{
+       try{
+         if(!fresh())throw RangeError();
+         const c=cases.find(v=>v.id===b.dataset.apply),q=structuredClone(source);
+         q.x=c.centre_mm;
+         const shape=checked(q),r=WaveProject.project(working(q),shape);
+         if(!r.rows.length||!r.rows.every(a=>[a.db,a.phase,a.z,a.exc,a.air].every(Number.isFinite)))throw RangeError();
+         d.close();replace(q)
+       }catch{warn.textContent=tr('error')}
+     };
+     $('save48').onclick=()=>download('IRIS-rogozhin-taps.json',JSON.stringify({schema:'iris.rogozhin-taps/1',length_mm:L,area_cm2:g.rog.area,net_L:g.net,cases}),'application/json')
+   }
+   for(const id of ['A','B'])$('tap48'+id).oninput=()=>{out.replaceChildren();warn.textContent=tr('pending')};
+   $('calc48').onclick=calculate;
+   d.showModal();calculate()
  }
  function open(){
    const existing=Rogozhin3e.has(p),source=p;

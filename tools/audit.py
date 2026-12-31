@@ -167,6 +167,7 @@ def public_files():
         "contracts/taper-si.schema.json", "examples/taper-flow.json", "examples/horn-front.json", "examples/qw-smooth.json",
         "docs/STAGE3E3.md", "docs/ROGOZHIN-PC.md", "tools/chambers/rogozhin-cases.cjs",
         "tests/rogozhin.cjs", "tests/rogozhin-browser.py", "tests/rogozhin-transport.cjs",
+        "tests/rog-taps-r48.py", "tests/rog-taps-r48.cjs",
         "tests/rogozhin-fixture.cjs", "tests/rogozhin-acceptance.json",
         "docs/STAGE3E2.md", "docs/TAPER-PC.md", "tools/chambers/taper-cases.cjs", "tools/chambers/replay-taper.cjs",
         "tests/taper.cjs", "tests/taper-fixture.cjs", "tests/taper-pins.json", "tests/taper-oracle.cjs",
