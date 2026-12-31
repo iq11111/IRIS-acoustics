@@ -193,7 +193,7 @@ const QwMirror23=(()=>{
  'use strict';
  const T=(ru,en)=>document.documentElement.lang==='en'?en:ru;
  const fail=(ru,en)=>{throw Error(T(ru,en))};
- function reflected(q,vertical=false){
+ function reflected(q,vertical=false,ductOnly=false){
    if(q.fold!=='qw'||q.horn||q.vent||q.bp22||q.activePR25||q.shape29||q.ortho27||q.solid18)
      fail('Нужен прямоугольный ЧВ.','A rectangular QW is required.');
    if(!q.free||q.flare==='rogozhin-v1')
@@ -223,17 +223,27 @@ const QwMirror23=(()=>{
      next.exitSide='front';
      next.exitX=mirrorQwX28(q.w,q.exitX)
    }
-   FrontUIR3.reflectHead(next);
+   if(!ductOnly)FrontUIR3.reflectHead(next);
    return next
  }
- function verify(q,g,h,vertical=false){
+ function verify(q,g,h,vertical=false,fixed=null){
    const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-6;
    const point=(a,b)=>(vertical?close(a.x,b.x):close(a.x+b.x,q.w))&&close(a.z,b.z);
+   // D28-04. Only the physical path mirrors. With a fixed piston the
+   // feed can switch runs. WaveCore debits displacement on the NEW run,
+   // so comparing the adjusted segment areas or requiring equal taps
+   // would reject valid geometry. Check the free section separately.
+   if(fixed){
+     if(vertical||DW29.key(q)!==DW29.key(fixed)||!['x','y','w','h','d','t','exitW'].every(k=>q[k]===fixed[k])||
+        !close(QwSection22.read(q,g).min?.area,QwSection22.read(fixed,h).min?.area)||
+        ![g,h].every(v=>v.tap>=0&&v.tap<v.length&&v.segments.every(s=>Number.isFinite(s.area)&&s.area>0)))
+       fail('Не подтверждены неподвижная головка, ввод или проход.','Fixed driver, tap or clear section not verified.')
+   }
    if(!point(g.mouth,h.mouth)||!close(g.openWidth,h.openWidth)||!close(h.openWidth,q.exitW)||
-      !['net','gross','length','tap'].every(k=>close(g[k],h[k]))||
+      !['net','gross','length'].every(k=>close(g[k],h[k]))||(!fixed&&!close(g.tap,h.tap))||
       g.path.length!==h.path.length||!g.path.every((a,i)=>point(a,h.path[i]))||
       g.segments.length!==h.segments.length||!g.segments.every((a,i)=>
-        close(a.len,h.segments[i].len)&&close(a.area,h.segments[i].area)))
+        close(a.len,h.segments[i].len)&&(fixed||close(a.area,h.segments[i].area))))
      fail('После отражения изменился путь, проход или точка подключения. Проект сохранён без изменений.',
        'The path, opening or driver tap would change. The project is unchanged.')
  }
@@ -256,15 +266,30 @@ const QwMirror23=(()=>{
      '<g transform="translate('+q.x+' '+q.y+')"><circle r="'+q.diam/2+'" stroke-dasharray="7 4"/>'+
      '<circle r="'+q.cut/2+'" fill="#0caaa0" fill-opacity=".5"/><path d="M-12 0H12 M0 -12V12"/></g></svg>'
  }
- function open(vertical=false){
+ function solve(q,g){
+   const r=solveModel(working(q),g);
+   if(r?.wave?.engine!=='waveguide.qw/1'||!r.rows?.length||
+      !r.rows.every(v=>[v.db,v.phase,v.z,v.air,v.exc].every(Number.isFinite)))
+     fail('Не удалось проверить расчёт ЧВ.','The QW result could not be verified.');
+   return r
+ }
+ function pathInfo(q,g){
+   const r=solve(q,g),v=QwPanel21.values(q,g,r),s=QwSection22.read(q,g);
+   const format=x=>T(fmt(x,2),x.toFixed(2));
+   const freq=x=>x?format(x)+T(' Гц',' Hz'):'—';
+   const mm=T(' мм',' mm');
+   return '<br>'+T('Ввод ','Tap ')+format(g.tap)+mm+
+     '<br>'+T('Путь ','Path ')+format(v.length)+mm+
+     '<br>Smin '+format(s.min.area)+T(' см²',' cm²')+
+     '<br>Vb '+format(g.net)+T(' л',' L')+
+     '<br>¼ ≈ '+freq(v.quarter)+'<br>'+T('Пик Z ','Z peak ')+freq(v.peak)
+ }
+ function open(vertical=false,ductOnly=false){
    const source=p;
    try{
-     const next=reflected(source,vertical),a=checked(source),b=checked(next);
-     verify(source,a,b,vertical);
-     const r=solveModel(working(next),b);
-     if(r?.wave?.engine!=='waveguide.qw/1'||!r.rows?.length||
-        !r.rows.every(v=>[v.db,v.phase,v.z,v.air,v.exc].every(Number.isFinite)))
-       fail('Не удалось проверить расчёт ЧВ.','The QW result could not be verified.');
+     const next=reflected(source,vertical,ductOnly),a=checked(source),b=checked(next);
+     verify(source,a,b,vertical,ductOnly?next:null);
+     if(!ductOnly)solve(next,b);
      const mm=T(' мм',' mm'),num=x=>T(fmt(x,2),x.toFixed(2))+mm;
      const face=k=>k==='front'?T('фасад','front'):k==='left'?T('слева','left'):T('справа','right');
      const card=(title,q,g)=>{
@@ -273,10 +298,10 @@ const QwMirror23=(()=>{
        const head=face(DW29.key(q))+(DW29.side(q)?' · Z ':' · X ')+num(q.x);
        const end=face(q.exitSide)+(q.exitSide==='front'?' · X '+num(q.exitX):' · Z '+num(q.exitZ));
        return '<div><b>'+title+'</b>'+FrontUIR3.mini(q,g)+'<p>'+T('Динамик','Driver')+' · '+head+
-         '<br>'+T('Устье','Mouth')+' · '+end+'</p></div>'
+         '<br>'+T('Устье','Mouth')+' · '+end+(ductOnly?pathInfo(q,g):'')+'</p></div>'
      };
      const same=vertical&&source.y===next.y;
-     const caption=vertical?T('Отразить сверху вниз','Mirror top to bottom'):T('Отразить слева направо','Mirror left to right');
+     const caption=ductOnly?T('Только тракт · лево ↔ право','Path only · left ↔ right'):vertical?T('Отразить сверху вниз','Mirror top to bottom'):T('Отразить слева направо','Mirror left to right');
      const explanation=vertical?T('Стенка динамика. Y от верха корпуса. Зазоры от пунктирного края фланца до наружного верха и низа.',
        'Driver wall. Y from the cabinet top. Gaps from the dashed rim to the outer top and bottom.')+
        (DW29.side(source)?T(' Z от фасада вправо.',' Z increases rightward from the front.'):''):T('Вид сверху, фасад вверху. Бирюзовый — динамик, оранжевый — устье.',
@@ -284,7 +309,8 @@ const QwMirror23=(()=>{
      modal(caption,'<div id="mirrorPreview23" class="rog3e" translate="no">'+
        '<p>'+explanation+'</p>'+
        '<div class="rogPair">'+card(T('Сейчас','Current'),source,a)+card(T('После отражения','Mirrored'),next,b)+'</div>'+
-       '<p>'+(vertical?T('Динамик и вырез отражаются по высоте. Перегородки и устье занимают всю внутреннюю высоту, план XZ сохраняется. Слушатель остаётся на месте.',
+       '<p>'+(ductOnly?T('Короб, динамик и слушатель остаются на месте. Ввод отсчитывается от закрытого конца. ¼ — ориентир, пик Z — первый пик акустической нагрузки. Отклик может измениться.',
+         'Box, driver and listener stay fixed. Tap is measured from the closed end. ¼ is a reference, Z peak is the first acoustic load peak. Response may change.'):vertical?T('Динамик и вырез отражаются по высоте. Перегородки и устье занимают всю внутреннюю высоту, план XZ сохраняется. Слушатель остаётся на месте.',
          'Driver and cutout mirror vertically. Dividers and mouth span the full inside height, so the XZ plan stays unchanged. The listener stays fixed.'):
          T('Весь ЧВ, включая перегородки и вырезы. Длина по оси ','Entire QW including dividers and openings. Path ')+num(a.length)+
        T('. Слушатель остаётся на месте. Вне оси АЧХ может измениться.','. The listener stays fixed. Off-axis response may change.'))+'</p>'+
@@ -306,9 +332,12 @@ const QwMirror23=(()=>{
      '<summary><span lang="ru">Трансформации ЧВ</span><span lang="en">QW transforms</span></summary>'+
      '<button id="mirror23" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить слева направо</span>'+
      '<span lang="en">Mirror left to right</span></button>'+
+     '<button id="ductOnly26" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Только тракт · лево ↔ право</span>'+
+     '<span lang="en">Path only · left ↔ right</span></button>'+
      '<button id="mirror24" type="button" aria-haspopup="dialog" class="full outline"><span lang="ru">Отразить сверху вниз</span>'+
      '<span lang="en">Mirror top to bottom</span></button></details>');
    $('mirror23').onclick=()=>open();
+   $('ductOnly26').onclick=()=>open(false,true);
    $('mirror24').onclick=()=>open(true)
  }
  return Object.freeze({reflected,verify,bind})
