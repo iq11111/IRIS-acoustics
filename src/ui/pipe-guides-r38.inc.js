@@ -46,7 +46,15 @@ const PipeGuides38=(()=>{
    const r=BoxTurn25.check(q);
    if(multi20(q)&&r.ports20?.length!==tubes20(q).length)throw Error(T('invalid'))
  }
+ let arm=null;
+ function disarm(){
+   if(!arm)return;
+   arm.button.setAttribute('aria-pressed','false');
+   arm.button.textContent=T('transfer');
+   arm=null
+ }
  function route(root){
+   disarm();
    const guide=document.createElement('div');
    guide.setAttribute('translate','no');
    guide.textContent=T('dock');
@@ -55,18 +63,23 @@ const PipeGuides38=(()=>{
    b.textContent=T('transfer');
    b.onclick=()=>{
      const armed=b.getAttribute('aria-pressed')!=='true';
+     arm=armed?{button:b,source:p}:null;
      b.setAttribute('aria-pressed',String(armed));b.textContent=armed?T('armed'):T('transfer')
    };
    guide.append(b);root.append(guide)
  }
  function attach(c){
-   c.risCanPipe38=e=>!e.shiftKey&&$('cross38')?.getAttribute('aria-pressed')!=='true'&&supported(p);
+   // Pick by stable ID, including inactive tubes. Selecting a secondary
+   // tube here would reorder the project even on a later cancellation.
+   c.risCanPipe38=()=>supported(p);
    c.risPipe38=(id,e)=>{
-     const b=$('cross38');
-     if(b?.getAttribute('aria-pressed')==='true'){b.click();return null}
-     return e.shiftKey?null:session(id)
-   }
+     const transfer=e.shiftKey||!!(arm&&arm.source===p&&arm.button===$('cross38')&&arm.button.getClientRects().length);
+     disarm();
+     const s=session(id);
+     return s&&{...s,transfer}
+   };
+   c.risDisarm40=disarm
  }
- return {supported,problem,moved,session,check,route,attach,T}
+ return {supported,problem,moved,session,check,route,attach,disarm,T}
 })();
 PipeGuides38.attach($('model3d'));

@@ -149,7 +149,7 @@ def run(p,key):
     if key=='Two':
         p.click('#go20_box')
         if not p.locator('#mirror39').is_visible():p.get_by_role("button", name='Порт',exact=True).first.click()
-        if p.locator('#mirror39').get_attribute('aria-pressed')=='true':p.click('#mirror39')
+        assert p.locator('#mirror39').get_attribute('aria-pressed')=='false', 'Reopen must reset pair mode'
         p.click('#magnet')
         canvas.scroll_into_view_if_needed()
         msg=start(404,414)

@@ -1309,6 +1309,7 @@ function buildBoxPanel10(){
 
 function switchPanel10(key,refresh=true){
  if(!$('pane10_'+key))return;
+ if(boxTab10!==key)GuideMotion40.cancel();
  boxTab10=key;
  for(const el of all('#panels10>section'))el.hidden=el.dataset.box!==key;
  for(const b of all('#boxNav10 button'))b.setAttribute('aria-pressed',String(b.dataset.section===key));

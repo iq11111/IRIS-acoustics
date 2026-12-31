@@ -62,3 +62,23 @@ test('R35 mounting guards reuse actual side and group datums',()=>{
  assert.ok(DW29.problem(Drivers29.move(pair,1,{x:486,y:195})));
  assert.equal(pair.twin21.x,625)
 });
+
+test('R40 invalid raw positions release both locks instead of snapping back',()=>{
+ const legal=(x,y)=>x>=155.5&&y>=155.5;
+ const latch=pick(156,200,{},legal);eq(latch,155.5,195);
+ const rejected=pick(154,200,{held:latch.held},legal);
+ eq(rejected,154,200);
+ assert.equal(rejected.held.length,0);
+ assert.ok(rejected.guides.every(g=>g===null));
+ eq(pick(162,201,{held:rejected.held},legal),162,201);
+ // The same rule applies when the nearest legal rim would conceal overlap.
+ const opt={span:[850,450],margin:137.5,others:[{x:212,y:195,n:1}]};
+ eq(pick(486,195,opt,(x,y)=>Math.hypot(x-212,y-195)>=275),486,195)
+});
+test('R40 exact pixel thresholds and Ctrl release with a competing centre',()=>{
+ const opt={others:[{x:262,y:700,n:2}]};
+ const first=pick(250,190,opt);eq(first,255,195);
+ const held=pick(263,203,{...opt,held:first.held});eq(held,255,195);
+ const off=pick(263,203,{...opt,held:held.held,enabled:false});eq(off,263,203);
+ eq(pick(263,203,{...opt,held:off.held}),262,203)
+});

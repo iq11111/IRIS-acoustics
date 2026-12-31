@@ -100,8 +100,9 @@ const DrawingDrag34=(()=>{
      if(!tube)selected=h.n;
      let refusal='';
      const point=v=>new DOMPoint(v.clientX,v.clientY).matrixTransform(svg.getScreenCTM().inverse());
-     const start=point(e);
+     const start=point(e),scope40=GuideMotion40.begin(svg,id,abort);
      function preview(v,ctrl=v.ctrlKey){
+       if(!scope40.check())return;
        last=v;
        marks.replaceChildren();lines.setAttribute('d','');
        if(!svg.isConnected||p!==source||sheet!=='drawing'||!svg.getScreenCTM()){idle(h,T('cancel'));return}
@@ -120,7 +121,7 @@ const DrawingDrag34=(()=>{
        return why?null:out
      }
      function stop(){
-       cancel=null;svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=null;
+       scope40.done();cancel=null;svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=null;
        window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',key,true);window.removeEventListener('blur',abort);
        if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
        marks.replaceChildren();lines.setAttribute('d','');g.style.opacity='';ghost.style.display='none'
@@ -136,6 +137,7 @@ const DrawingDrag34=(()=>{
      svg.onpointermove=v=>{if(v.pointerId===id)preview(v)};
      svg.onpointerup=v=>{
        if(v.pointerId!==id)return;
+       if(!scope40.check())return;
        const q=preview(v);stop();
        if(q===null){show(h.n,h.x,h.y,T('cancel')+' · '+refusal,true);return}
        if(!q)return;

@@ -70,13 +70,16 @@ const GuideMath35=(()=>{
      }
    }
  }
+ const threshold=held=>held?8:5;
  function choose({raw,span,margin,diam,others,projection,held,enabled,bounds=span.map(s=>[0,s])},valid){
+   // Reject an inadmissible pointer position before offering any snap.
+   if(enabled&&!valid(...raw))return {point:raw,guides:[null,null],held:[]};
    const px=scale(projection);
    const axes=raw.map((v,i)=>{
      const options=[],s=span[i];
      function add(value,kind,n=0,offset=0,cross){
        const distance=Math.abs(value-v)*px[i],id=kind+':'+n+':'+offset,keep=held?.[i]===id;
-       if(value<margin||value>s-margin||!(distance<=(keep?8:5)))return;
+       if(value<margin||value>s-margin||!(distance<=threshold(keep)))return;
        options.push({value,id,kind,n,offset,keep,distance,cross})
      }
      if(enabled&&px[i]>0&&Number.isFinite(px[i])){
@@ -90,7 +93,7 @@ const GuideMath35=(()=>{
          for(const side of [-1,1])add(u+side*(diam/2+(h.r??diam/2)),'rim',h.n,side)
        }
        targets(i,others,diam,bounds,(u,cross)=>{
-         if(Math.abs(cross-raw[1-i])*px[1-i]<=8)add(u,'spacing',u,cross,cross)
+         if(Math.abs(cross-raw[1-i])*px[1-i]<=threshold(true))add(u,'spacing',u,cross,cross)
        })
      }
      return [...options,null]
@@ -125,7 +128,7 @@ const GuideMath35=(()=>{
      }
    }
  }
- return {scale,choose,measures}
+ return {scale,choose,measures,threshold}
 })();
 
 const DriverGuides35=(()=>{
@@ -137,6 +140,7 @@ const DriverGuides35=(()=>{
  }
  function controls(){
    const key=$('magnet'),b=$('toggle35');
+   if($('precision40'))$('precision40').textContent=T('precise');
    if(!key)return;
    if(!key.dataset.original35)key.dataset.original35=key.title;
    key.title=PipeGuides38.supported(p)?PipeGuides38.T('magnet'):supported(p)?T('hint'):key.dataset.original35;
@@ -199,20 +203,80 @@ const DriverGuides35=(()=>{
      return {q,x,y,name,lines,measures,why,mode,clearance,index:idx,r:diam/2,cut:pipe?pipe.t.pd/2:q.cut/2,
        caption:name+' · '+(why?T('blocked'):mode)+' · '+num(x)+' × '+num(y)+' '+unit}
    }
+   // Stage a transfer on the destination face only. No in-flight writes
+   // to project or history, no automatic search for another landing point.
+   function across(face,u,v){
+     held=undefined;
+     const x=round(u),y=round(v);
+     let q;
+     if(pipe){
+       q=PipeGuides38.moved(source,idx,x,y);
+       (idx?q.ports20[idx-1]:q).portWall26=face
+     }else q=Drivers29.move(source,idx,{x,y,driverWall29:face});
+     const error=DW29.problem(q);
+     const why=error&&irisLanguage.english?irisLanguage.term('drag.invalid'):error;
+     const name=pipe?PipeGuides38.T('pipe')+' №'+pipe.t.tubeId28:'№'+(idx+1);
+     return {q,x,y,face40:face,why,r:diam/2,cut:pipe?pipe.t.pd/2:q.cut/2,lines:[],measures:[],
+       caption:name+' · '+irisLanguage.term('wall.'+face)+' · '+num(x)+' × '+num(y)+' '+irisLanguage.term('unit.mm'),
+       clearance:why?T('blocked'):irisLanguage.term('drag.ok')}
+   }
    function commit(out){
      if(!out||p!==source||out.why)return;
      const d=pipe?{x:pipe.t.px,y:pipe.t.py}:Drivers29.coords(source)[idx];
-     if(out.x===d.x&&out.y===d.y)return;
+     if(!out.face40&&out.x===d.x&&out.y===d.y)return;
      if(pendingSignal21())throw Error(irisLanguage.term('wall.pending'));
-     if(pipe)PipeGuides38.check(out.q);else BoxTurn25.check(out.q);
+     if(pipe&&!out.face40)PipeGuides38.check(out.q);
+     else{
+       const result=BoxTurn25.check(out.q);
+       if(pipe&&multi20(out.q)&&result.ports20?.length!==tubes20(out.q).length)throw Error(PipeGuides38.T('invalid'))
+     }
      remember();p=out.q;editor();render()
    }
    function finish(out){
      if(out?.why)return notify(!pipe&&irisLanguage.english?irisLanguage.term('drag.invalid'):out.why);
      try{commit(out)}catch(e){notify(e.message)}
    }
-   return {read,commit,finish}
+   return {read,commit,finish,across}
  }
  return {supported,session,controls}
 })();
 $('model3d').risGuides35=index=>DriverGuides35.supported(p)?DriverGuides35.session(index):null;
+
+// One owner from press to release. A screen-space drag is invalid once its
+// project, panel, drawing transform or viewport no longer matches the press.
+const GuideMotion40=(()=>{
+ let active=null;
+ function cancel(){active?.abort();PipeGuides38.disarm()}
+ function begin(el,id,abort){
+   active?.abort();
+   const source=p,mode=sheet,pane=tab,section=boxTab10;
+   const box=()=>{const {x,y,width,height}=el.getBoundingClientRect();return [x,y,width,height]};
+   const origin=box();
+   function valid(){
+     return active===token&&el.isConnected&&source===p&&mode===sheet&&pane===tab&&
+       section===boxTab10&&box().every((v,i)=>Math.abs(v-origin[i])<.01)
+   }
+   function check(){
+     if(valid())return true;
+     if(active===token)abort();
+     return false
+   }
+   const observer=new ResizeObserver(check);
+   const token={abort,check,done(){
+     observer.disconnect();
+     if(active===token)active=null
+   }};
+   active=token;observer.observe(el);
+   return token
+ }
+ window.addEventListener('resize',cancel);
+ window.addEventListener('blur',cancel);
+ window.addEventListener('wheel',cancel,{capture:true,passive:true});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')PipeGuides38.disarm()},true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
+ window.addEventListener('pointerdown',e=>{
+   if(e.target!==$('model3d')&&e.target!==$('cross38'))PipeGuides38.disarm()
+ },true);
+ $('model3d').risBegin40=begin;
+ return {begin,cancel,check:()=>active?.check()}
+})();

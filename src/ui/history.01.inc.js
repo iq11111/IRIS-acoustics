@@ -91,6 +91,7 @@ function enclosureNav29(ortho){
  return group('Оформление','<nav id="'+(ortho?'o27_types':'enclosure')+'" class="seg">'+buttons.join('')+'</nav>'+(ortho?'':Isobaric29.panel(p)))
 }
 function editor(){
+ GuideMotion40.cancel();
  p=SwitchR2.resume(p);
  headReset29();
  if(p.fold)view.selected=clamp(view.selected,0,Math.max(0,(p.free?p.boards:p.walls).length-1));
@@ -136,7 +137,16 @@ function editor(){
    };
    $('showHead29').onclick=()=>cameraPR25(DW29.key(p))
   }
-  host.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">'+(DW29.side(p)?'По Z':'По X')+'</button><button class="outline" id="centerY">По Y</button></div>');
+  const compact40=!p.vent&&!p.twin21&&DriverGuides35.supported(p);
+  const target40=compact40?document.createElement('details'):host;
+  if(compact40){
+    const label=document.createElement('summary');
+    label.id='precision40';label.style.cursor='pointer';
+    label.setAttribute('translate','no');
+    label.textContent=irisLanguage.term('guide.precise');
+    target40.append(label);host.append(target40)
+  }
+  target40.insertAdjacentHTML('beforeend','<div class="driverCenter row"><button id="driverCenter" class="outline">По центру</button><button class="outline" id="centerX">'+(DW29.side(p)?'По Z':'По X')+'</button><button class="outline" id="centerY">По Y</button></div>');
   $('driverCenter').onclick=()=>centerDriver('xy');$('centerX').onclick=()=>centerDriver('x');$('centerY').onclick=()=>centerDriver('y')
  }
  if(tab==='box'&&p.fold==='bh')$('enclosure').insertAdjacentHTML('afterend','<p id="bhNote29">Свёрнутый тыловой рупор. Как у ЧВ, сверху видны повороты канала. За динамиком расположена задняя камера, дальше идут горло и канал к устью. В исходной схеме сечение ступенчато растёт. При ручной перестройке проверьте сечения.</p>');

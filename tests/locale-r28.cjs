@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,222);
+ assert.equal(r.keys.length,223);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);

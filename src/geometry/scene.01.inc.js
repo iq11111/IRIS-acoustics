@@ -4484,7 +4484,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   let disposed=false;
   function sceneData(p,options){
       if(canResize&&!!view.resize!==!!options?.resize){
-        finishBox();boxHUD=null;drag=null;hover=false;canvas.style.cursor='grab';
+        cancelGuide40();finishBox();boxHUD=null;drag=null;hover=false;canvas.style.cursor='grab';
       }
       if(!p.bp22&&canvas.bp29PreviousTitle){canvas.setAttribute('aria-label',canvas.bp29PreviousTitle);delete canvas.bp29PreviousTitle;delete canvas.bp29Anchors}
       view=options?{...options}:{};current={...p};
@@ -4518,17 +4518,44 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   }
   // R35. Project the same in-plane construction used by the drill sheet.
   // Keep the committed solid in place and draw only a movable preview.
+  function cancelGuide40(){
+    if(!drag?.session35)return;
+    const {id,scope40}=drag;
+    drag=null;hover=false;canvas.style.cursor='grab';
+    scope40?.done();
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    render()
+  }
+  function captureGuide40(){
+    if(drag.session35)drag.scope40=canvas.risBegin40(canvas,drag.id,cancelGuide40);
+    canvas.setPointerCapture(drag.id)
+  }
   function previewHead35(e,ctrl=e.ctrlKey){
     const m=PR25.project(current,drag.wall,P,separation),rect=canvas.getBoundingClientRect();
     if(!Number.isFinite(m.det)||Math.abs(m.det)<1e-9){drag.preview35=null;return}
     const [u,v]=m.uv(position(e));
     drag.last35=e;
+    const [w,h]=PR25.dims(current,drag.wall);
+    // An intentional release on a different visible panel is the only
+    // hand-off. Moving back onto the original panel drops that proposal.
+    if((drag.type==='head29'||drag.session35.transfer)&&!separation&&
+        (u<0||u>w||v<0||v>h)){
+      for(const k of Object.keys(PR25.dirs)){
+        if(k===drag.wall||facing25(k)<=.05)continue;
+        const [U,V]=PR25.project(current,k,P,separation).uv(position(e));
+        const [width,height]=PR25.dims(current,k);
+        if(U>=0&&V>=0&&U<=width&&V<=height){
+          drag.preview35=drag.session35.across(k,U,V);return
+        }
+      }
+    }
+    if(drag.session35.transfer){drag.preview35=null;return}
     drag.preview35=drag.session35.read(u-drag.du,v-drag.dv,
       {a:m.a*rect.width/W,b:m.b*rect.height/H,c:m.c*rect.width/W,d:m.d*rect.height/H},ctrl)
   }
   function paintHead35(out){
     const {x,y,r,cut,why,lines,caption,clearance}=out;
-    const {o,a,b,c,d}=PR25.project(current,drag.wall,P,separation);
+    const {o,a,b,c,d}=PR25.project(current,out.face40||drag.wall,P,separation);
     const at=(u,v)=>[o[0]+a*u+c*v,o[1]+b*u+d*v];
     const center=at(x,y);
     g.save();
@@ -4579,12 +4606,10 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     }
   }
   function keyHead35(e){
-    if(!drag?.session35)return;
+    if(!drag?.session35||!drag.scope40.check())return;
     if(e.key==='Escape'||e.type==='blur'){
       if(e.key){e.preventDefault();e.stopImmediatePropagation()}
-      const id=drag.id;drag=null;hover=false;canvas.style.cursor='grab';
-      if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
-      render()
+      cancelGuide40()
     }else if(e.key==='Control'&&drag.last35&&!e.repeat){
       previewHead35(drag.last35,e.ctrlKey);render()
     }
@@ -4621,6 +4646,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       render();return;
     }
 
+    if(target!=='port'&&target!=='mouth26'&&!String(target).startsWith('tube28:'))canvas.risDisarm40?.();
     if(target==='ribX'||target==='ribX2'){
       const session35=canvas.risRib39?.(target);
       if(session35){
@@ -4628,7 +4654,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
         const [u,v]=PR25.project(current,wall,P,separation).uv(origin);
         drag={type:'rib39',target,id:e.pointerId,wall,origin,session35,
           du:u-current[target],dv:v-current[target]};
-        canvas.setPointerCapture(e.pointerId);canvas.style.cursor=mouseStyle(target);render();return
+        captureGuide40();canvas.style.cursor=mouseStyle(target);render();return
       }
     }
     if(target==='slotMove29'){
@@ -4649,7 +4675,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const index=target==='driver21'?pickedHead29:0,head=Drivers29.all(current)[index];
       const wall=DW29.key(head),o=position(e),[u,v]=PR25.project(current,wall,P,separation).uv(o);
       drag={type:'head29',target,index,id:e.pointerId,session35:canvas.risGuides35?.(index),wall,du:u-head.x,dv:v-head.y,origin:o};
-      canvas.setPointerCapture(e.pointerId);canvas.style.cursor='move';hover=target;render();return
+      captureGuide40();canvas.style.cursor='move';hover=target;render();return
     }
     if(!shaped&&(target==='port'||target==='mouth26'||String(target).startsWith('tube28:'))&&canvas.risPipe38){
       const id=String(target).startsWith('tube28:')?Number(target.slice(7)):current.tubeId28??1;
@@ -4658,7 +4684,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
         const {t}=session35,wall=t.portWall26,origin=position(e);
         const [u,v]=PR25.project(current,wall,P,separation).uv(origin);
         drag={type:'pipe38',target,id:e.pointerId,session35,wall,du:u-t.px,dv:v-t.py,origin};
-        canvas.setPointerCapture(e.pointerId);canvas.style.cursor='move';hover=target;render();return
+        captureGuide40();canvas.style.cursor='move';hover=target;render();return
       }
     }
     if(!shaped&&(target==='mouth26'||target==='port'&&Dock26.eligible(current))&&canvas.risDock27){
@@ -4702,6 +4728,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
 
     if(drag.type==='facet29'){moveFacet29(e);return}
     if(drag.type==='slot29'){moveSlot29(e);return}
+    if(drag.scope40&&!drag.scope40.check())return;
     if(drag.type==='rib39'){
       if(!drag.moved&&position(e).every((v,i)=>Math.abs(v-drag.origin[i])<1))return;
       drag.moved=true;previewHead35(e);render();return
@@ -4710,6 +4737,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const pt=position(e);
       if(!drag.moved&&Math.hypot(pt[0]-drag.origin[0],pt[1]-drag.origin[1])<3)return;
       drag.moved=true;
+      if(drag.session35){previewHead35(e);render();return}
       const project=k=>{
         const [u,v]=PR25.project(current,k,P,separation).uv(pt),[w,h]=PR25.dims(current,k);
         return {k,u,v,inside:u>=0&&u<=w&&v>=0&&v<=h}
@@ -4717,11 +4745,9 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       let o=project(drag.wall);
       if(!o.inside&&!separation)o=Object.keys(PR25.dirs).filter(k=>k!==drag.wall&&facing25(k)>.05).map(project).find(q=>q.inside)||o;
       const changed=o.k!==drag.wall;
-      if(drag.session35&&!changed){previewHead35(e);render();return}
-      // Only an explicit cross-edge drag hands off to the existing wall transfer.
       if(canvas.risHead29(o.k,o.u-(changed?0:drag.du),o.v-(changed?0:drag.dv),null,drag.index)&&changed){
-        drag.session35=null;drag.preview35=null;drag.wall=o.k;drag.du=drag.dv=0
-      }else if(drag.session35)previewHead35(e)
+        drag.wall=o.k;drag.du=drag.dv=0
+      }
       render();return
     }
     if(drag.type==='bp29'){slideBP29(e);return}
@@ -4797,6 +4823,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   }
   const end=e=>{
     if(!drag||drag.id!==e.pointerId)return;
+    if(drag.scope40){
+      if(!drag.scope40.check())return;
+      if(e.type!=='pointerup'){cancelGuide40();return}
+      drag.scope40.done()
+    }
     if(drag.type==='facet29'){
       if(e.type==='pointerup')moveFacet29(e);
       const t=drag;current=t.snapshot;drag=null;hover=false;canvas.style.cursor='grab';
@@ -4874,7 +4905,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
   listen(window,'resize',render);
   function pose(a,b){
     if(disposed)return;
-    finishBox();az=a;el=b;zoom=1;panX=panY=0;hover=false;drag=null;
+    cancelGuide40();finishBox();az=a;el=b;zoom=1;panX=panY=0;hover=false;drag=null;
     canvas.style.cursor='grab';render();
   }
   return {
@@ -4891,7 +4922,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     },
     dispose(){
       if(disposed)return;
-      disposed=true;
+      cancelGuide40();disposed=true;
       const id=drag?.id;
       finishBox();
       subscriptions.forEach(remove=>remove());
@@ -4912,7 +4943,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     front(){pose(0,0)},
     xray(v){
       if(disposed)return;
-      if(!!v!==cut)finishBox();
+      if(!!v!==cut){cancelGuide40();finishBox()}
       cut=Boolean(v);render();
     }
   };

@@ -44,7 +44,7 @@ const RibGuides39=(()=>{
      return {q,axes,clear,valid,pair,locked:false}
    }
    const loose=make(raw);
-   if(loose.valid&&enabled&&scale>0&&Math.abs(raw-a[key])*scale<=(held?8:5)){
+   if(loose.valid&&enabled&&scale>0&&Math.abs(raw-a[key])*scale<=GuideMath35.threshold(held)){
      const snap=make(a[key]);
      if(snap.valid)return {...snap,locked:true}
    }

@@ -24,6 +24,7 @@
  if(p.vent&&song13?.message)list.push({song13:true,level:'warn',s:song13.message});return list
 }
 function showPage(k,scroll=false){
+ if(page!==k)GuideMotion40.cancel();
  if(k==='layout'&&scroll){$('drawingTab').click();d21Jump('d21cuts');return}
  if(scroll)focusDetail20();
  page=k;all('#detailTabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));details();

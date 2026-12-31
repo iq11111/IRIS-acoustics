@@ -4,7 +4,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=x=>fs.readFileSync(path.join(__dirname,'../src/ui',x+'.inc.js'),'utf8');
 const view=read('view.03');
-const code=view.slice(view.indexOf('function portRibLayout'),view.indexOf('function alignPortRibs'))+
+const code=read('driver-guides-r35').split('const DriverGuides35=')[0]+view.slice(view.indexOf('function portRibLayout'),view.indexOf('function alignPortRibs'))+
  read('rib-guides-r39').split("$('model3d').risRib39")[0]+';RibGuides39.candidate';
 const pick=vm.runInNewContext(code),q={px:351,py:245,sw:300,sh:100,ribDir:'v',ribCount:2,ribT:18,ribH:100,ribX:291,ribX2:411};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' vs '+b);
