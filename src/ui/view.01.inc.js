@@ -176,7 +176,7 @@ function qwOutletControls28(){
 // Only on mounting and after solve. Updating from syncFree() on blur
 // moved the board picker between pointerdown and click.
 function qwFeedback3e(){
- RogUI.sync();FrontUIR3.sync();
+ LinearStudy51.sync();RogUI.sync();FrontUIR3.sync();
  const badge=$('qwEngine3e');
  if(!badge||p.fold!=='qw')return;
  const text=waveNote3e(result)||(document.documentElement.lang==='en'?
@@ -296,7 +296,7 @@ function qwPick26(n){
 }
 function qwBind26(){
  if(p.fold!=='qw'||!$('pane10_line'))return;
- QwMirror23.bind();
+ LinearStudy51.bind();QwMirror23.bind();
  if(Rogozhin3e.has(p)){RogUI.launch();return}
  $('pane10_line').insertAdjacentHTML('afterbegin','<section class="group" id="qwBox26"><h3>Число ходов ЧВ</h3>'+
  '<div id="qwRuns26" role="group" aria-label="Число ходов">'+[1,2,3,4,5,6].map(n=>'<button type="button" data-runs="'+n+'" title="'+(n===1?'Прямой канал':n===2?'Г-образный канал':'Змейка, перегородок '+(n-1))+'">'+n+'</button>').join('')+'</div>'+

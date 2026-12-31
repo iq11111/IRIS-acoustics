@@ -17,7 +17,7 @@ PINS = {
     'tools/products.py':'19a6c42638d7e638dbf139a2b7e0bd2999a7be7685bccb8382c6233408a6bd96',
     'tools/editions.py':'61766a5152e1f9548649cfd5d7a4312b2201006b48649a2d6b2392eb09e413f1',
     CI:'23a3f6d6b0eb513f8be45bd748ce444de43cd9048ca36cffcd33dc0298008920',
-    'layout.json':'cb3017e9e607b31e135c2c32072abc0679a05a4fb44ca327eae1741abab3e21b',
+    'layout.json':'0b20c0da70fd9d97a98b97583d60c2e25a9261c7fabac10b0f755b0ddfb950e3',
     'contracts/editions.json':'91896984035fec6dbd407f3989967d68bd6b2256e3f51735c3eb377bfe095c51'
 }
 # R29/30/33/47 studies plus chamber -> rect-duct and rect-duct -> acoustic-ops.
@@ -61,10 +61,10 @@ RULES = {
               'taper.cjs taper-browser.py',
               'taper-schema.py taper-transport.cjs wave.cjs wave-transport.cjs wave-browser.py cutoff.cjs analysis-lock.py',
               '3E2-PC 3E2-legacy 3E-PC 3E-legacy worker47'),
-    'rogozhin': ('geometry/rogozhin.cjs ui/rogozhin.inc.js geometry/maze.01.inc.js geometry/fold.01.inc.js '
+    'rogozhin': ('geometry/rogozhin.cjs ui/rogozhin.inc.js ui/linear-study-r51.inc.js geometry/maze.01.inc.js geometry/fold.01.inc.js '
                  'geometry/drawings.01.inc.js geometry/mount.01.inc.js core/wave-project.cjs core/waveguide.cjs '
                  'ui/view.01.inc.js ui/view.03.inc.js ui/history.01.inc.js ui/application.04.inc.js',
-                 'rogozhin.cjs rogozhin-browser.py','rogozhin-transport.cjs rog-taps-r48.py rog-taps-r48.cjs bend-r50.py bend-r50.cjs wave.cjs wave-browser.py '
+                 'rogozhin.cjs rogozhin-browser.py','rogozhin-transport.cjs rog-taps-r48.py rog-taps-r48.cjs bend-r50.py bend-r50.cjs linear-r51.py linear-r51.cjs wave.cjs wave-browser.py '
                  'wave-transport.cjs taper-transport.cjs journal.py qw-driver.py qw-mouth.py','3E3-PC 3E2-PC 3E-PC worker47'),
     'qw-front': ('geometry/qw-front.cjs ui/qw-front.inc.js core/wave-project.cjs core/measurement.01.inc.js '
                  'geometry/fold.01.inc.js geometry/drawings.01.inc.js geometry/frame-sheets.inc.js '
@@ -116,7 +116,7 @@ def index():
 
 def inventory():
     tests = set(re.findall(r'tests/[\w-]+\.(?:py|cjs)', (ROOT/CI).read_text(encoding='utf8')))
-    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py rog-taps-r48.py rog-taps-r48.cjs bend-r50.py bend-r50.cjs qw-front.cjs qw-front-browser.py qw-front-transport.cjs'.split()}
+    return tests | {'tests/q1-contract.cjs','tests/q1-selection.py','tests/r1-spl.cjs','tests/r1-spl-browser.py','tests/r1-transport.cjs','tests/r2-browser.py','tests/r2-variants.cjs','tests/r2-transport.cjs'} | {'tests/'+f for f in 'plates.cjs panel-geometry.cjs panel-loads.cjs panel-behavior.py plates-ui.py duct.cjs duct-browser.py duct-transport.cjs chambers.cjs chamber-transport.cjs chamber-geometry.py chamber-browser.py chamber-schema.py passive.cjs passive-browser.py passive-transport.cjs wave.cjs wave-browser.py wave-transport.cjs wave-schema.py taper.cjs taper-schema.py taper-browser.py taper-transport.cjs rogozhin.cjs rogozhin-transport.cjs rogozhin-browser.py rog-taps-r48.py rog-taps-r48.cjs bend-r50.py bend-r50.cjs linear-r51.py linear-r51.cjs qw-front.cjs qw-front-browser.py qw-front-transport.cjs'.split()}
 
 def report(mode, files, state, fault=None):
     names = sorted({p.replace('\\','/').removeprefix('./') for p in files})
@@ -262,7 +262,7 @@ def selftest(state):
     guide=ask('src/geometry/rogozhin.cjs',mode='MODULE')
     must(guide['effective']=='MODULE' and '3E3-PC' in guide['engineeringGates']
          and {'tests/rogozhin.cjs','tests/rogozhin-browser.py','tests/rogozhin-transport.cjs',
-              'tests/rog-taps-r48.py','tests/rog-taps-r48.cjs','tests/bend-r50.py','tests/bend-r50.cjs',
+              'tests/rog-taps-r48.py','tests/rog-taps-r48.cjs','tests/bend-r50.py','tests/bend-r50.cjs','tests/linear-r51.py','tests/linear-r51.cjs',
               'tests/wave.cjs','tests/wave-browser.py'}<=set(guide['tests'])
          and [guide['uses'][guide['paths'][0]][k] for k in ['Full','Car','Home','Compact']]==[1,1,1,0],
          'Rogozhin geometry to Full, Car and Home, no extra Compact code')
