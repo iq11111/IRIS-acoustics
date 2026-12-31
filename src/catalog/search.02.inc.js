@@ -319,7 +319,7 @@ const plateEditor29=(()=>{
      frames.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+'</option>').join('')+
      '</select></label>'+(shape29.curved(q)?'<p>Перенос на другую стенку создаёт площадку. Объём и АЧХ пересчитываются по сегментам.</p>':'')
  }
- function facetCommand29(id,part,at=null,seek=true,paired=false){
+ function facetCommand29(id,part,at=null,seek=true,paired=false,issue){
    if(!shape29.active(p))return null;
    const target=shape29.model(p)?.byId.get(id);
    if(!target&&!shape29.curved(p))return null;
@@ -327,7 +327,7 @@ const plateEditor29=(()=>{
      const x=round(v),mid=target.mid[k],width=target.bounds[k][1]-target.bounds[k][0];
      return view.magnet&&Math.abs(x-mid)<clamp(width*.018,4,14)?mid:x
    });
-   return shape29.place(p,id,part,pos,seek,paired)
+   return shape29.place(p,id,part,pos,seek,paired,issue)
  }
  function commitFacet29(id,part,at,seek=true,focus=false){
    const q=facetCommand29(id,part,at,seek);

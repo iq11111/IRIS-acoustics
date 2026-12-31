@@ -1744,7 +1744,9 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if(hit){
       const change=hit.id!==t.primary.id;
       const at=hit.at&&hit.at.map((x,i)=>x-(change?0:t.offset[i]));
-      const next=canvas.risFacet29(hit.id,part,at,change);
+      const issue={};
+      const next=canvas.risFacet29(hit.id,part,at,change,false,issue);
+      t.reason=issue.text||api.portMessage(issue,globalThis.irisLanguage?.english);
       if(next){
         t.commit=[hit.id,part,at,change];t.valid=true;
         current={...q,shape29:next.shape29,x:next.x,y:next.y,px:next.px,py:next.py};
@@ -1760,11 +1762,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     g.save();
     if(h.poly){g.beginPath();for(const [x,y] of h.poly)g.lineTo(x,y);g.closePath();
      g.fillStyle=color+'17';g.fill();g.lineWidth=1.6;g.strokeStyle=color;g.stroke()}
-    const label=t.valid?h.name:'Нет места на этой стенке';
+    const label=t.valid?h.name:t.reason||'Нет места на этой стенке';
     g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';
     const size=Math.min(W-24,g.measureText(label).width+18);
-    g.fillStyle=color;g.beginPath();g.roundRect((W-size)/2,H-38,size,25,7);g.fill();
-    g.fillStyle='#fff';g.fillText(label,W/2,H-25,size-12);g.restore()
+    g.fillStyle=color;g.beginPath();g.roundRect((W-size)/2,H-60,size,25,7);g.fill();
+    g.fillStyle='#fff';g.fillText(label,W/2,H-47,size-12);g.restore()
   }
   const darkStage=()=>irisStageDark29(view.bg);
   const canResize=typeof onBoxResize==='function';

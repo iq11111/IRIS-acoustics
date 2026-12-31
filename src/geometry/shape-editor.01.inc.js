@@ -433,7 +433,9 @@ const shape29=(()=>{
        return label+'Проверьте размеры трубы. / Check tube dimensions.';
      const problem=Bell29.problem(t,q.t);if(problem)return label+problem;
      const u=Bell29.width(t),a=f.point(t.px,t.py),b=f.point(t.px,t.py,t.pl);
-     if(!portFits(single,{u,v:u})){
+     const reason={};
+     if(!portFits(single,{u,v:u},reason)){
+       if(reason.wall||reason.driver)return label+portMessage(reason,false)+' / '+portMessage(reason,true);
        return label+(separation(single,{u,v:u})<-.0001?
          'Габарит трубы у динамика. Сместите центр. / Check driver clearance.':
          'Проверьте край панели и зазор у стенки. / Check panel edges and wall clearance.')
@@ -623,9 +625,10 @@ const shape29=(()=>{
    }
    return true
  }
- function fits(q,s,x,y,rings){
+ function fits(q,s,x,y,rings,issue){
    if(q.shape29?.pad&&!q.shape29.cuts29&&s?.id==='front')return padFits(q,x,y,rings);
    if(!s)return false;
+   let valid=true;
    for(const [z,r,inside,ry,square,outline,angle=0,ox=0,oy=0] of rings){
      const pos=s.point(x+ox*s.sx,y+oy*s.sy,z);
      for(const face of model(q).faces){
@@ -634,10 +637,18 @@ const shape29=(()=>{
        const radius=outline?Frame29.bearing(outline,angle,du,dv):
          square?Math.abs(du)*r+Math.abs(dv)*ry:Math.hypot(du*r,dv*(ry??r));
        const gap=dot(n,minus(face.pts[0],pos))-radius;
-       if(gap<(inside?q.t:0)-.0001)return false
+       if(gap<(inside?q.t:0)-.0001){
+         if(!issue)return false;
+         valid=false;
+         // Report the tightest plane, including the thickness behind the visible rim.
+         if(!issue.short||issue.short<(inside?q.t:0)-gap){
+           const f=model(q).frames.find(v=>v.face===face);
+           issue.wall=f?.id;issue.name=f?.name;issue.short=(inside?q.t:0)-gap
+         }
+       }
      }
    }
-   return true
+   return valid
  }
  function shapeRanges29(q){
    const c=q.contour29;
@@ -679,15 +690,41 @@ const shape29=(()=>{
    x=U>0?bound((uv*y-ur)/U):0;
    return Math.hypot(...minus(plus(a,u,x),plus(c,v,y)))
  }
- function separation(q,geometry=null){
+ // For perpendicular axes the closest point on each tube-axis interval
+ // to a finite driver cylinder has constant axial coordinate h and the
+ // smallest radial coordinate attained by clamping x to that interval.
+ // Subtracting the tube radius bounds clearance from below (rounded ends
+ // overbound the flat ones). Keep the same collars as body28, not the
+ // outer flange radius over the full length. All lengths in mm.
+ function crossClearance(q,a,b,start,inlet,d){
+   const delta=minus(start,inlet),x=dot(delta,b.n),h=-dot(delta,a.n);
+   const offset=dot(delta,T.cross(a.n,b.n));
+   const ro=Bell29.outside(q),ri=Bell29.inside(q),land=ro?Math.max(q.t,ro):0;
+   const radius=q.pd/2+3,neck=q.depth-d.dims.e;
+   const body=[[0,0,Bell29.rim(q)],[0,land,radius+ro],[land,q.pl-ri,radius],[q.pl-ri,q.pl,radius+ri]];
+   const parts=[[d.front,d.base,d.r,'flange'],[d.base,neck,Math.max(d.r,d.cut,d.m),'basket'],
+     [neck,q.depth,d.m,'motor']];
+   if(q.ventMin>0)parts.push([q.depth,q.depth+q.ventMin,(q.ventDia||0)/2,'vent']);
+   let gap=Infinity,part='';
+   for(const [u,v,r] of body){
+     const radial=Math.hypot(offset,Math.max(u-x,0,x-v));
+     for(const [i,j,R,key] of parts){
+       const g=Math.hypot(Math.max(0,radial-R),Math.max(i-h,0,h-j))-r;
+       if(g<gap){gap=g;part=key}
+     }
+   }
+   return {gap,part}
+ }
+ function separation(q,geometry=null,issue){
    if(q.ports20?.length&&multi20(q))return Math.min(...tubes20(q).map(t=>separation(tubeOn(q,t),{u:Bell29.width(t),v:Bell29.width(t,true)})));
    if(!q.vent)return Infinity;
    const a=mount(q),b=mount(q,true);
    if(!a||!b)return -Infinity;
    const {u,v}=geometry||port(q),r=u/2,y=v/2,py=q.py-(q.slot&&q.floor?q.t/2:0);
    const mouth=q.slot?Math.hypot(r,y):Math.max(r,y,Math.max(Bell29.rim(q),Bell29.rim(q,true)));
-   let min=Infinity;
+   let min=Infinity,index=0;
    for(const g of Drivers29.all(q)){
+     index++;
      if(a===b){
        if(q.contour29){
          const c=q.contour29,out=q.slot?Frame29.rect(u,v):Frame29.ellipse(Math.max(Bell29.rim(q)*2,u),Math.max(Bell29.rim(q,true)*2,v));
@@ -702,18 +739,37 @@ const shape29=(()=>{
      const start=a.point(g.x,g.y),end=a.point(g.x,g.y,q.depth);
      const inlet=b.point(q.px,py),outlet=b.point(q.px,py,q.pl);
      const driver=RISSceneSolids.mounting(q),mag=driver.m*(driver.dims.square?Math.SQRT2:1);
-     min=Math.min(min,distanceAxes(start,end,inlet,outlet)-Math.max(mag,q.contour29?Frame29.outerRadius(q.contour29.frame):q.diam/2)-mouth)
+     if(!q.slot&&!q.bend&&!q.contour29&&!driver.paired&&!driver.dims.square&&!Tube29.oval(q)&&
+        ['wedge','front','twin','trap'].includes(q.shape29.kind)&&Math.abs(dot(a.n,b.n))<1e-12&&
+        driver.G>=driver.dims.e&&driver.dims.e>0&&q.depth>0&&driver.base>=0){
+       const c=crossClearance(q,a,b,start,inlet,driver);
+       if(c.gap<-.0001&&c.gap<min&&issue){issue.driver=index;issue.part=c.part}
+       min=Math.min(min,c.gap)
+     }else min=Math.min(min,distanceAxes(start,end,inlet,outlet)-Math.max(mag,q.contour29?Frame29.outerRadius(q.contour29.frame):q.diam/2)-mouth)
    }
    return min
  }
- function portFits(q,geometry=null){
+ function portMessage(reason,en){
+   if(reason.wall){
+     const title=en?({bottom:'Bottom',top:'Top',left:'Left',right:'Right',front:'Front',back:'Rear'})[reason.wall]||'Panel':reason.name;
+     const x=(Math.ceil(reason.short*100-1e-9)/100).toFixed(2);
+     return title+(en?' · needs '+x+' mm more':' · не хватает '+x.replace('.',',')+' мм')
+   }
+   if(reason.driver){
+     const parts=en?{motor:'magnet',basket:'basket',flange:'flange',vent:'vent gap'}:
+       {motor:'магнит',basket:'корзина',flange:'фланец',vent:'зазор вентиляции'};
+     return (en?'Driver ':'Динамик №')+reason.driver+' · '+parts[reason.part]+(en?' envelope':' · габарит')
+   }
+   return ''
+ }
+ function portFits(q,geometry=null,issue){
    if(!q.vent)return true;
    const {u,v}=geometry||port(q),r=u/2,y=v/2,z=q.pl;
    if(z<q.t||Bell29.problem(q))return false;
    const py=q.py-(q.slot&&q.floor?q.t/2:0);
    if(!fits(q,mount(q,true),q.px,py,[[0,q.slot?r:Bell29.rim(q),false,q.slot?y:Bell29.rim(q,true),q.slot],
-     [0,r,true,y,q.slot],[q.t,r,true,y,q.slot],[z+.01,r,true,y,q.slot]]))return false;
-   return separation(q,{u,v})>=-.0001
+     [0,r,true,y,q.slot],[q.t,r,true,y,q.slot],[z+.01,r,true,y,q.slot]],issue))return false;
+   return separation(q,{u,v},issue)>=-.0001
  }
  function locate(q,keys,condition,marginX,marginY){
    const [keyX,keyY]=keys,ox=q[keyX],oy=q[keyY];
@@ -785,8 +841,8 @@ const shape29=(()=>{
    if(!curved(q)||!frames.length)return frames;
    return Object.keys(panelAxes29).map(id=>({id,name:panelNames29[id]}))
  }
- function place(q,id,portPart=false,at=null,seek=true,paired=false){
-   if(!curved(q)||!Object.hasOwn(panelAxes29,id))return placeOn(q,id,portPart,at,seek);
+ function place(q,id,portPart=false,at=null,seek=true,paired=false,issue){
+   if(!curved(q)||!Object.hasOwn(panelAxes29,id))return placeOn(q,id,portPart,at,seek,issue);
    if(!q.shape29.pad&&!['barrel','semi'].includes(q.shape29.kind))return null;
    const s=q.shape29,previous=s.cuts29||{},other=(portPart?s.headFacet:s.portFacet)||'front';
    if((s[portPart?'portFacet':'headFacet']||'front')===id)return placeOn(q,id,portPart,at,seek);
@@ -832,7 +888,7 @@ const shape29=(()=>{
    if(memo.size>=16)memo.clear();
    memo.set(key,null);return null
  }
- function placeOn(q,id,portPart,at,seek){
+ function placeOn(q,id,portPart,at,seek,issue){
    const m=model(q),frame=m?.byId.get(id);
    if(!frame||portPart&&(!q.vent||q.slot)||!portPart&&q.twin21)return null;
    const s={...q.shape29};
@@ -849,10 +905,15 @@ const shape29=(()=>{
    if(!Number.isFinite(x+y))return null;
    next[kx]=Math.min(r,Math.max(l,x));next[ky]=Math.min(b,Math.max(u,y));
    const g=q.vent?port(q):null;
-   const check=portPart?t=>portFits(t,g):t=>driverFits(t)&&(!q.vent||separation(t,g)>=-.0001);
+   const check=portPart?t=>portFits(t,g,seek?null:issue):t=>driverFits(t)&&(!q.vent||separation(t,g)>=-.0001);
    const [radius,vertical]=shapeRanges29(q);
-   if(!check(next)&&(!seek||!locate(next,[kx,ky],check,portPart?q.t+g.u/2:radius,portPart?q.t+g.v/2:vertical)))return null;
-   return fit(next)?null:next
+   if(!check(next)&&(!seek||!locate(next,[kx,ky],check,portPart?q.t+g.u/2:radius,portPart?q.t+g.v/2:vertical))){
+     if(issue&&portPart&&!seek&&multi20(next)&&!issue.wall)issue.text=tubeIssue(next,tubes20(next));
+     return null
+   }
+   const why=fit(next);
+   if(why&&issue&&portPart&&!seek)issue.text=why;
+   return why?null:next
  }
  // Distance from the outer mounting plane to the first interior wall,
  // along the mounting normal. The entire outlet must fit, including its rim.
@@ -1902,7 +1963,7 @@ const shape29=(()=>{
  }
 
  return {active,calc,tubeOn,tubeIssue,tubeScope,wedgeEdges,drillIssue,raw,raster,draw,fit,apply,cutFor,propose,issues,cuttingError,panels,section,sheet,axon,start,cutMark,curved,planar29,segmented29,segmentPlan,segmentUI,
-   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
+   projection,model,hull,outline,mount,cutGeometry29,identify,projected,targets,place,portMessage,separation,distanceAxes,depthLimit,portReach,mountingData,solverSnapshot,motorClearance,invalidChange,surfaceMode,padLayout,padHoles,padTemplate,supportsPad:q=>T.padKinds.has(q.shape29?.kind)};
 })();
 window.irisShape29=shape29;
 
