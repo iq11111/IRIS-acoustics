@@ -60,7 +60,7 @@ const WaveguideSI=((math,base,ops,cell,contract)=>{
     const horn=plan.drive.throat,zf=horn?ZERO():front.radiation(k);
     const blocked=d.blocked_RL?math.blocked(d.blocked_RL,omega):[0,omega*d.le_H];
     const coil=sum([d.re_ohm,0],blocked);
-    const stimulus=math.stimulus(f,source.hp_Hz,source.lp_Hz);
+    const stimulus=math.stimulus(f,source.hp_Hz,source.lp_Hz,source);
     // Multiplying the mechanical equation by D avoids division by a small
     // junction pressure or a velocity node. Solve per applied RMS volt.
     const zm=horn?[m.R,omega*(m.M-airMass)-horn.K_N_m/omega]:

@@ -70,7 +70,7 @@ const PortAdvice14=(()=>{
       mm('Глубина короба',p.d,q.d);
       if(q.bend)mm('После поворота',Elbow29.frame(p).up,Elbow29.frame(q).up);
     }
-    if(filter)edits.push('ФНЧ '+(p.lp>0?fmt(p.lp)+' Гц':'выкл.')+' → '+fmt(q.lp)+' Гц, 12 дБ/окт.');
+    if(filter)edits.push('ФНЧ '+(p.lp>0?fmt(p.lp)+' Гц':'выкл.')+' → '+fmt(q.lp)+' Гц, '+6*(q.lpOrder??2)+' дБ/окт.');
     let description=edits.join(' · ');
     if(!description.endsWith('.'))description+='.';
     if(mouth&&q.rib&&changed(p,q,'ribX'))description+=' Рёбра перемещаются вместе с портом.';
@@ -90,7 +90,7 @@ const PortAdvice14=(()=>{
     let maximum=-Infinity,tail=-Infinity;
     for(const a of song.rows||[]){
       if(a.f<low||a.f>1000)continue;
-      const d=lp>0?a.db+10*Math.log10((1+(song.lp>0?(a.f/song.lp)**4:0))/(1+(a.f/lp)**4)):a.db;
+      const d=lp>0?a.db+10*Math.log10((1+(song.lp>0?(a.f/song.lp)**(2*(song.lpOrder??2)):0))/(1+(a.f/lp)**(2*(song.lpOrder??2)))):a.db;
       if(a.f===1000)tail=d;
       if(d>maximum)maximum=d;
     }

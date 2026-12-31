@@ -214,6 +214,12 @@ function valid(k,v){return Number.isFinite(v)&&v>=fields[k][2]&&v<=fields[k][3]}
 function validate(data){
   Edition10.checkParams(data);
   const q={};
+  // Missing orders mean BW2; keep absent fields absent on a legacy round trip.
+  for(const k of ['hpOrder','lpOrder'])if(Object.hasOwn(data,k)){
+    if(!Number.isInteger(data[k])||data[k]<1||data[k]>4)
+      throw Error('Порядок фильтра должен быть целым от 1 до 4. / Filter order must be an integer from 1 to 4.');
+    q[k]=data[k]
+  }
   if(data.profileSketchR10!=null){
    if(data.profile15?.d1)throw Error('Измеренный профиль и отложенный эскиз заданы одновременно. / Both an applied profile and a deferred sketch are present.');
    WizardDraftR8.checkProfileUse(data,VariantsR2.kind(data));

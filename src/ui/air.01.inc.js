@@ -1468,7 +1468,7 @@ function labSummary15(){
  if(changed('activePR25','vent','horn','fold','isobaric'))parts.push('Изменилось оформление или включение головок. Сравните резонансы и ход диффузора.');
  if(changed('name','fs','qes','qms','sd','vas','re','le'))parts.push('Параметры динамика задают механическую и электрическую нагрузку и частоту резонанса.');
  if(changed('volts'))parts.push('В линейном режиме увеличение напряжения вдвое даёт вдвое больше давления и хода при прочих равных. Относительная АЧХ может не измениться. Сравните SPL.');
- if(changed('hp','lp'))parts.push('Фильтр меняет напряжение на динамике в зависимости от частоты. Сравните SPL и ход на частоте среза.');
+ if(changed('hp','lp','hpOrder','lpOrder'))parts.push('Фильтр меняет напряжение на динамике в зависимости от частоты. Сравните SPL и ход на частоте среза.');
  if(changed('dist','angle','x','y','px','py','driverWall29','portWall26','portEdge29'))parts.push('Положение меняет путь звука до слушателя. Для нескольких выходов важна и разность фаз. Проверьте её в разделе «Фаза».');
  if(changed('coilTemp','measureTemp','hotRe','thermal'))parts.push('При нагреве обмотки меняются сопротивление и ток, а вместе с ними электрическое демпфирование.');
  if(p.vent&&old.vent&&(JSON.stringify(p.flare29)!==JSON.stringify(old.flare29)||changed('pl','sh','sw','pd','ph29','rib','ribUp','bevelInner','bevelOuter','bend','ribT','slot','ribCount','end')))parts.push('Геометрия порта определяет массу колеблющегося воздуха и потери. При неизменных сечении и объёме удлинение канала снижает настройку.');

@@ -90,6 +90,8 @@ const NetworkSI=((math)=>{
     });
     if(!Array.isArray(rl)&&rl!==null||rl&&(!rl.length||le!==0))bad('RL');
     const {rs_ohm:rs,hp_Hz:hp,lp_Hz:lp}=source;
+    const orders={hpOrder:math.filterOrder(source.hpOrder===undefined?2:source.hpOrder),
+      lpOrder:math.filterOrder(source.lpOrder===undefined?2:source.lpOrder)};
     const {R,M,C,bl2}=mechanics;
     const ports=driverPorts(mechanics.bl,sd_m2);
     const S=ports.forward.ratio_m2,bl=ports.motor.bl_N_A;
@@ -105,7 +107,7 @@ const NetworkSI=((math)=>{
     // Keep Yb rather than invert it. At a lossless antiresonance Yb can vanish.
     function at(f,w=2*Math.PI*f,instruments=null){
       if(!(f>0&&w>0&&Number.isFinite(w)&&Math.abs(w-2*Math.PI*f)<=3*Number.EPSILON*w))bad('frequency');
-      const drive=math.stimulus(f,hp,lp);
+      const drive=math.stimulus(f,hp,lp,orders);
       const input=instruments?.rotation?mul(drive,instruments.rotation):drive;
       const coil=rl?sum([re,0],math.blocked(rl,w)):[re,w*le];
       const zf=front?front.impedance(w):null;

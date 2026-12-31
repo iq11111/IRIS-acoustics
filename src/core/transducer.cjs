@@ -96,14 +96,33 @@ const TransducerSI=(()=>{
     };
   }
 
-  function filter(f,cut,high) {
-    const x = f/cut;
-    return div([high ? -x*x : 1,0],[1-x*x,sqrt2*x]);
+  // Analog Butterworth. f and cuts in Hz, RMS phasors exp(+j*omega*t).
+  // Each pole pair has its own damping. Two identical BW2s would be LR4.
+  function filterOrder(n){
+    if(!Number.isInteger(n)||n<1||n>4)throw RangeError('BUTTERWORTH_ORDER');
+    return n;
   }
-  function stimulus(f,hp,lp){
+  function filter(f,cut,high,n){
+    const x=f/cut;
+    // Preserve v29 binary64 operation order on the existing domain.
+    if(n===2&&x<1e70)return div([high ? -x*x : 1,0],[1-x*x,sqrt2*x]);
+    // Above cutoff divide numerator and denominator by (j*x)^order.
+    const inv=x>1,u=inv?cut/f:x,sign=inv?-1:1;
+    const pass=high===inv;
+    let h=n%2?div(pass?[1,0]:[0,sign*u],[1,sign*u]):[1,0];
+    for(let j=1;j<=Math.floor(n/2);j++){
+      const damping=2*Math.sin((2*j-1)*pi/(2*n));
+      h=mul(h,div(pass?[1,0]:[-u*u,0],[1-u*u,sign*damping*u]));
+    }
+    return h;
+  }
+  function stimulus(f,hp,lp,{hpOrder=2,lpOrder=2}={}){
+    if(!Number.isFinite(f)||f<0||!Number.isFinite(hp)||hp<0||!Number.isFinite(lp)||lp<0)
+      throw RangeError('FILTER_FREQUENCY_HZ');
+    filterOrder(hpOrder);filterOrder(lpOrder);
     let input=[1,0];
-    if(hp>0)input=mul(input,filter(f,hp,true));
-    if(lp>0)input=mul(input,filter(f,lp,false));
+    if(hp>0)input=mul(input,filter(f,hp,true,hpOrder));
+    if(lp>0)input=mul(input,filter(f,lp,false,lpOrder));
     return input;
   }
 
@@ -255,6 +274,6 @@ function coupling(frequency,{S,M,C,R,bl,bl2,rs,volts}) {
 
     return f3;
   }
-  return Object.freeze({mul,sum,div,arg,amp,motor,alignment,liningAir,disk,stimulus,blocked,electrical,coupling,grid513,sweep,cutoffWarnings});
+  return Object.freeze({mul,sum,div,arg,amp,motor,alignment,liningAir,disk,filterOrder,stimulus,blocked,electrical,coupling,grid513,sweep,cutoffWarnings});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=TransducerSI;

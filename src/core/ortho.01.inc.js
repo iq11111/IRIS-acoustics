@@ -113,6 +113,8 @@ function orthoCreate27(){
   <div id="o27_alert" role="status"></div>
   <h3>Сигнал</h3>
   <div class="on27">${sig('hp','Срез по низким')+sig('lp','Срез по высоким')+sig('volts','Напряжение')+sig('rs','Сопротивление')}</div>
+  <h3>Фильтры Баттерворта</h3>
+  <div class="on27">${slopeFieldsR11('o27_')}</div>
   <p>Нулевой срез отключает фильтр. Прослушивание передаёт изменение баса в расчётной полосе.</p>
   <details><summary>Динамик и монтаж</summary>
   <p id="o27_desc"></p><p>Одна головка с лицевой стороны наклонной панели. Выберите головку в разделе «Динамик».</p>
@@ -159,6 +161,10 @@ function orthoCreate27(){
   if(phase==='move'||phase==='input')d.frame=requestAnimationFrame(()=>{if(oDesk27===d)orthoRun27(true)});
   else orthoRun27()
  };
+ for(const k of ['hpOrder','lpOrder']){
+  const select=$('o27_'+k);
+  select.onchange=()=>set({[k]:TransducerSI.filterOrder(+select.value)},'order',true)
+ }
  const inputs=Array.from(el.querySelectorAll('input[type=number]'));d.inputs=inputs;
  for(const f of inputs){
   f.oninput=()=>{
@@ -262,6 +268,7 @@ function orthoRun27(local=false){displayMaterial31();
  $('o27_driver').textContent=p.name+' · '+(p.contour29?Frame29.sizes(p.contour29.frame,fmt):'Ø '+fmt(p.diam,0))+' мм';
  $('o27_desc').textContent='Вырез '+(p.contour29?Frame29.sizes(p.contour29.cut,fmt)+' · '+fmt(p.contour29.angle)+'°':'Ø '+fmt(p.cut))+' мм · глубина '+fmt(p.driverDepth)+' мм · Fs '+fmt(p.fs)+' Гц · Vas '+fmt(p.vas)+' л · Sd '+fmt(p.sd)+' см². '+(p.est||'');
  for(const f of d.inputs)if(!local||document.activeElement!==f)f.value=f.dataset.size?(f.dataset.size==='height'?x.H:a[f.dataset.size]):p[f.dataset.signal];
+ for(const k of ['hpOrder','lpOrder'])$('o27_'+k).value=String(p[k]??2);
  $('o27_ang').value=a.angle;d.scene.draw(p,a,x);refreshOrtho29(d);
  const limits=NosovFit29.bounds(p,a),info=$('o27_fitInfo');
  const missing=!x.mounted;
@@ -986,7 +993,7 @@ function hearCurve27(t,x){
  if(!t||!x||x.mounted===false||!Array.isArray(x.issues)||!(x.area>0))return null;
  const blocked=x.issues.filter(msg=>!msg.startsWith('Малое сечение.'));
  if(blocked.length)return null;
- const hi=t.hp||0,lo=t.lp||0;
+ const hi=t.hp||0,lo=t.lp||0,orders={hpOrder:t.hpOrder??2,lpOrder:t.lpOrder??2};
  if(!Number.isFinite(hi+lo)||hi<0||lo<0||(lo>0&&hi>=lo))return null;
  // Keep snapshots independent of later edits to project fields.
  const wave=noWave26({...t},{...x,issues:blocked},TsBench.air(t),32);
@@ -994,6 +1001,10 @@ function hearCurve27(t,x){
  function sample(f){
   const z=wave.sample(f);
   let mag=1,phi=z.phase*Math.PI/180;
+  if(orders.hpOrder!==2||orders.lpOrder!==2){
+   const h=TransducerSI.stimulus(f,hi,lo,orders);
+   mag=TransducerSI.amp(h);phi+=TransducerSI.arg(h)
+  }else{
   if(hi>0){
    const u=f/hi;
    mag/=Math.hypot(1,1/(u*u));
@@ -1003,6 +1014,7 @@ function hearCurve27(t,x){
    const u=f/lo;
    mag/=Math.hypot(1,u*u);
    phi-=Math.atan2(Math.SQRT2*u,1-u*u)
+  }
   }
   const phase=Math.atan2(Math.sin(phi),Math.cos(phi))*180/Math.PI;
   const gain=20*Math.log10(Math.max(1e-14,mag));

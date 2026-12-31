@@ -94,10 +94,6 @@ function simulateHorn(p) {
   };
   const sum = ([a,b],[u,v]) => [a+u,b+v];
   const amp = ([a,b]) => Math.hypot(a,b);
-  function filter(f,cut,high) {
-    const x = f/cut;
-    return div([high ? -x*x : 1,0],[1-x*x,sqrt2*x]);
-  }
   const src=p.source13?(typeof sourceModel13==='function'?sourceModel13:require('./physics.js').sourceModel13)
     (p,{S,M,C,R,bl,bl2,rs,volts,mul,sum,div}):null;
   const rows=[], angles=[];
@@ -106,9 +102,7 @@ function simulateHorn(p) {
   const threshold = -10*Math.log10(2);
   for (let i=0;i<=intervals;i++) {
     const f = src?.frequency??10*100**(i/intervals), omega = f*tau;
-    let input = [1,0];
-    if (p.hp>0) input = mul(input,filter(f,p.hp,true));
-    if (p.lp>0) input = mul(input,filter(f,p.lp,false));
+    const input=TransducerSI.stimulus(f,p.hp??0,p.lp??0,p);
     // With psi=sqrt(A)*pressure, Webster gives psi''+kappa^2 psi=0.
     // Back-propagate [p2,U2]=[Zrad,1] without dividing by the throat flow.
     const k=omega/c, kappa2=k*k-(exp?slope*slope:0), q=Math.sqrt(Math.abs(kappa2));

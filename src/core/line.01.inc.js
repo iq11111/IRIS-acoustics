@@ -100,9 +100,13 @@ function simulateLine(p,g) {
   const threshold = -10*Math.log10(2);
   for (let i=0;i<=intervals;i++) {
     const f = src?.frequency??10*100**(i/intervals), omega = f*tau;
-    let input = [1,0];
-    if (p.hp>0) input = mul(input,filter(f,p.hp,true));
-    if (p.lp>0) input = mul(input,filter(f,p.lp,false));
+    let input;
+    if(reason==='TRUNK_SEARCH'){
+      if((p.hpOrder??2)!==2||(p.lpOrder??2)!==2)throw RangeError('TRUNK_FILTER_ORDER');
+      input=[1,0];
+      if(p.hp>0)input=mul(input,filter(f,p.hp,true));
+      if(p.lp>0)input=mul(input,filter(f,p.lp,false));
+    }else input=TransducerSI.stimulus(f,p.hp??0,p.lp??0,p);
     const k=omega/c, Zf=front.radiation(k);
     const {pressure,flow,Ps,Zr,lineZ,profile}=load(f,!!src);
     const Zm=sum([R,omega*(M-airM)-1/(omega*C)],mul([S*S,0],Zf));

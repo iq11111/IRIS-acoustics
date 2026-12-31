@@ -27,7 +27,7 @@ const ChamberPlanSI=((math,net,base,shape,graph,snapshot,passive)=>{
     }
     fields(record(s.air,'air',['rho_kg_m3','c_m_s']),'air',['rho_kg_m3','c_m_s']);
     const keys=['voltage_Vrms','rs_ohm','hp_Hz','lp_Hz'];
-    fields(record(s.source,'source',[...keys,'phase_rad']),'source',keys,nonnegative);
+    fields(record(s.source,'source',base.sourceKeys(s.source,[...keys,'phase_rad'])),'source',keys,nonnegative);
     number(s.source.phase_rad,'source.phase_rad',-Math.PI,Math.PI);
     const l=record(s.listener,'listener',['distance_m','angle_rad']);
     pos(l.distance_m,'listener.distance_m');

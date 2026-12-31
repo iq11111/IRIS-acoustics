@@ -171,7 +171,7 @@ const Song13=(()=>{
       // Same mass-controlled passband reference as simulate(), on axis
       // in the far field. Voltage and 1/r cancel in both traces.
       const outlet=times(out,drive),piston=w*M*(p.re+rs)/abs(den),ratio=abs(outlet);
-      const filter=1/Math.sqrt((1+(p.hp>0?(p.hp/f)**4:0))*(1+(p.lp>0?(f/p.lp)**4:0)));
+      const filter=1/Math.sqrt((1+(p.hp>0?(p.hp/f)**(2*(p.hpOrder??2)):0))*(1+(p.lp>0?(f/p.lp)**(2*(p.lpOrder??2)):0)));
       const raw=db(piston*ratio),filterDb=db(filter);
       const row={f,db:raw+filterDb,raw,filterDb,ratioDb:db(ratio)};
       if(combined){
@@ -230,7 +230,7 @@ const Song13=(()=>{
       'Пик утечки '+signed(peak.db)+' дБ к опоре. ')+
       'Проверьте устье микрофоном'+(p.lp>0?' и частоту среза ФНЧ.':'. Если это сабвуфер, задайте ФНЧ.'):'';
     return {rows,peak,peakHz:peak?.f??null,peakDb:peak?.db??null,pipeHz,cutoffHz:geo.cut,
-      message,low,geo,lp:p.lp||0,hp:p.hp||0,bend:g.bend,split:g.split,slot:!!p.slot,up:g.up,
+      message,low,geo,lp:p.lp||0,hp:p.hp||0,...(p.lpOrder?{lpOrder:p.lpOrder}:{}),bend:g.bend,split:g.split,slot:!!p.slot,up:g.up,
       netVolume:r.net,fb:r.fb,above:!!above};
   }
   function graph(a){

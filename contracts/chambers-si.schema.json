@@ -34,6 +34,8 @@
         "voltage_Vrms": {"type":"number","minimum":0},
         "phase_rad": {"type":"number","minimum":-3.141592653589793,"maximum":3.141592653589793},
         "rs_ohm": {"type":"number","minimum":0},
+        "hpOrder": {"type":"integer","minimum":1,"maximum":4,"default":2},
+        "lpOrder": {"type":"integer","minimum":1,"maximum":4,"default":2},
         "hp_Hz": {"type":"number","minimum":0},
         "lp_Hz": {"type":"number","minimum":0}
       },

@@ -30,7 +30,7 @@ const Format20=(()=>{
   if(![.732,.85,.98,1].includes(q.end))throw Error('Проверьте параметр концевой поправки порта в исходном проекте.');
   if(from===0){q.ports20??=null;q.foam20??=null}
   if(from>=revision){
-   const unrecognized=Object.keys(q).filter(k=>k!=='doorFit'&&k!=='profileSketchR10'&&!(k==='exitX'&&q.exitSide==='front')&&!Object.hasOwn(base,k));
+   const unrecognized=Object.keys(q).filter(k=>k!=='doorFit'&&k!=='profileSketchR10'&&k!=='hpOrder'&&k!=='lpOrder'&&!(k==='exitX'&&q.exitSide==='front')&&!Object.hasOwn(base,k));
    if(unrecognized.length)throw Error('Проект содержит неподдерживаемые параметры. Чтобы сохранить их, откройте файл в соответствующей версии IRIS.');
   }
   if(Object.hasOwn(q,'workspaceR2'))throw Error('Раздел вариантов вне params. / Keep variants outside params.');

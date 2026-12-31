@@ -429,7 +429,8 @@ function equivBP23(q){
  function sample(f){
   const w=tau*f,fr=F(w),rr=B(w);
   const filter=(cut,high)=>{const x=f/cut;return scale(inv([1-x*x,Math.SQRT2*x]),high?-x*x:1)};
-  const U=mul(q.hp>0?filter(q.hp,true):[1,0],q.lp>0?filter(q.lp,false):[1,0]);
+  const U=(q.hpOrder??2)!==2||(q.lpOrder??2)!==2?TransducerSI.stimulus(f,q.hp??0,q.lp??0,q):
+    mul(q.hp>0?filter(q.hp,true):[1,0],q.lp>0?filter(q.lp,false):[1,0]);
   const Zm=add([R,w*M-1/(w*C)],scale(add(fr.Z,rr.Z),S*S));
   const Z0=q.tsData?.fit?TsBench.branch(q,w):[re,w*le/1000];
   const Z=add(Z0,scale(inv(Zm),bl2)),I=mul(U,inv(add(Z,[rs,0]))),v=scale(mul(I,inv(Zm)),bl);

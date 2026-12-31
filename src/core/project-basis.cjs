@@ -127,7 +127,9 @@ function motorPoint(q){
     driver:{count:1,fs_Hz:q.fs,vas_m3:q.vas/1000,qes:q.qes,qms:q.qms,re_ohm:q.re,
       sd_m2:q.sd/1e4,le_H:branches?0:q.le/1000,blocked_RL:branches},
     air:{c_m_s:c,rho_kg_m3:rho},losses:{gamma:fill.gamma,ql:fill.active?q.ql:null,qa:fill.qa},
-    source:{voltage_Vrms:q.volts,rs_ohm:q.rs,hp_Hz:q.hp,lp_Hz:q.lp},
+    source:{voltage_Vrms:q.volts,rs_ohm:q.rs,hp_Hz:q.hp,lp_Hz:q.lp,
+      ...(Object.hasOwn(q,'hpOrder')?{hpOrder:circuit.filterOrder(q.hpOrder)}:{}),
+      ...(Object.hasOwn(q,'lpOrder')?{lpOrder:circuit.filterOrder(q.lpOrder)}:{})},
     listener:{distance_m:q.dist,angle_rad:q.angle*Math.PI/180},
     frequencies_Hz:probe!==undefined?[probe]:grid===null?circuit.grid513():grid,
     coupling:q.source13?(q.phasorTrace15?'trace':'mechanical'):'none'

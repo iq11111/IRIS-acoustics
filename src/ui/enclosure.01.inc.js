@@ -874,7 +874,7 @@ function designBox(p,kind,goal={}) {
       power=Math.max(power,z.power);
       if(z.f>high)continue;
       if(z.db>peakDb){peakDb=z.db;peakHz=z.f}
-      const db=z.db+10*Math.log10(1+(q.hp/z.f)**4)+(q.lp?10*Math.log10(1+(z.f/q.lp)**4):0);
+      const db=z.db+10*Math.log10(1+(q.hp/z.f)**(2*(q.hpOrder??2)))+(q.lp?10*Math.log10(1+(z.f/q.lp)**(2*(q.lpOrder??2))):0);
       // YT-03. A narrow isolated bass peak must not buy extension credit
       // across a sub-threshold dip. Count the overlap of each contiguous
       // passband with [low,high] on the uniform log-frequency grid.

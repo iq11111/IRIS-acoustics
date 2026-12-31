@@ -119,7 +119,7 @@ const EMAGraphSI=((net,base,sealed,vented,duct,ops)=>{
     record(s,'input',['schema','nodes','source','models','heads','box','ducts','air','radiation','listener','frequencies_Hz']);
     if(s.schema!==schema)fail('SCHEMA','schema');
     const {kind,positive,negative,phase_rad,...source}=record(s.source,'source',
-      ['kind','positive','negative','phase_rad','voltage_Vrms','rs_ohm','hp_Hz','lp_Hz']);
+      base.sourceKeys(s.source,['kind','positive','negative','phase_rad','voltage_Vrms','rs_ohm','hp_Hz','lp_Hz']));
     if(kind!=='thevenin')fail('SOURCE_TYPE','source.kind');
     number(phase_rad,'source.phase_rad',-Math.PI,Math.PI);
     const {node,losses,geometry}=record(s.box,'box',['node','geometry','losses']);

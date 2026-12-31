@@ -19,6 +19,14 @@ const PistonSI=((circuit,network,geo)=>{
     for(const k of keys)if(!Object.hasOwn(x,k))fail('MISSING_FIELD',path+'.'+k);
     return x;
   }
+  // Only voltage sources admit these optional, dimensionless orders.
+  function sourceKeys(src,keys){
+    for(const key of ['hpOrder','lpOrder'])if(src&&Object.hasOwn(src,key)){
+      if(!Number.isInteger(src[key])||src[key]<1||src[key]>4)fail('BUTTERWORTH_ORDER','source.'+key);
+      keys.push(key);
+    }
+    return keys;
+  }
   function number(n,path,min=-Infinity,max=Infinity){
     if(!Number.isFinite(n)||n<min||n>max)fail('INVALID_NUMBER',path);
     return n;
@@ -53,7 +61,7 @@ const PistonSI=((circuit,network,geo)=>{
       if(l.qa===null&&l.gamma!==1)fail('INCONSISTENT_FILL','losses.gamma');
     }else fields(l,'losses',['ql','qa']);
     const src=['voltage_Vrms','rs_ohm','hp_Hz','lp_Hz'];
-    fields(record(s.source,'source',src),'source',src,nonnegative);
+    fields(record(s.source,'source',sourceKeys(s.source,[...src])),'source',src,nonnegative);
     record(s.listener,'listener',['distance_m','angle_rad']);
     pos(s.listener.distance_m,'listener.distance_m');
     number(s.listener.angle_rad,'listener.angle_rad',-pi,pi);
@@ -230,7 +238,7 @@ const PistonSI=((circuit,network,geo)=>{
       alignment:{...alignment,f3_Hz},rows
     };
   }
-  return Object.freeze({validate,record,fail,fields,number,pos,nonnegative,piston,calculate,closed,grid513:circuit.grid513});
+  return Object.freeze({validate,sourceKeys,record,fail,fields,number,pos,nonnegative,piston,calculate,closed,grid513:circuit.grid513});
 })(typeof module!=='undefined'&&module.exports?require('./transducer.cjs'):TransducerSI,
    typeof module!=='undefined'&&module.exports?require('./network.cjs'):NetworkSI,
    typeof module!=='undefined'&&module.exports?require('../geometry/airbox.cjs'):AirBoxSI);

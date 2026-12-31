@@ -70,6 +70,13 @@ function field(k,v=p[k],id='v_'){
  const [label,unit,min,max]=fields[k];return '<label class="field">'+label+'<div class="entry"><input type="number" step="any" required min="'+min+'" max="'+max+'" id="'+id+k+'" data-k="'+k+'" value="'+(v===null?'':round(v))+'"><span>'+unit+'</span></div></label>'
 }
 const grid=(keys,tri=false)=>'<div class="grid '+(tri?'tri':'')+'">'+keys.split(' ').map(k=>field(k)).join('')+'</div>';
+function slopeFieldsR11(prefix){
+ return ['hp','lp'].map(c=>{
+  const k=c+'Order',label=c==='hp'?'Крутизна ФВЧ':'Крутизна ФНЧ';
+  return '<label class="field">'+label+'<select style="min-height:36px;width:100%;min-width:0" id="'+prefix+k+'">'+
+   [1,2,3,4].map(n=>'<option value="'+n+'"'+(n===(p[k]??2)?' selected':'')+'>'+6*n+' дБ/окт</option>').join('')+'</select></label>'
+ }).join('')
+}
 function changeTab(k){if(sheet==='walls')sheet='model';if(k==='cool'){driverTab9='cool';k='speaker'}tab=k;view.draw=false;view.cool=k==='speaker'&&driverTab9==='cool';editor();display();syncTab20(tab)}
 function headReset29(){
  if(p.ortho27||DW29.key(p)==='front'||DW29.eligible(p))return;
@@ -101,10 +108,18 @@ function editor(){
  html=driverPane9();
  }else if(tab==='measure'){updateMeasures14()}else{
  html=group('Усилитель',grid('volts rs')+'<p>Синусоидальное напряжение до фильтров. Сопротивление цепи добавляется к Re.</p>')+
- group('Фильтры Баттерворта',grid('hp lp')+'<p>Ослабление 12 дБ на октаву. Ноль отключает фильтр.</p>')+
+ group('Фильтры Баттерворта',grid('hp lp')+'<div class="grid">'+slopeFieldsR11('v_')+'</div><p>0 Гц отключает соответствующий фильтр. На срезе каждый фильтр даёт −3,01 дБ.</p>')+
  group('Точка прослушивания',grid('dist angle')+'<p>От центра фасада или устья рупора, на его высоте. Положительный угол — вправо. Для оценки смещения попробуйте 45° и 0,5 м.</p>');
  }
  $('editor').innerHTML=html;
+ for(const k of ['hpOrder','lpOrder']){
+   const select=$('v_'+k);
+   if(select)select.onchange=()=>{
+     const n=TransducerSI.filterOrder(+select.value);
+     if(n===(p[k]??2))return;
+     remember();p={...p,[k]:n};schedule()
+   }
+ }
  if(tab==='box'){buildBoxPanel10();if(p.activePR25)panelPR25();else if(!p.bp22)quick18()}
  if(tab==='box'){$('nosov26').onclick=openNosov26;SwitchR2.mark(p)}
  if(tab==='box')$('passive25').onclick=()=>switchType('',false,false,true);

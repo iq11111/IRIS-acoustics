@@ -517,6 +517,8 @@
           "type": "number",
           "minimum": 0
         },
+        "hpOrder": {"type":"integer","minimum":1,"maximum":4,"default":2},
+        "lpOrder": {"type":"integer","minimum":1,"maximum":4,"default":2},
         "hp_Hz": {
           "type": "number",
           "minimum": 0

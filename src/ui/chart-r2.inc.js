@@ -52,8 +52,8 @@ const ChartR2=(()=>{
   const pieces=[caption(a)+' RMS',num(q.dist,4)+T(' м',' m')+' / '+num(q.angle,3)+'°',
    'Rs '+num(q.rs,4)+' Ω',num(q.speed,2)+T(' м/с',' m/s')];
   if(r?.gap13?.blocked)pieces.push(T('Порт перекрыт','Outlet blocked'));
-  if(q.hp)pieces.push(T('ФВЧ ','HP ')+num(q.hp)+T(' Гц',' Hz'));
-  if(q.lp)pieces.push(T('ФНЧ ','LP ')+num(q.lp)+T(' Гц',' Hz'));
+  if(q.hp)pieces.push(T('ФВЧ ','HP ')+num(q.hp)+T(' Гц',' Hz')+' · BW '+6*(q.hpOrder??2)+T(' дБ/окт',' dB/oct'));
+  if(q.lp)pieces.push(T('ФНЧ ','LP ')+num(q.lp)+T(' Гц',' Hz')+' · BW '+6*(q.lpOrder??2)+T(' дБ/окт',' dB/oct'));
   if(q.thermal!=='cold')pieces.push(T('Нагрев','Heating')+' ('+q.thermal+')');
   if(Number.isFinite(r?.refSpl)&&q.volts>0)pieces.push('0 dB = '+num(r.refSpl)+' dB SPL');
   else pieces.push(T('Своя опора АЧХ','Own response reference'));
@@ -64,6 +64,7 @@ const ChartR2=(()=>{
  // level matching. Relative response uses each model's own reference level.
  function comparable(a,b,k){
   return ['volts','dist','angle','speed','hp','lp','rs','thermal','coilTemp','measureTemp','hotRe'].every(key=>a.p[key]===b.p[key])
+   &&['hp','lp'].every(c=>!a.p[c]||(a.p[c+'Order']??2)===(b.p[c+'Order']??2))
    &&(k!=='db'||a.r?.refSpl===b.r?.refSpl)
  }
  function text(el,s){if(el.textContent!==s)el.textContent=s}

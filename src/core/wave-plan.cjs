@@ -46,7 +46,7 @@ const WavePlanSI=((math,base,data,cell,path)=>{
     return cell.piston(area,b,z,reference,rho,c,rule);
   }
   function motor(d,src,listener,duct,rho,c,frontHorn=false){
-    record(src,'source',['kind','voltage_Vrms','phase_rad','hp_Hz','lp_Hz','rs_ohm']);
+    record(src,'source',base.sourceKeys(src,['kind','voltage_Vrms','phase_rad','hp_Hz','lp_Hz','rs_ohm']));
     number(src.voltage_Vrms,'source.voltage_Vrms',0,1e4);
     number(src.phase_rad,'source.phase_rad',-2*Math.PI,2*Math.PI);
     number(src.rs_ohm,'source.rs_ohm',0,1e5);

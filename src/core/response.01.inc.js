@@ -352,7 +352,7 @@ function simulate(p) {
   // the public rows, phase unwrapping or the group delay stencil.
   function sample(f,i=-1) {
     const omega = f*tau;
-    const input=TransducerSI.stimulus(f,p.hp,p.lp);
+    const input=TransducerSI.stimulus(f,p.hp??0,p.lp??0,p);
     // Rport in series with vent mass. QL remains a separate shunt and
     // Qa acts only in the cavity compliance branch.
     let zp=portZ?portZ(omega):null;

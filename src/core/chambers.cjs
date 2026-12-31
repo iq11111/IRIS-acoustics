@@ -11,7 +11,7 @@ const ChambersSI=((math,base,graph,builder,passive)=>{
   function point(plan,f){
     const {s,links,circuit}=plan,raw=circuit.at(f);
     const {source,listener:{distance_m:r},air:{rho_kg_m3:rho,c_m_s:c},driver:{sd_m2:S}}=s;
-    const filter=math.stimulus(f,source.hp_Hz,source.lp_Hz);
+    const filter=math.stimulus(f,source.hp_Hz,source.lp_Hz,source);
     const ports=[],out=[];
     function radiate(id,flow,range,dx,disk=null){
       const kernel=disk?disk.response(tau*f):phasor(-tau*f*(range-r)/c,1/range);

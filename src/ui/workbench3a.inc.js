@@ -358,6 +358,12 @@ const Workbench3A=(()=>{
     const tuning=r.alignment[m.summary[0]]??r.alignment.fc_Hz;
     metric('tuning',r.alignment[m.summary[0]]==null?'Fc':m.summary[1],tuning,unit());
     metric('f3',t('F3 · −3,01 дБ','F3 · −3.01 dB'),r.alignment.f3_Hz,unit());
+    const src=data.source;
+    if(src.hp_Hz||src.lp_Hz||src.hpOrder||src.lpOrder){
+      const describe=(label,f,n)=>label+' '+(f?f+t(' Гц · ',' Hz · ')+6*(n??2)+t(' дБ/окт',' dB/oct'):t('выкл.','off'));
+      el(metrics,'p','note',t('Баттерворт, только чтение. ','Butterworth, read only. ')+
+        describe(t('ФВЧ','HPF'),src.hp_Hz,src.hpOrder)+' / '+describe(t('ФНЧ','LPF'),src.lp_Hz,src.lpOrder));
+    }
     metric('voltage',t('На источнике','Source'),data.source.voltage_Vrms,t('В RMS','V RMS'),3);
     const plot=el(left,'section','card');
     const ambient=Object.values(run.extras).find(x=>x.first_Hz);

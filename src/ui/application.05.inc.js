@@ -393,6 +393,9 @@ function listenSource19(mode,where){
   if(q.fold){for(const k of shapeKeys)q[k]=plainShape[k];preset=true}
   Object.assign(q,{fold:'',free:false,horn:mode==='horn'||mode==='hr',vent:mode==='vent'})
  }
+ for(const k of ['hpOrder','lpOrder']){
+  if(Object.hasOwn(p,k))q[k]=p[k];else delete q[k]
+ }
  q.hp=p.hp;q.lp=p.lp; // Keep Signal settings even when a maze preset is used.
  if(q.horn&&isPair(q))throw Error('Для рупора выберите один динамик.');
  if(q.vent&&(!fitPort(q)||portGeometry(q).gap13?.blocked))throw Error('Откройте ФИ и проверьте геометрию канала.');
