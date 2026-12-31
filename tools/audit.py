@@ -222,7 +222,7 @@ def public_files():
         "tests/panel-shell-r29.cjs", "tests/panel-shell-r29.py", "tests/panel-shell-r29.json",
         "tests/panel-faces-r32.cjs", "tests/panel-faces-r32.py",
         "tests/panel-sheets-r33.cjs", "tests/panel-sheets-r33.py",
-        "tests/drawing-drag-r34.py",
+        "tests/drawing-drag-r34.py", "tests/driver-guides-r35.py", "tests/driver-guides-r35.cjs",
         "tests/vented-panels-r31.cjs", "tests/vented-panels-r31.py",
         "tests/panel-response-r30.cjs", "tests/panel-response-r30.py",
         "tests/array-turn-r27.cjs", "tests/array-turn-r27.json", "tests/array-turn-r27.py",

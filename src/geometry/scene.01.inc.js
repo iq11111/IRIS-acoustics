@@ -3569,7 +3569,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const [x,y]=otherFace.panel(current.x,current.y);
       circle(x,y,9,'#08766d','#fff',1.8);
       g.save();g.font='600 13px system-ui';g.fillStyle='#153948';g.fillText(current.shape29.rear?'На фасад':'На заднюю стенку',Math.min(W-150,x+10),Math.max(20,y-12));g.restore()
-    }else if(!shaped&&drag&&['driver','port'].includes(drag.target)&&ca>.001&&(!sideDriver||drag.target!=='driver')){
+    }else if(!shaped&&drag&&!drag.session35&&['driver','port'].includes(drag.target)&&ca>.001&&(!sideDriver||drag.target!=='driver')){
       const [cx,cy]=drag.target==='port'?[px,py]:[x,y];
       const o=P(cx,cy,-separation);
       g.save();g.setLineDash([4,4]);
@@ -3946,6 +3946,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     slotHandle29();
     if(drag?.lengthPoint&&(current.vent||current.exit26))
       portText26(drag.lengthPoint,(pipes28?'№'+current.tubeId28+' · ':'')+'L '+Math.round(current.pl)+' мм',true);
+    if(drag?.preview35&&P&&W&&H)paintHead35(drag.preview35);
     if(typeof onProject==='function'&&current&&P&&W&&H)projectInfo();
   })}
   function at(e,z=0){
@@ -4515,6 +4516,60 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const [x,y]=position(e);
     panX=drag.panX+x-drag.q[0];panY=drag.panY+y-drag.q[1];
   }
+  // R35. Project the same in-plane construction used by the drill sheet.
+  // Keep the committed solid in place and draw only a movable preview.
+  function previewHead35(e,ctrl=e.ctrlKey){
+    const m=PR25.project(current,drag.wall,P,separation),rect=canvas.getBoundingClientRect();
+    if(!Number.isFinite(m.det)||Math.abs(m.det)<1e-9){drag.preview35=null;return}
+    const [u,v]=m.uv(position(e));
+    drag.last35=e;
+    drag.preview35=drag.session35.read(u-drag.du,v-drag.dv,
+      {a:m.a*rect.width/W,b:m.b*rect.height/H,c:m.c*rect.width/W,d:m.d*rect.height/H},ctrl)
+  }
+  function paintHead35(out){
+    const {x,y,r,cut,why,lines,caption,clearance}=out;
+    const {o,a,b,c,d}=PR25.project(current,drag.wall,P,separation);
+    const at=(u,v)=>[o[0]+a*u+c*v,o[1]+b*u+d*v];
+    const center=at(x,y);
+    g.save();
+    for(const rad of [r,cut]){
+      g.beginPath();
+      for(let j=0;j<=80;j++){
+        const t=tau*j/80,z=at(x+rad*Math.cos(t),y+rad*Math.sin(t));
+        if(j)g.lineTo(...z);else g.moveTo(...z)
+      }
+      g.setLineDash(rad===r?[6,3]:[]);
+      g.fillStyle=why?'#e82b2244':'#008ab644';g.fill();
+      g.strokeStyle='#fff';g.lineWidth=4;g.stroke();
+      g.strokeStyle=why?'#b52b13':'#005579';g.lineWidth=2;g.stroke()
+    }
+    g.setLineDash([]);
+    for(const [u,v,U,V] of lines){
+      line(at(u,v),at(U,V),'white',4);
+      line(at(u,v),at(U,V),'#b20c78',2)
+    }
+    g.restore();
+    const tx=Math.max(0,Math.min(W,center[0]));
+    const ty=Math.min(H-33,Math.max(31,center[1]<92?center[1]+62:center[1]-53));
+    for(const [i,msg] of [caption,clearance].entries()){
+      const y0=ty+27*i;
+      portText26([tx,y0+30],msg,!!why)
+    }
+  }
+  function keyHead35(e){
+    if(!drag?.session35)return;
+    if(e.key==='Escape'||e.type==='blur'){
+      if(e.key){e.preventDefault();e.stopImmediatePropagation()}
+      const id=drag.id;drag=null;hover=false;canvas.style.cursor='grab';
+      if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+      render()
+    }else if(e.key==='Control'&&drag.last35&&!e.repeat){
+      previewHead35(drag.last35,e.ctrlKey);render()
+    }
+  }
+  listen(window,'keydown',keyHead35,true);
+  listen(window,'keyup',keyHead35,true);
+  listen(window,'blur',keyHead35);
   const suppressMiddle=e=>{if(e.button===1)e.preventDefault()};
   listen(canvas,'mousedown',suppressMiddle);
   listen(canvas,'auxclick',suppressMiddle);
@@ -4561,7 +4616,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     if((target==='driver'||target==='driver21')&&canvas.risHead29&&DW29.eligible(current)){
       const index=target==='driver21'?pickedHead29:0,head=Drivers29.all(current)[index];
       const wall=DW29.key(head),o=position(e),[u,v]=PR25.project(current,wall,P,separation).uv(o);
-      drag={type:'head29',target,index,id:e.pointerId,wall,du:u-head.x,dv:v-head.y,origin:o};
+      drag={type:'head29',target,index,id:e.pointerId,session35:canvas.risGuides35?.(index),wall,du:u-head.x,dv:v-head.y,origin:o};
       canvas.setPointerCapture(e.pointerId);canvas.style.cursor='move';hover=target;render();return
     }
     if(!shaped&&(target==='mouth26'||target==='port'&&Dock26.eligible(current))&&canvas.risDock27){
@@ -4616,7 +4671,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       let o=project(drag.wall);
       if(!o.inside&&!separation)o=Object.keys(PR25.dirs).filter(k=>k!==drag.wall&&facing25(k)>.05).map(project).find(q=>q.inside)||o;
       const changed=o.k!==drag.wall;
-      if(canvas.risHead29(o.k,o.u-(changed?0:drag.du),o.v-(changed?0:drag.dv),null,drag.index)&&changed){drag.wall=o.k;drag.du=drag.dv=0}
+      if(drag.session35&&!changed){previewHead35(e);render();return}
+      // Only an explicit cross-edge drag hands off to the existing wall transfer.
+      if(canvas.risHead29(o.k,o.u-(changed?0:drag.du),o.v-(changed?0:drag.dv),null,drag.index)&&changed){
+        drag.session35=null;drag.preview35=null;drag.wall=o.k;drag.du=drag.dv=0
+      }else if(drag.session35)previewHead35(e)
       render();return
     }
     if(drag.type==='bp29'){slideBP29(e);return}
@@ -4705,8 +4764,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       canvas.risElbow29(null,null,null,commit?'end':'cancel');render();return
     }
     if(drag.type==='head29'){
+      if(drag.session35&&drag.moved&&e.type==='pointerup')previewHead35(e);
       const d=drag;drag=null;hover=false;canvas.style.cursor='grab';
-      if(d.moved)canvas.risHead29(null,0,0,e.type==='pointerup'?'end':'cancel');
+      if(d.session35&&d.moved){
+        if(e.type==='pointerup')d.session35.finish(d.preview35)
+      }else if(d.moved)canvas.risHead29(null,0,0,e.type==='pointerup'?'end':'cancel');
       else if(e.type==='pointerup')canvas.risDriverClick?.();
       render();return
     }

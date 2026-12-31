@@ -137,7 +137,8 @@ function centerDriver(axis){
 }
 $('magnet').onclick=()=>{
  view.magnet=!view.magnet;$('magnet').setAttribute('aria-pressed',view.magnet);display();
- notify(view.magnet?'Магнит включён. Привязка к центру по каждой оси.':'Магнит выключен. Свободное перемещение.')
+ notify(DriverGuides35.supported(p)?irisLanguage.term(view.magnet?'guide.hint':'guide.off'):
+   (view.magnet?'Магнит включён. Привязка к центру по каждой оси.':'Магнит выключен. Свободное перемещение.'))
 };
 
 

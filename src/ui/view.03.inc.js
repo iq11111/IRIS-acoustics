@@ -323,6 +323,7 @@ function syncVortexCabinet17(){
   return {outer:label(outer,'Фасад',cue.outer),inner:label(inner,'Внутри',cue.inner),maps:layer17(cue)}
 }
 function display(){
+ if(!p.ortho27)DriverGuides35.controls();
  displayMaterial31();if(p.ortho27)return;
  if($('builtSize29')){
    const span=shape29.calc(p)?.bounds?.span;

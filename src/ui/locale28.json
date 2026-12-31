@@ -163,10 +163,20 @@
       "drag.guide": "Y сверху. Пунктир — фланец, заливка — вырез, P — труба.",
       "drag.blank": "Деталь",
       "drag.box": "Корпус",
-      "drag.hint": "Тяните за номер. Esc отменяет перенос.",
+      "drag.hint": "Тяните за номер. Ctrl — без привязок, Esc — отмена.",
       "drag.ok": "Отпустите для переноса",
       "drag.invalid": "Проверьте край детали, соседнюю головку или трубу.",
-      "drag.cancel": "Перенос отменён"
+      "drag.cancel": "Перенос отменён",
+      "guide.hint": "Магнит для головок на чертеже и в 3D. Удерживайте Ctrl для свободного перемещения на панели.",
+      "guide.on": "Магнит включён",
+      "guide.off": "Магнит выключен",
+      "guide.center": "центр",
+      "guide.edge": "край",
+      "guide.rim": "контур",
+      "guide.axis": "ось",
+      "guide.free": "свободно",
+      "guide.gap": "Фланец до края",
+      "guide.blocked": "Конфликт"
     }
   },
   {
@@ -333,10 +343,20 @@
       "drag.guide": "Y from top. Dashed rim, solid cutout, P for vent.",
       "drag.blank": "Blank",
       "drag.box": "Box",
-      "drag.hint": "Drag a number. Esc cancels.",
+      "drag.hint": "Drag a number. Ctrl bypasses snapping. Esc cancels.",
       "drag.ok": "Release to move",
       "drag.invalid": "Blocked. Check panel edge, adjacent driver or tube.",
-      "drag.cancel": "Move cancelled"
+      "drag.cancel": "Move cancelled",
+      "guide.hint": "Driver snapping in the drawing and 3D. Hold Ctrl for free movement on the panel.",
+      "guide.on": "Snap on",
+      "guide.off": "Snap off",
+      "guide.center": "centre",
+      "guide.edge": "edge",
+      "guide.rim": "rim",
+      "guide.axis": "axis",
+      "guide.free": "free",
+      "guide.gap": "Rim to edge",
+      "guide.blocked": "Blocked"
     }
   }
 ]

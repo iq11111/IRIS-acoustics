@@ -102,9 +102,10 @@ const DW29=(()=>{
     const A=box(a),B=box(b);return [0,1,2].every(k=>A[k]<B[k+3]-1e-6&&B[k]<A[k+3]-1e-6)
    }))
  }
+ const groupBorder=q=>Math.max(q.diam/2,(q.cut||0)/2+q.t);
  function groupProblem(q,inspectPort){
  if(!Drivers29.active(q))return '';
- const {t,diam,cut}=q,all=Drivers29.all(q),R=Math.max(diam/2,(cut||0)/2+t);
+ const {t,diam,cut}=q,all=Drivers29.all(q),R=groupBorder(q);
  for(let i=0;i<all.length;i++){
   const d=all[i],{x,y}=d,[w,h,depth]=PR25.dims(q,DW29.key(d));
   if(q.depth>=depth-t||Drivers29.distributed(q)&&q.depth+Math.max(q.ventMin||0,(q.ventDia||0)/4)>depth-t)
@@ -140,5 +141,5 @@ const DW29=(()=>{
   if(Elbow29.on(q))return Elbow29.gap(q)<-1e-6?'Динамик пересекает Г-порт. Выберите другую кромку или переместите динамик.':'';
   return q.vent?portProblem20(q):''
  }
- return {key,eligible,on,any,contact,groupProblem,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
+ return {key,eligible,on,any,contact,groupProblem,groupBorder,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
 })();
