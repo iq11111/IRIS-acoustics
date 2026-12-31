@@ -342,6 +342,48 @@ function setCurve(k){
 }
 $('curves').innerHTML=Object.entries(curves).map(([k,a])=>'<button data-k="'+k+'">'+a[0]+'</button>').join('');
 all('#curves button').forEach(b=>b.onclick=()=>setCurve(b.dataset.k));
+// QW readout only. Both v29 line solvers already return quarter from the
+// complete centreline (including traversal of the outlet wall). No second
+// end correction, response peak lookup or rounded cursor value here.
+const QwPanel21=(()=>{
+ const positive=n=>Number.isFinite(n)&&n>0;
+ function values(q,g,r){
+   if(q.fold!=='qw'||!g||g.error||!positive(g.length))return null;
+   const length=g.length;
+   const valid=positive(q.speed)&&positive(r?.lengthMm)&&Math.abs(length-r.lengthMm)<=1e-6&&positive(r.quarter);
+   return {length,quarter:valid?r.quarter:null,three:valid?3*r.quarter:null,
+     peak:valid&&positive(r.lineHz)?r.lineHz:null,speed:positive(q.speed)?q.speed:null}
+ }
+ const en=()=>document.documentElement.lang==='en',T=(ru,eng)=>en()?eng:ru;
+ const num=(x,d=2)=>positive(x)?x.toFixed(d).replace('.',en()?'.':','):'—';
+ function summary(v){
+   return v?.quarter?num(v.length)+' '+T('мм','mm')+' · ¼ ≈ '+num(v.quarter)+' · ¾ ≈ '+num(v.three)+' '+T('Гц','Hz'):'—'
+ }
+ function markup(v){
+   const hz=T('Гц','Hz');
+   const item=(key,label,x,d=2)=>'<span class="stat" data-qw21="'+key+'">'+label+'<strong>'+num(x,d)+'</strong></span>';
+   return '<button id="qwPanel21" type="button" translate="no" aria-haspopup="dialog" title="'+
+     T('Как читать длину и частоты ЧВ','How to read the path and frequencies')+'">'+
+     item('path',T('Путь, м','Path, m')+' <i aria-hidden="true">?</i>',v?.length/1000,3)+
+     item('quarter','≈ ¼ λ, '+hz,v?.quarter)+item('three','≈ ¾ λ, '+hz,v?.three)+
+     item('peak',T('Пик Z, Гц','Z peak, Hz'),v?.peak)+'</button>'
+ }
+ function explain(v){
+   const hz=T(' Гц',' Hz');
+   const text=v?.quarter?
+    '<p><b>'+T('Длина по оси','Centreline length')+' '+num(v.length)+T(' мм',' mm')+'</b> · c = '+num(v.speed)+T(' м/с',' m/s')+'</p>'+
+    '<p>'+T('От закрытого конца до наружной плоскости устья, включая повороты и проход через стенку. Излучение устья учтено нагрузкой. Отдельная постоянная поправка длины не добавляется.',
+      'From the closed end to the outer mouth plane, including bends and the outlet wall. The radiation load models the mouth. No fixed end extension is added.')+'</p>'+
+    '<p><b>¼ λ</b> · c/(4L) ≈ '+num(v.quarter)+hz+'<br><b>¾ λ</b> · 3c/(4L) ≈ '+num(v.three)+hz+'</p>'+
+    '<p>'+T('Это ориентиры для однородного канала с открытым устьем. Сужение, расширение, потери и нагрузка устья могут сдвинуть резонансы. Положение динамика влияет на возбуждение мод.',
+      'These are references for a uniform open-ended duct. Taper, losses and mouth loading can shift the resonances. Driver position affects modal excitation.')+'</p>'+
+    '<p>'+T('Первый расчётный пик входного акустического импеданса линии','First calculated peak of the line input acoustic impedance')+
+    ' · <b>'+(v.peak?num(v.peak)+hz:T('не найден','not resolved'))+'</b>. '+T('Пики АЧХ определяются отдельно.','Response peaks are separate.')+'</p>':
+    '<p>'+T('Нет расчёта ЧВ. Проверьте путь и параметры.','No QW result. Check the path and inputs.')+'</p>';
+   modal(T('Путь и частоты ЧВ','QW path and frequencies'),'<div translate="no">'+text+'</div>')
+ }
+ return {values,summary,markup,explain}
+})();
 const summary=(q,r)=>(q.bp22?'БП-'+q.bp22.order+' · '+fmt(r.bp22.rear.V,1)+' / '+fmt(r.bp22.front.V,1)+' л':q.fold?foldTitle(q)+' · путь '+fmt(r.lengthMm/1000,3)+' м':q.horn?'Рупор · '+q.len+' см':(q.activePR25?'ПИ × '+q.pr25.n+' · +'+fmt(q.pr25.add)+' г':r.gap13?.blocked?'ФИ перекрыт':q.vent?'ФИ':'ЗЯ')+' · '+fmt(r.net)+' л · '+fmt((q.vent||q.activePR25)&&!r.gap13?.blocked?r.fb:r.fc)+' Гц');
 $('compare').onclick=ChartR2.quick;
 const projectClock2=WorkerRevision2.create();
@@ -382,7 +424,11 @@ function render(){
  const status=issues.length?(issues.some(a=>a.level==='bad')?'bad':'warn'):'good';
  $('check').className=status;$('check').innerHTML='<i>'+icon(issues.length?'warning':'check')+'</i>'+(issues.length?'Замечания · '+issues.length:'Проверено');$('check').title=issues.map(o=>o.s).join('\n')||'Проверки геометрии и нагрузки';
  const stat=(l,v,u)=>'<div class="stat">'+l+'<strong>'+fmt(v)+' <small>'+u+'</small></strong></div>';
- $('metrics').innerHTML=p.bp22?stat('Слева',result?.bp22?.rear.V,'л')+stat('Справа',result?.bp22?.front.V,'л')+stat('Пик',result?.bp22?.peakHz,'Гц'):p.fold?'<div class="stat">Путь, м<strong>'+fmt(geometry.length/1000,3)+'</strong></div>'+stat('¼ волны',result?.quarter,'Гц')+stat('Пик Z линии',result?.lineHz,'Гц'):stat('Объём Vb',result?.net,'л')+(p.horn?stat('Сжатие',result?.compression,'×'):stat(result?.gap13?.blocked?'Перекрыт · Fc':p.vent||p.activePR25?'Настройка Fb':'Резонанс Fc',(p.vent||p.activePR25)&&!result?.gap13?.blocked?result?.fb:result?.fc,'Гц'))+stat('Срез F3',result?.f3,result?.f3==null?'':'Гц');
+ if(p.fold==='qw'){
+   const v=QwPanel21.values(p,geometry,result);
+   $('metrics').innerHTML=QwPanel21.markup(v);
+   $('qwPanel21').onclick=()=>QwPanel21.explain(v)
+ }else $('metrics').innerHTML=p.bp22?stat('Слева',result?.bp22?.rear.V,'л')+stat('Справа',result?.bp22?.front.V,'л')+stat('Пик',result?.bp22?.peakHz,'Гц'):p.fold?'<div class="stat">Путь, м<strong>'+fmt(geometry.length/1000,3)+'</strong></div>'+stat('¼ волны',result?.quarter,'Гц')+stat('Пик Z линии',result?.lineHz,'Гц'):stat('Объём Vb',result?.net,'л')+(p.horn?stat('Сжатие',result?.compression,'×'):stat(result?.gap13?.blocked?'Перекрыт · Fc':p.vent||p.activePR25?'Настройка Fb':'Резонанс Fc',(p.vent||p.activePR25)&&!result?.gap13?.blocked?result?.fb:result?.fc,'Гц'))+stat('Срез F3',result?.f3,result?.f3==null?'':'Гц');
  if(result&&!p.fold&&!p.bp22){
    const info=cutoffView28(result),stat=$('metrics').lastElementChild;
    if(info&&stat){

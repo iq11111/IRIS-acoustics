@@ -496,3 +496,20 @@ html body.app20 #top .monitor .tone #freq:focus-visible{outline:none;text-decora
  #top .monitor .tone #analysisLock29{height:38px;width:38px}
  #top .monitor .tone #analysisTarget29{max-width:114px;height:31px}
 }
+
+/* The four QW readings share the existing monitor's first column. */
+#top .monitor #qwPanel21{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ padding:0;margin:0;border:0;background:none;text-align:left;align-items:start;width:100%;
+ container-type:inline-size;font-variant-numeric:tabular-nums;cursor:help
+}
+#qwPanel21 i{font:600 10px/12px system-ui;color:var(--teal20);display:inline-block;text-align:center;
+ width:13px;height:13px;border-radius:50%;background:var(--sel20)}
+#top .monitor #qwPanel21 .stat{white-space:nowrap;font-size:clamp(10px,3.6cqi,12px)}
+#top .monitor #qwPanel21 .stat strong{font-size:clamp(13px,5.25cqi,18px);margin-top:3px}
+#top .monitor #qwPanel21:hover strong{color:var(--teal20)}
+#top .monitor #qwPanel21:focus-visible{outline:2px solid var(--teal20);outline-offset:3px}
+@container (max-width:270px){
+ #qwPanel21 i{display:none}
+ #top .monitor #qwPanel21 .stat strong{font-size:clamp(11px,5cqi,13px)}
+}

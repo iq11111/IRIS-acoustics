@@ -286,7 +286,7 @@ function qwPick26(n){
   const apply=()=>{
    view.selected=0;view.draw=false;view.resize=false;view.lid=false;view.exploded=false;
    sheet='model';boxTab10='line';replace(q);foldedScene.top();
-   notify('Глубина '+fmt(q.d,1)+' мм · длина '+fmt(g.length/1000,3)+' м · ¼ волны '+fmt(r.quarter,1)+' Гц. Ctrl+Z — отмена.')
+   notify((document.documentElement.lang==='en'?'Depth '+q.d.toFixed(1)+' mm':'Глубина '+fmt(q.d,1)+' мм')+' · '+QwPanel21.summary(QwPanel21.values(q,g,r))+(document.documentElement.lang==='en'?' · Ctrl+Z to undo':' · Ctrl+Z — отмена'))
   };
   if(!old||!p.free&&p.boards.length){
    modal('Изменить раскладку ЧВ','<p>Ручные перегородки и выход заменятся новой раскладкой. Глубина составит '+fmt(q.d,1)+' мм. Ctrl+Z вернёт предыдущий план.</p><button class="full primary" id="qwConfirm26">Построить</button>');
@@ -319,7 +319,7 @@ function mazeFields(){
 function proposal(){
  try{
  const q=Maze.preset(p,p.walls.length),g=projectLine(q),r=simulateLine(working(q),g);
- modal('Новая раскладка','<p>Раскладка заменит ручные позиции и размеры. Число перегородок останется прежним. Изменения можно отменить.</p>'+table(['Параметр','Расчёт'],[['Короб, мм',[q.w,q.h,q.d].join(' × ')],['Длина по оси',fmt(g.length/1000,3)+' м'],['Четверть волны',fmt(r.quarter,2)+' Гц'],['Первый пик нагрузки',fmt(r.lineHz,2)+' Гц'],['Чистый объём',fmt(r.net)+' л']])+'<p>Целевая частота задаёт исходную длину. Сечение, повороты и нагрузка устья сдвигают резонанс. Размеры ограничены местом для динамика и поворотов.</p><button id="buildMaze" class="primary full">Применить раскладку</button>');
+ modal('Новая раскладка','<p>Раскладка заменит ручные позиции и размеры. Число перегородок останется прежним. Изменения можно отменить.</p>'+table(['Параметр','Расчёт'],[['Короб, мм',[q.w,q.h,q.d].join(' × ')],['Длина по оси',fmt(g.length/1000,3)+' м'],['Четверть волны',fmt(r.quarter,2)+' Гц'],...(q.fold==='qw'?[['≈ ¾ λ',fmt(QwPanel21.values(q,g,r)?.three,2)+' Гц']]:[]),['Первый пик нагрузки',fmt(r.lineHz,2)+' Гц'],['Чистый объём',fmt(r.net)+' л']])+'<p>Целевая частота задаёт исходную длину. Сечение, повороты и нагрузка устья сдвигают резонанс. Размеры ограничены местом для динамика и поворотов.</p><button id="buildMaze" class="primary full">Применить раскладку</button>');
  $('buildMaze').onclick=()=>{replace(q);$('dialog').close();foldedScene.reset()}
  }catch(e){notify(e.message)}
 }
