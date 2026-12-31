@@ -6,27 +6,27 @@ const GuideMath35=(()=>{
    const det=Math.abs(a*d-b*c);
    return [det/Math.hypot(c,d),det/Math.hypot(a,b)]
  }
- // Ordered on a physical row, never on driver IDs. Only equal circular
+ // Ordered on a physical row, never on driver IDs. Allow different circular
  // flanges. All positions (including actual blank ends) are in box mm.
  const same=(a,b)=>Math.abs(a-b)<=1e-7;
- function rowAt(others,i,cross){
-   return others.filter(d=>same(i?d.x:d.y,cross)).map(d=>i?d.y:d.x).sort((a,b)=>a-b)
+ function rowAt(others,i,cross,diam){
+   return others.filter(d=>same(i?d.x:d.y,cross)).map(d=>({u:i?d.y:d.x,r:d.r??diam/2})).sort((a,b)=>a.u-b.u)
  }
  function measures(i,pos,cross,others,diam,bounds){
-   const row=rowAt(others,i,cross);
+   const row=rowAt(others,i,cross,diam);
    if(!row.length)return null;
    const [lo,hi]=bounds[i],r=diam/2;
-   row.push(pos);row.sort((a,b)=>a-b);
-   const n=row.length,j=row.indexOf(pos);
+   const moving={u:pos,r};row.push(moving);row.sort((a,b)=>a.u-b.u);
+   const n=row.length,j=row.indexOf(moving);
    const spans=[];
    for(let k=0;k<=n;k++){
-     const a=k?row[k-1]+r:lo,b=k<n?row[k]-r:hi;
+     const a=k?row[k-1].u+row[k-1].r:lo,b=k<n?row[k].u-row[k].r:hi;
      if(b<a-1e-7)return null;
      // A non-row flange can obstruct the measured line. Never draw
      // through it, or use its projected centre as a spacing reference.
      const clear=others.every(d=>{
        const u=i?d.y:d.x,v=i?d.x:d.y;
-       return same(v,cross)||Math.hypot(v-cross,Math.max(a-u,0,u-b))>=r-1e-7
+       return same(v,cross)||Math.hypot(v-cross,Math.max(a-u,0,u-b))>=(d.r??r)-1e-7
      });
      spans.push({a,b,len:Math.max(0,b-a),clear})
    }
@@ -54,19 +54,19 @@ const GuideMath35=(()=>{
    const [lo,hi]=bounds[i],r=diam/2;
    const anchors=[...new Set(others.map(d=>i?d.x:d.y))].sort((a,b)=>a-b);
    for(const v of anchors){
-     const row=rowAt(others,i,v),n=row.length;
+     const row=rowAt(others,i,v,diam),n=row.length;
      for(let k=0;k<=n;k++){
-       const L=k?row[k-1]+r:lo,R=k<n?row[k]-r:hi;
+       const L=k?row[k-1].u+row[k-1].r:lo,R=k<n?row[k].u-row[k].r:hi;
        const emit=x=>{
          if(x>=L+r-1e-7&&x<=R-r+1e-7)offer(x,v)
        };
        // Bisect the open interval, extend an adjacent pair at its
-       // existing pitch, or match the two outside fields.
+       // clear gap, or match the two outside fields.
        emit((L+R)/2);
-       if(k>=2)emit(2*row[k-1]-row[k-2]);
-       if(k+1<n)emit(2*row[k]-row[k+1]);
-       if(!k)emit(lo+hi-row[n-1]);
-       if(k===n)emit(lo+hi-row[0])
+       if(k>=2)emit(L+r+(row[k-1].u-row[k-1].r-row[k-2].u-row[k-2].r));
+       if(k+1<n)emit(R-r-(row[k+1].u-row[k+1].r-row[k].u-row[k].r));
+       if(!k)emit(lo+r+(hi-row[n-1].u-row[n-1].r));
+       if(k===n)emit(hi-r-(row[0].u-row[0].r-lo))
      }
    }
  }
@@ -87,7 +87,7 @@ const GuideMath35=(()=>{
          add(u,'axis',h.n);
          // Opposite rim extrema coincide on this axis. This is not a
          // claim of tangency in 2D. Report the radial gap separately.
-         for(const side of [-1,1])add(u+side*diam,'rim',h.n,side)
+         for(const side of [-1,1])add(u+side*(diam/2+(h.r??diam/2)),'rim',h.n,side)
        }
        targets(i,others,diam,bounds,(u,cross)=>{
          if(Math.abs(cross-raw[1-i])*px[1-i]<=8)add(u,'spacing',u,cross,cross)
@@ -127,6 +127,7 @@ const GuideMath35=(()=>{
  }
  return {scale,choose,measures}
 })();
+
 const DriverGuides35=(()=>{
  const T=k=>irisLanguage.term('guide.'+k),num=v=>irisLanguage.number(v,2,true);
  function supported(q){
@@ -138,7 +139,7 @@ const DriverGuides35=(()=>{
    const key=$('magnet'),b=$('toggle35');
    if(!key)return;
    if(!key.dataset.original35)key.dataset.original35=key.title;
-   key.title=supported(p)?T('hint'):key.dataset.original35;
+   key.title=PipeGuides38.supported(p)?PipeGuides38.T('magnet'):supported(p)?T('hint'):key.dataset.original35;
    key.setAttribute('aria-label',key.title);
    if(!b)return;
    b.setAttribute('aria-pressed',String(view.magnet));
@@ -147,32 +148,39 @@ const DriverGuides35=(()=>{
    b.style.background=view.magnet?'#0b6564':'#425364';
    b.onclick=()=>key.click()
  }
- function session(idx){
+ function session(idx,pipe=null){
    const source=p,a=FrameSheets29.panel(source),span=DW29.dim(source).slice(0,2);
-   const others=Drivers29.coords(source).map((h,i)=>({...h,n:i+1})).filter(h=>h.n!==idx+1);
-   const diam=source.diam,margin=source.twin21?DW29.groupBorder(source):DW29.border(source);
+   const others=pipe?.other||Drivers29.coords(source).map((h,i)=>({...h,n:i+1})).filter(h=>h.n!==idx+1);
+   const diam=pipe?2*Bell29.rim(pipe.t):source.diam;
+   const margin=pipe?Bell29.margin(pipe.t,source.t):source.twin21?DW29.groupBorder(source):DW29.border(source);
    const bounds=[[a.dx,a.dx+a.w],[a.dy,a.dy+a.h]];
    let held;
    function read(u,v,projection,ctrl){
      const enabled=view.magnet&&!ctrl;
-     const at=(x,y)=>Drivers29.move(source,idx,{x,y});
+     const problem=pipe?PipeGuides38.problem:DW29.problem;
+     const at=(x,y)=>pipe?PipeGuides38.moved(source,idx,x,y):Drivers29.move(source,idx,{x,y});
      const pick=GuideMath35.choose({raw:[round(u),round(v)],span,margin,diam,others,projection,held,enabled,bounds},
-       (x,y)=>!DW29.problem(at(x,y)));
+       (x,y)=>!problem(at(x,y)));
      held=pick.held;
-     const [x,y]=pick.point,q=at(x,y),why=DW29.problem(q);
+     const [x,y]=pick.point,q=at(x,y),why=problem(q);
      const lines=[],labels=[];
      for(const [i,g] of pick.guides.entries()){
        if(!g)continue;
        const t=g.value-(g.kind==='rim'?g.offset*diam/2:0);
        lines.push(i?[a.dx,t,a.dx+a.w,t]:[t,a.dy,t,a.dy+a.h]);
        const what=g.kind==='spacing'?T('equal'):g.kind==='center'?T('center'):g.kind==='edge'?T('edge'):
-         (g.kind==='rim'?T('rim'):T('axis'))+' №'+g.n;
+         (g.kind==='rim'?T('rim'):T('axis'))+(pipe&&!g.n?' '+PipeGuides38.T('head'):' №'+g.n);
        labels.push((i?'Y ':'X ')+what)
      }
-     const gaps=others.map(h=>({n:h.n,gap:Math.hypot(x-h.x,y-h.y)-diam})).sort((a,b)=>a.gap-b.gap);
+     const gaps=others.map(h=>({n:h.n,gap:Math.hypot(x-h.x,y-h.y)-(h.r??diam/2)-diam/2})).sort((a,b)=>a.gap-b.gap);
      const edge=Math.min(x-a.dx,y-a.dy,a.w+a.dx-x,a.h+a.dy-y)-diam/2;
      const unit=irisLanguage.term('unit.mm');
      let clearance=T('gap')+' '+num(edge)+(gaps.length?' · №'+gaps[0].n+' '+num(gaps[0].gap):'')+' '+unit;
+     const name=pipe?PipeGuides38.T('pipe')+' №'+pipe.t.tubeId28:'№'+(idx+1);
+     if(pipe){
+       const ref=g=>g.n?'№'+g.n:PipeGuides38.T('head');
+       clearance=PipeGuides38.T('edge')+' '+num(edge)+gaps.map(g=>' · '+ref(g)+' '+num(g.gap)).join('')+' '+unit
+     }
      const measures=[];
      if(pick.match&&!why){
        const {i,cross,groups}=pick.match;
@@ -188,19 +196,19 @@ const DriverGuides35=(()=>{
        }).join(' · ')+' '+unit
      }
      const mode=labels.join(' · ')||(ctrl?'Ctrl':T('free'));
-     return {q,x,y,lines,measures,why,mode,clearance,index:idx,r:diam/2,cut:q.cut/2,
-       caption:'№'+(idx+1)+' · '+(why?T('blocked'):mode)+' · '+num(x)+' × '+num(y)+' '+unit}
+     return {q,x,y,name,lines,measures,why,mode,clearance,index:idx,r:diam/2,cut:pipe?pipe.t.pd/2:q.cut/2,
+       caption:name+' · '+(why?T('blocked'):mode)+' · '+num(x)+' × '+num(y)+' '+unit}
    }
    function commit(out){
      if(!out||p!==source||out.why)return;
-     const d=Drivers29.coords(source)[idx];
+     const d=pipe?{x:pipe.t.px,y:pipe.t.py}:Drivers29.coords(source)[idx];
      if(out.x===d.x&&out.y===d.y)return;
      if(pendingSignal21())throw Error(irisLanguage.term('wall.pending'));
-     BoxTurn25.check(out.q);
+     if(pipe)PipeGuides38.check(out.q);else BoxTurn25.check(out.q);
      remember();p=out.q;editor();render()
    }
    function finish(out){
-     if(out?.why)return notify(irisLanguage.english?irisLanguage.term('drag.invalid'):out.why);
+     if(out?.why)return notify(!pipe&&irisLanguage.english?irisLanguage.term('drag.invalid'):out.why);
      try{commit(out)}catch(e){notify(e.message)}
    }
    return {read,commit,finish}

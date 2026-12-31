@@ -141,5 +141,5 @@ const DW29=(()=>{
   if(Elbow29.on(q))return Elbow29.gap(q)<-1e-6?'Динамик пересекает Г-порт. Выберите другую кромку или переместите динамик.':'';
   return q.vent?portProblem20(q):''
  }
- return {key,eligible,on,any,contact,groupProblem,groupBorder,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
+ return {key,eligible,on,any,contact,envelopes,groupProblem,groupBorder,dim,local,point,axes,border,problem,maze,side,qwBlank,qwIssue}
 })();

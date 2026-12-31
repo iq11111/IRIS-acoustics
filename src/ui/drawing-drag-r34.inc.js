@@ -10,7 +10,8 @@ const DrawingDrag34=(()=>{
    root.style.cssText='max-width:210mm;margin:10px auto;padding:10px;background:#f2f7fa;color:#17364a;border-radius:10px;line-height:1.45;font-size:13px';
    bp.prepend(root);
    const face=DW29.key(p);
-   if(!DriverGuides35.supported(p)){
+   const heads=DriverGuides35.supported(p),tubes=PipeGuides38.supported(p);
+   if(!heads&&!tubes){
      root.textContent=T('scope');return
    }
    const a=FrameSheets29.panel(p),holes=FrameSheets29.points(p,a);
@@ -21,12 +22,14 @@ const DrawingDrag34=(()=>{
    const ring=(r,style)=>'<circle vector-effect="non-scaling-stroke" r="'+r+'" '+style+'/>';
    const at=(x,y)=>'translate('+x+' '+y+')';
    const label=(id,r)=>'<text text-anchor="middle" dominant-baseline="central" font-size="'+Math.min(size,r)+'" fill="white">'+id+'</text>';
-   root.innerHTML='<button id="toggle35" type="button" style="border:0;border-radius:8px;color:white;margin:0 9px 5px 0;padding:6px 10px;min-height:34px"></button><strong>'+T('title')+' · '+faceName+' · '+mm(a.w)+' × '+mm(a.h)+' '+unit+'</strong>'+
-     '<div>'+note+' '+T('guide')+'</div>'+
+   root.innerHTML='<button id="toggle35" type="button" style="border:0;border-radius:8px;color:white;margin:0 9px 5px 0;padding:6px 10px;min-height:34px"></button><strong>'+(heads?T('title'):PipeGuides38.T('pipe'))+' · '+faceName+' · '+mm(a.w)+' × '+mm(a.h)+' '+unit+'</strong>'+
+     '<div>'+note+' '+(tubes?PipeGuides38.T('hint'):T('guide'))+'</div>'+
      '<svg style="display:block;margin:8px auto;width:100%;min-width:0;height:auto;max-height:36vh;user-select:none;touch-action:none" viewBox="-2 -2 '+(a.w+4)+' '+(a.h+4)+'">'+
      '<rect width="'+a.w+'" height="'+a.h+'" fill="#fff" stroke="#496175" vector-effect="non-scaling-stroke" stroke-width="2"/>'+
-     pipes.map(v=>'<g transform="'+at(v.U,v.V)+'">'+ring(Bell29.bore(v)/2,'fill="#964711"')+label('P',v.pd/2)+'</g>').join('')+
-     holes.map(({x,y,n})=>'<g data-head34="'+n+'" transform="'+at(x,y)+'" style="touch-action:none;cursor:grab">'+
+     pipes.map(v=>tubes?'<g data-tube38="'+v.id+'" style="touch-action:none;cursor:grab" transform="'+at(v.U,v.V)+'">'+
+       ring(Bell29.rim(v),'fill="#fff3de" stroke="#914317" stroke-dasharray="5 3"')+
+       ring(Bell29.bore(v)/2,'fill="#d48647"')+ring(v.pd/2,'fill="#80370c"')+label('P'+v.id,v.pd/3)+'</g>':'<g transform="'+at(v.U,v.V)+'">'+ring(Bell29.bore(v)/2,'fill="#964711"')+label('P',v.pd/2)+'</g>').join('')+
+     holes.map(({x,y,n})=>'<g '+(heads?'data-head34="'+n+'" style="touch-action:none;cursor:grab"':'')+' transform="'+at(x,y)+'">'+
        ring(p.diam/2,'fill="#dbefee" stroke="#17746e" stroke-dasharray="5 3"')+
        ring(p.cut/2,'fill="#116a68"')+label(n,p.cut/2)+'</g>').join('')+
      '<path data-guide35="" style="pointer-events:none" stroke="#a41975" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>'+
@@ -72,19 +75,29 @@ const DrawingDrag34=(()=>{
    }
    const xy=(u,v)=>'X '+mm(u)+' · Y '+mm(v)+' '+unit;
    function show(n,x,y,msg,bad=false){
-     status.textContent='№'+n+' · '+T('blank')+' '+xy(x,y)+(a.dx?' · '+T('box')+' '+xy(x+a.dx,y+a.dy):'')+' — '+msg;
+     status.textContent=(typeof n==='string'?n:'№'+n)+' · '+T('blank')+' '+xy(x,y)+(a.dx?' · '+T('box')+' '+xy(x+a.dx,y+a.dy):'')+(msg?' — '+msg:'');
      status.style.color=bad?'#982610':'#0c5357'
    }
    function idle(h,msg){show(h.n,h.x,h.y,msg)}
-   idle(holes[selected-1]||holes[0],T('hint'));
+   function tubeName(t){
+     return PipeGuides38.T('pipe')+' №'+t.tubeId28+' · Ø'+mm(t.pd)+' / '+PipeGuides38.T('bore')+' '+mm(Bell29.bore(t))+' / '+PipeGuides38.T('rim')+' '+mm(2*Bell29.rim(t))+' '+unit
+   }
+   if(!heads)show(tubeName(pipes[0]),pipes[0].U,pipes[0].V,'');
+   else idle(holes[selected-1]||holes[0],T('hint'));
    svg.onpointerdown=e=>{
-     const g=e.target.closest('[data-head34]');
+     const g=e.target.closest('[data-head34],[data-tube38]');
      if(!g||cancel||!e.isPrimary||e.button!==0)return;
      e.preventDefault();
-     const h=holes[+g.dataset.head34-1],idx=h.n-1,source=p,original=Drivers29.coords(p)[idx];
-     const session=DriverGuides35.session(idx),id=e.pointerId;
+     const tube=pipes.find(t=>t.id===Number(g.dataset.tube38));
+     const h=tube?{x:tube.U,y:tube.V,n:tubeName(tube)}:holes[+g.dataset.head34-1];
+     const source=p,original=tube?{x:tube.px,y:tube.py}:Drivers29.coords(p)[h.n-1];
+     const session=tube?PipeGuides38.session(tube.id):DriverGuides35.session(h.n-1),id=e.pointerId;
+     if(!session)return;
+     const [rim,bore]=ghost.querySelectorAll('circle');
+     rim.setAttribute('r',tube?Bell29.rim(tube):p.diam/2);
+     bore.setAttribute('r',tube?Bell29.bore(tube)/2:p.cut/2);
      let last=null;
-     selected=h.n;
+     if(!tube)selected=h.n;
      let refusal='';
      const point=v=>new DOMPoint(v.clientX,v.clientY).matrixTransform(svg.getScreenCTM().inverse());
      const start=point(e);
@@ -94,7 +107,7 @@ const DrawingDrag34=(()=>{
        if(!svg.isConnected||p!==source||sheet!=='drawing'||!svg.getScreenCTM()){idle(h,T('cancel'));return}
        const end=point(v);
        if(Math.hypot(v.clientX-e.clientX,v.clientY-e.clientY)<2){
-         ghost.style.display='none';idle(h,T('hint'));return
+         ghost.style.display='none';idle(h,tube?PipeGuides38.T('hint'):T('hint'));return
        }
        const out=session.read(original.x+end.x-start.x,original.y+end.y-start.y,svg.getScreenCTM(),ctrl);
        const {x,y,why}=out,u=x-a.dx,b=y-a.dy;
@@ -102,7 +115,7 @@ const DrawingDrag34=(()=>{
        paint(out.measures);ghost.style.display='block';ghost.style.color=why?'#b02d20':'#086795';
        ghost.setAttribute('transform',at(u,b));
        ghost.firstElementChild.setAttribute('d','M'+(-u)+' 0H0V'+(-b));
-       refusal=why&&irisLanguage.english?T('invalid'):why;
+       refusal=why&&!tube&&irisLanguage.english?T('invalid'):why;
        show(h.n,u,b,refusal||out.mode+' · '+out.clearance+' · '+T('ok'),!!why);
        return why?null:out
      }
@@ -117,7 +130,7 @@ const DrawingDrag34=(()=>{
        if(v.key==='Escape'){v.preventDefault();v.stopImmediatePropagation();abort()}
        else if(v.key==='Control'&&last&&!v.repeat)preview(last,v.ctrlKey)
      }
-     svg.setPointerCapture(id);cancel=abort;g.style.opacity='.35';idle(h,T('hint'));
+     svg.setPointerCapture(id);cancel=abort;g.style.opacity='.35';idle(h,tube?PipeGuides38.T('hint'):T('hint'));
      window.addEventListener('keydown',key,true);window.addEventListener('keyup',key,true);window.addEventListener('blur',abort);
      svg.onpointercancel=svg.onlostpointercapture=v=>{if(v.pointerId===id)abort()};
      svg.onpointermove=v=>{if(v.pointerId===id)preview(v)};

@@ -97,7 +97,7 @@ function displayCuts20(){stock20=p.stock22||{w:2440,h:1220,kerf:3,rotate:true};
  const bp=$('blueprint');
  // A legacy front-only blank grouped both end faces. Keep the face
  // identity and the bore marks even when both centres stay on the front.
- const marked=!!result&&BoxTurn25.supported(p)&&p.cut>0&&p.cut<=p.diam&&!DW29.problem(p);
+ const marked=!!result&&(BoxTurn25.supported(p)||PipeGuides38.supported(p))&&p.cut>0&&p.cut<=p.diam&&!DW29.problem(p);
  const rows=FrameSheets29.rows(p,basicParts(true),marked).map(([k,n,x,y])=>[k,n,x,y,
    k.startsWith('Ребро ')?p.ribT:k.startsWith('Пластина ')?p.fins18?.[Number(k.match(/\d+/)?.[0])-1]?.t:p.t]);
  if(!p.fold&&!shape29.active(p))for(const [i,r] of p.stiffeners.entries())rows.push(['Ребро стенки '+(i+1),1,ribSize(r),r.h,r.b]);

@@ -3127,7 +3127,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     const t=pipes28[index],k=wall28(t);
     if(index>0){
       if(!canvas.risTube20)return false;
-      if(e.type!=='pointerdown')return 'tube28:'+t.tubeId28;
+      if(e.type!=='pointerdown'||canvas.risCanPipe38?.(e))return 'tube28:'+t.tubeId28;
       canvas.risTube20(index-1);
       if(!pipes28||pipes28[0].tubeId28!==t.tubeId28)return false
     }
@@ -4633,6 +4633,16 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       drag={type:'head29',target,index,id:e.pointerId,session35:canvas.risGuides35?.(index),wall,du:u-head.x,dv:v-head.y,origin:o};
       canvas.setPointerCapture(e.pointerId);canvas.style.cursor='move';hover=target;render();return
     }
+    if(!shaped&&(target==='port'||target==='mouth26'||String(target).startsWith('tube28:'))&&canvas.risPipe38){
+      const id=String(target).startsWith('tube28:')?Number(target.slice(7)):current.tubeId28??1;
+      const session35=canvas.risPipe38(id,e);
+      if(session35){
+        const {t}=session35,wall=t.portWall26,origin=position(e);
+        const [u,v]=PR25.project(current,wall,P,separation).uv(origin);
+        drag={type:'pipe38',target,id:e.pointerId,session35,wall,du:u-t.px,dv:v-t.py,origin};
+        canvas.setPointerCapture(e.pointerId);canvas.style.cursor='move';hover=target;render();return
+      }
+    }
     if(!shaped&&(target==='mouth26'||target==='port'&&Dock26.eligible(current))&&canvas.risDock27){
      const wall=current.portWall26||'front';
      const [u,v]=PR25.project(current,wall,P,separation).uv(position(e));
@@ -4694,6 +4704,11 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
     }
     if(drag.type==='bp29'){slideBP29(e);return}
     if(drag.type==='plate29'){shiftPlate29(e);return}
+    if(drag.type==='pipe38'){
+      const pt=position(e);
+      if(!drag.moved&&Math.hypot(pt[0]-drag.origin[0],pt[1]-drag.origin[1])<2)return;
+      drag.moved=true;previewHead35(e);render();return
+    }
     if(drag.type==='dock27'){
      const pt=position(e);
      if(!drag.dockMoved&&Math.hypot(pt[0]-drag.origin[0],pt[1]-drag.origin[1])<2)return;
@@ -4776,6 +4791,16 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       const commit=e.type==='pointerup'&&drag.valid&&drag.moved;
       drag=null;hover=false;canvas.style.cursor='grab';
       canvas.risElbow29(null,null,null,commit?'end':'cancel');render();return
+    }
+    if(drag.type==='pipe38'){
+      const d=drag;
+      if(d.moved&&e.type==='pointerup')previewHead35(e);
+      drag=null;hover=false;canvas.style.cursor='grab';
+      if(e.type==='pointerup'){
+        if(d.moved)d.session35.finish(d.preview35);
+        else if(d.session35.idx)canvas.risTube20(d.session35.idx-1)
+      }
+      render();return
     }
     if(drag.type==='head29'){
       if(drag.session35&&drag.moved&&e.type==='pointerup')previewHead35(e);

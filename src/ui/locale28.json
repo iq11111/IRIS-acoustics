@@ -201,7 +201,20 @@
       "row.stale": "Проект изменился. Откройте команду заново.",
       "row.before": "Пунктир — исходные положения. Координаты на детали",
       "row.gap": "Каждый интервал",
-      "row.unfit": "Применение недоступно"
+      "row.unfit": "Применение недоступно",
+      "pipe.pipe": "Труба",
+      "pipe.edge": "Кромка",
+      "pipe.head": "Динамик",
+      "pipe.bore": "Вырез",
+      "pipe.rim": "Фланец",
+      "pipe.hint": "Y сверху. Тяните за номер P. Пунктир — фланец, кольцо — вырез. Ctrl — без привязок.",
+      "pipe.dock": "На этой панели действует магнит. Ctrl — без привязки. Shift в начале движения или кнопка ниже — перенос через ребро.",
+      "pipe.transfer": "Через ребро",
+      "pipe.armed": "Перенос включён · отменить",
+      "pipe.bad": "Проверьте границы панели и зазоры до мотора, фланцев и труб.",
+      "pipe.motor": "Труба пересекает габарит мотора или вентиляции.",
+      "pipe.invalid": "Проверьте настройку и монтаж всех труб.",
+      "pipe.magnet": "Магнит на панели для труб и доступных головок. Ctrl временно отключает привязки."
     }
   },
   {
@@ -406,7 +419,20 @@
       "row.stale": "Project changed. Reopen this command.",
       "row.before": "Dashed outlines show original positions. Panel coordinates",
       "row.gap": "Each interval",
-      "row.unfit": "Cannot apply"
+      "row.unfit": "Cannot apply",
+      "pipe.pipe": "Tube",
+      "pipe.edge": "Edge",
+      "pipe.head": "Driver",
+      "pipe.bore": "Cutout",
+      "pipe.rim": "Rim",
+      "pipe.hint": "Y from top. Drag the P label. Dashed rim, solid cutout. Hold Ctrl to bypass snapping.",
+      "pipe.dock": "Panel guides active. Ctrl bypasses snapping. Hold Shift at the start or use the button below to drag across an edge.",
+      "pipe.transfer": "Across edge",
+      "pipe.armed": "Transfer armed · cancel",
+      "pipe.bad": "Check the panel edges, motor, rim and tube clearances.",
+      "pipe.motor": "Tube intersects the motor or vent envelope.",
+      "pipe.invalid": "Check tuning and mounting of all tubes.",
+      "pipe.magnet": "Panel guides for tubes and supported drivers. Hold Ctrl to bypass snapping."
     }
   }
 ]

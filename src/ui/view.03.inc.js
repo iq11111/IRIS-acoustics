@@ -961,10 +961,11 @@ function syncRoute26(){
   root.textContent=multi20(p)?tubes20(p).map(t=>'№'+t.tubeId28+' · '+tubeNames28[t.portWall26]).join(' / '):'Порт · '+(shape29.mount(p,true)?.name||'—');
   return
  }
- const m=multi20(p),key=[m,p.portWall26,p.tubeId28,...(m?p.ports20.map(t=>t.tubeId28+t.portWall26):[])].join('|');
+ const guide38=PipeGuides38.supported(p),m=multi20(p),key=[m,guide38,p.portWall26,p.tubeId28,...(m?p.ports20.map(t=>t.tubeId28+t.portWall26):[])].join('|');
  if(root.dataset.value===key)return;
  root.dataset.value=key;
  if(!m){
+  if(guide38){root.textContent=Dock26.names[p.portWall26||'front']+' · ';PipeGuides38.route(root);return}
   root.textContent='Порт · '+Dock26.names[p.portWall26||'front']+'. Тяните за устье через ребро на соседнюю видимую стенку.'+(Dock26.active(p)?(Dock26.flat(p)?' X от левой стенки, Y от фасада по глубине.':Dock26.side(p)?' X от фасада.':' X слева при взгляде с фасада.')+' Длинные волны, без дифракции.' : '');
   return
  }
@@ -972,6 +973,7 @@ function syncRoute26(){
  root.innerHTML='<div class="select28">'+list.map(t=>'<button type="button" data-pipe28="'+t.tubeId28+'" aria-pressed="'+(p.tubeId28===t.tubeId28)+'" title="Показать трубу №'+t.tubeId28+' · '+Dock26.names[t.portWall26]+'">'+tag28(t.tubeId28)+tubeNames28[t.portWall26]+'</button>').join('')+'</div>'+
  '<button class="full outline" type="button" id="phase28">Фазы и АЧХ всех выходов<small id="live28"></small></button>'+
  '<div>Труба №'+p.tubeId28+' · '+Dock26.names[p.portWall26]+'. Тяните устье через ребро. '+(Dock26.flat(p)?'X от левой стенки, Y от фасада по глубине.':Dock26.side(p)?'X от фасада.':'X слева при взгляде спереди.')+'</div>';
+ if(guide38){root.lastElementChild.remove();PipeGuides38.route(root)}
  livePhase28();
  root.onclick=e=>{
   if(e.target.closest('#phase28'))return openPhasor15();
