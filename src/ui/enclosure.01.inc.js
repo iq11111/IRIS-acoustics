@@ -1705,11 +1705,119 @@ let lockLength29=false;
 function elbowOptions29(list){
  return list.map(k=>'<option value="'+k+'">'+Dock26.names[k]+'</option>').join('')
 }
+// R18. A fixed second turn is a separate SI study. Never put its geometry
+// into a one-turn v29 project or pass it to the one-turn panel exporter.
+function rearStudy18(){
+ const en=globalThis.irisLanguage?.english,tr=(ru,eng)=>en?eng:ru;
+ const title=tr('Под крышкой → вниз → назад','Under lid → down → rear');
+ const scope=tr('Нужен прямоугольный ФИ с одной круглой головкой на фасаде, без рёбер, накладок, скруглений, распорок и замеров нагрева по зазору.','Use a rectangular box with one round front driver, no dividers, linings, roundovers, braces or gap-based heating.');
+ const history=[],future=[];
+ let current=null,sheet='';
+ modal(title,'<p class="note">'+tr('Отдельный расчёт по данным короба и головки. Вход на середине крышки. Выход по центру задней панели. Длина определяется трассой. Основной проект остаётся прежним.','Separate calculation using the cabinet and driver. Inlet halfway under the lid, outlet in the centre of the rear panel. The route sets the length. Main project unchanged.')+'</p>'+
+  '<div class="bendLine" style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><label class="field">'+tr('Щель, мм','Height, mm')+'<input type="number" id="midHeight18" style="padding:7px;border:1px solid #84999d;border-radius:6px;width:116px" step="any" min="5"></label><button id="midApply18" class="primary">'+tr('Рассчитать','Calculate')+'</button></div>'+
+  '<div role="status" id="midError18" class="warn"></div><div id="midResult18"></div>'+
+  '<div class="bendLine" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button id="midUndo18">↶ '+tr('Отменить','Undo')+'</button><button id="midRedo18">'+tr('Повторить','Redo')+' ↷</button></div>'+
+  '<div class="bendLine" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button id="midLoad18">'+tr('Открыть SI','Open SI')+'</button><button id="midSave18">'+tr('Сохранить SI','Save SI')+'</button><button id="midSheet18">'+tr('Эскиз A4','A4 sketch')+'</button></div><input hidden type="file" accept=".json" id="midFile18">'+
+  '<p class="note">'+tr('JSON этой схемы открывается здесь кнопкой «Открыть SI». Не заменяет файл проекта. Эскиз без экспорта на станок. Для изготовления проверьте стыки в САПР.','Reopen the network JSON here with Open SI. Separate from project files. Sketch only, no machine export. Check joints in CAD.')+'</p>');
+ const field=$('midHeight18'),error=$('midError18');
+ function controls(){
+  $('midUndo18').disabled=!history.length;$('midRedo18').disabled=!future.length;
+  for(const id of ['midSave18','midSheet18','midApply18','midHeight18'])$(id).disabled=!current
+ }
+ function present(r){
+  const g=r.network.box.geometry,[W,H,D]=g.outer_m,t=g.wall_m,m=r.duct,sh=m.mouth.height_m;
+  const mm=x=>fmt(x*1000,2),lit=x=>fmt(x*1000,3);
+  const pt=m.path_m,legs=pt.slice(1).map((a,i)=>Math.hypot(...a.map((v,j)=>v-pt[i][j])));
+  const boards=m.boards,bb=boards.map(v=>v.box_m);
+  const driver=r.network.heads[0].mount,keep=r.network.ducts[0].port.keepouts[0];
+  const line=(x,y,s,n=17)=>'<text x="'+x+'" y="'+y+'" font-family="sans-serif" font-size="'+n+'" fill="#17334a">'+s+'</text>';
+  const list=boards.map((b,i)=>tr(['Полка','Стойка','Порог'][i],['Shelf','Riser','Sill'][i])+' '+mm(b.width_m)+' × '+mm(b.length_m));
+  const rear=H/2,top=rear-sh/2,low=rear+sh/2;
+  const section=[[0,0,0,W,t,D],[0,H-t,0,W,H,D],[0,t,D-t,W,top,D],
+    [0,low,D-t,W,H-t,D],[0,t,0,W,driver.y_m-keep.cut_m/2,t],[0,driver.y_m+keep.cut_m/2,0,W,H-t,t],...bb];
+  const fit=Math.min(690/D,352/H);
+  const path=pt.slice().reverse().map(a=>[a[2],a[1]].join(',')).join(' ');
+  const cross=section.map((b,i)=>'<rect x="'+b[2]+'" y="'+b[1]+'" width="'+(b[5]-b[2])+'" height="'+(b[4]-b[1])+'" fill="'+(i<6?'#b2c4c9':'#dc9653')+'"/>').join('');
+  const poly=(pts,col)=>'<polygon points="'+pts.join(' ')+'" fill="'+col+'" stroke="#30495b" stroke-width="0.8"/>';
+  // Oblique cutaway seen from the right/rear. X into the page.
+  const scale=Math.min(680/(D+.52*W),298/(H+.29*W));
+  const proj=([x,y,z])=>[50+scale*(z+.52*x),530+scale*(y+.29*x)].join(',');
+  function prism([x,y,z,X,Y,Z]){
+    const v=[[x,y,z],[x,y,Z],[x,Y,Z],[x,Y,z],[X,y,z],[X,y,Z],[X,Y,Z],[X,Y,z]].map(proj);
+    return [[0,1,5,4],[1,2,6,5],[4,5,6,7]].map((a,i)=>poly(a.map(j=>v[j]),['#fcc77e','#ba7240','#8c542f'][i])).join('')
+  }
+  const wire=[0,W].map(x=>'<polyline fill="none" stroke="#a6b5bc" points="'+[[x,0,0],[x,0,D],[x,H,D],[x,H,0],[x,0,0]].map(proj).join(' ')+'"/>').join('');
+  const face=[t,W-t];
+  const hole=poly([[face[0],top,D],[face[0],low,D],[face[1],low,D],[face[1],top,D]].map(proj),'#09737e');
+  const summary='Vb '+lit(r.volume.net_m3)+' L   ·   Fb '+fmt(r.alignment.fb_Hz,2)+' Hz   ·   L '+mm(m.length_m)+' mm';
+  const caution=tr('Расчётный эскиз · не для раскроя','Study only · not for cutting');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 800 1131" style="max-width:100%;height:auto;background:white">'+
+   '<rect width="800" height="1131" fill="white"/>'+line(40,42,'IRIS   /   '+title,24)+line(40,78,summary,20)+
+   line(40,111,tr('Разрез · проекция выреза слева, выход справа','Section · projected cut on left, outlet right'))+
+   '<g transform="translate(50 130) scale('+fit+')">'+cross+'<polyline data-mid-path="1" points="'+path+'" stroke="#007e88" fill="none" stroke-width="'+(4/fit)+'"/></g>'+
+   line(40,512,tr('Перегородки и заднее окно · 3D','Partitions and rear opening · 3D'))+wire+bb.slice().reverse().map(prism).join('')+hole+
+   line(40,868,[W,H,D].map(mm).join(' × ')+' mm   ·   t '+mm(t)+' mm')+
+   line(40,900,tr('Окно сзади','Rear window')+' '+mm(m.mouth.width_m)+' × '+mm(sh)+' mm   ·   X '+mm(m.mouth.x_m)+'   Y '+mm(m.mouth.y_m))+
+   line(40,932,tr('Ось от входа','Axis from inlet')+'   '+legs.slice().reverse().map(mm).join(' + ')+' mm')+
+   list.map((s,i)=>line(40,964+i*29,s+' mm')).join('')+line(40,1083,caution,20)+'</svg>';
+  return {svg,body:'<p><b>'+summary+'</b></p><p>'+tr('Воздух внутри','Air inside')+' '+lit(m.airInside_m3)+' L · '+tr('Доски','Boards')+' '+lit(m.solid_m3)+' L · '+tr('Вычет','Displacement')+' '+lit(m.displacement_m3)+' L</p>'+
+    '<p>'+tr('Компактная модель до ','Compact model up to ')+fmt(r.applicability.ductLimit_Hz,2)+' Hz. '+tr('Потери на поворотах и обтекание корпуса отдельно не моделируются. Натурных измерений нет.','Bend losses and cabinet diffraction are not modelled separately. No physical measurements.')+'</p>'+svg}
+ }
+ function show(r){
+   const view=present(r);
+   $('midResult18').innerHTML=view.body;sheet=view.svg;current=r;
+   field.value=String(r.duct.mouth.height_m*1000);error.textContent='';controls()
+ }
+ function apply(input){
+   if(input?.ducts?.[0]?.port?.route!=='rear-mid'||input.frequencies_Hz?.length>513||
+      input.heads?.length!==1||input.ducts[0].port.sections?.length!==1)throw Error();
+   const r=ArraySI.solve(input);
+   const prev=current;
+   show(r);
+   if(prev){history.push(prev.network);if(history.length>12)history.shift()}
+   future.length=0;controls()
+ }
+ function reject(e){
+   if(current)field.value=String(current.duct.mouth.height_m*1000);
+   const reason=e.code==='DUCT_BASKET_COLLISION'?tr('Канал или вход пересекает габарит динамика.','Duct or inlet overlaps the driver envelope.'):
+    e.code==='BAD_REAR_LEGS'?tr('Не хватает места для двух поворотов. Уменьшите высоту щели.','Insufficient space for two turns. Reduce the slot height.'):scope;
+   error.textContent=reason+(e.code?' · '+e.code:'')+(current?tr(' Предыдущий расчёт сохранён.',' Previous result retained.'):'');controls()
+ }
+ function step(from,to){
+   if(!from.length)return;
+   const prev=current.network;show(ArraySI.solve(from[from.length-1]));from.pop();to.push(prev);controls()
+ }
+ $('midApply18').onclick=()=>{try{
+   const h=field.valueAsNumber;
+   if(!(h>=5&&h<=2000))throw Object.assign(Error(),{code:'BAD_REAR_LEGS'});
+   apply(RectDuctSI.rearVariant(current.network,h/1000))
+ }catch(e){reject(e)}};
+ $('midUndo18').onclick=()=>step(history,future);
+ $('midRedo18').onclick=()=>step(future,history);
+ $('midSave18').onclick=()=>download('IRIS-rear-mid.si.json',JSON.stringify(current.network,null,2),'application/json');
+ $('midSheet18').onclick=()=>download('IRIS-rear-study.svg',sheet,'image/svg+xml');
+ $('midLoad18').onclick=()=>$('midFile18').click();
+ $('midFile18').onchange=async e=>{
+   const file=e.target.files[0];if(!file)return;
+   e.target.value='';
+   try{
+    if(file.size>500000)throw Error();
+    const data=JSON.parse(await file.text());
+    if($('midError18')===error)apply(data)
+   }catch(e){if($('midError18')===error)error.textContent=tr('Нужна допустимая сеть rear-mid SI.','A valid rear-mid SI network is required.')+(e.code?' · '+e.code:'')}
+ };
+ try{
+   if(!isElbow(p)||!DuctProject.accepts(p)||p.thermal==='pair'||p.twin21||p.brace||DW29.on(p))throw Error();
+   apply(RectDuctSI.rearVariant(DuctProject.fromEffective(working(p)),p.sh/1000))
+ }catch(e){reject(e)}
+}
+
 function elbowControls(q){
  if(!isElbow(q))return '';
  return '<div id="elbowPanel"><div id="slotRoute29" class="elbowGrid29">'+
   '<label class="field">Выход порта<select id="elbowWall29">'+elbowOptions29(Object.keys(Dock26.names))+'</select></label>'+
   '<label class="field">Вдоль стенки<select id="elbowEdge29"></select></label></div>'+
+  '<p class="note" id="elbowPath18"></p><button type="button" class="outline full" id="rearStudy18">'+(globalThis.irisLanguage?.english?'Under lid → rear centre · study':'Под крышкой → центр задней · расчёт')+'</button>'+
   '<label class="elbowLock29"><input type="checkbox" id="elbowLock29" '+(lockLength29?'checked':'')+'>Сохранять длину L при переносе</label>'+
   '<div class="bendLine"><button type="button" class="outline" id="elbowFocus29">К устью</button><button type="button" class="outline" id="viewElbow">Разрез</button></div>'+
   '<label class="field" id="return29">Доска после поворота<div class="entry"><input id="bendUp" type="number" step="any" min="1"><span>мм</span></div></label>'+
@@ -1782,6 +1890,7 @@ function elbowDock29(src,face,u,v){
 }
 function bindElbow(){
  if(!$('bendUp'))return;
+ $('rearStudy18').onclick=rearStudy18;
  $('viewElbow').onclick=showElbow;
  $('elbowFocus29').onclick=()=>cameraPR25(Elbow29.face(p));
  $('elbowLock29').onchange=e=>{lockLength29=e.target.checked;syncElbow()};
@@ -1789,6 +1898,7 @@ function bindElbow(){
   const {q,reason}=elbowTarget29(p,face,edges);
   if(!q){syncElbow();return notify(reason)}
   replace(q);cameraPR25(face)
+  if(q.portEdge29!==edges[0])notify((globalThis.irisLanguage?.english?'First edge unavailable. Along ':'Первая кромка недоступна. Вдоль стенки · ')+Dock26.names[q.portEdge29])
  }
  $('elbowWall29').onchange=e=>{
   const face=e.target.value,edges=Elbow29.edges(face),s=Elbow29.edge(p);
@@ -1813,6 +1923,10 @@ function syncElbow(){
  if(!$('bendUp')||!isElbow(p))return;
  const b=port(),f=Elbow29.frame(p);
  $('elbowWall29').value=f.face;
+ const pt=f.path[0];
+ $('elbowPath18').textContent=(globalThis.irisLanguage?.english?'Outlet XYZ, mm · ':'Выход XYZ, мм · ')+pt.map(x=>fmt(x,2)).join(' / ')+
+  (globalThis.irisLanguage?.english?'. For a run along the rear, choose Top + Rear. For a rear outlet under the lid, choose Rear + Top.':
+  '. Вдоль задней — выход на крышке, стенка задняя. Выход назад под крышкой — наоборот.');
  const edge=$('elbowEdge29');
  if(edge.dataset.face!==f.face){edge.innerHTML=elbowOptions29(Elbow29.edges(f.face));edge.dataset.face=f.face}
  edge.value=f.edge;

@@ -41,7 +41,10 @@ def check_physics(page, q):
     rise = length-d
     area = width*sh
     assert g["fitBend"] and g["valid"] and data["move"]
-    assert g["up"] == rise and g["shelfLen"] == shelf
+    # SI uses (d/1000 - 2*t/1000 - sh/1000)*1000. At d=876.1 mm
+    # the two evaluations of d-2t-sh differ by one binary64 ulp.
+    assert g["up"] == rise
+    assert abs(g["shelfLen"]-shelf) <= 2*math.ulp(d)
     assert g["a"] == g["turnArea"] == area
     assert g["topGap"] == h-3*t-sh-rise >= sh
     # Direct partition into the air column and two boards in the cavity.
@@ -113,9 +116,14 @@ def check_drawing(page, dims):
     text = " ".join(drawing.itertext())
     assert "Г-образный порт" in text or "Г-порта" in text, text[:300]
     table = page.locator("#map20 table").text_content()
+    # Match the labelled row, including decimal-comma presentation, exactly.
+    rows=page.locator("#map20 table tbody tr").evaluate_all(
+        "rows=>rows.map(r=>[r.cells[1].textContent,r.cells[2].textContent])")
     for label, dimension in (("Полка порта",shelf),("Подъём Г-порта",rise)):
         assert label in table and label in text, label
-        assert any(v in table for v in (f"{width} × {dimension}", f"{dimension} × {width}")),table
+        pieces=[sorted(float(x.replace(",",".").replace(" ","").replace("\xa0","")) for x in dims.split("×"))
+                for name,dims in rows if label in name]
+        assert sorted([width,dimension]) in pieces,pieces
     print("YT-07 SVG and cutting table include the shelf and riser", flush=True)
 
 
