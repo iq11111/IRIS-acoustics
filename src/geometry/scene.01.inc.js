@@ -3896,7 +3896,7 @@ function makeScene(canvas,onMove,onPortMove,onResize,onBoxResize,onProject,still
       diameter16={key:drag.target,tube:(pipes28||multi20(current))?(current.tubeId28??1):null,
         w,h,o,a:axis(px+w/2+Bell29.outside(current),py),b:axis(px,py+h/2+Bell29.outside(current))}
     }
-    onProject({width:W,height:H,scale,project,panel,diameter16,separation:sep,wedgeLabels:wedgeLabels.slice(),
+    onProject({width:W,height:H,scale,project,panel,section29:cut,diameter16,separation:sep,wedgeLabels:wedgeLabels.slice(),
       facets29:shaped?globalThis.irisShape29.projected(current,P,[sa*ce,-se,-ca*ce]).map(({id,poly})=>({id,poly})):null,
       driver:DW29.on(current)?P(...DW29.point(current,mount.front-sep)):head(x,y,mount.front),motor:DW29.on(current)?P(...DW29.point(current,depth-sep)):head(x,y,depth),
       tubes28:shaped&&multi20(current)?tubes20(current).map(t=>{

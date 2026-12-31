@@ -293,7 +293,7 @@ function markerControls15(){
 }
 // Project on every camera frame. The overlay has no hit surface except
 // the small labels, so the drag handles on the actual model stay usable.
-function sceneProjection(data){if($('model3d').risProject)$('model3d').risProject(data)}
+function sceneProjection(data){PanelDesign29.project(data);if($('model3d').risProject)$('model3d').risProject(data)}
 // A bore label belongs to the projected mouth, not to the pointer.
 // Test all four padded corners in the projected ellipse's own basis.
 function boreLabel16(el,data,handles,grips,paths){

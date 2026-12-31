@@ -7,6 +7,7 @@ assert.deepEqual(versions,{acorn:'8.15.0',scope:'8.4.0'});
 const core=require('./independence.cjs');
 const extras=[
  ['plate-dkt','PlateDKT29',[]],
+ ['../geometry/panel-shell-r29','WallShellR29',[]],
  ['../geometry/hardware-order','HardwareOrder29',[]],
  ['../geometry/rogozhin','Rogozhin3e',[]],
  ['../room/frequency','RoomFrequencySI',[]],
@@ -142,6 +143,11 @@ function audit(src,i){
    if(st.type==='VariableDeclaration'){
     assert.equal(st.kind,'const');
     for(const {id,init:x} of st.declarations){
+      if(names[i]==='../geometry/panel-shell-r29'&&id.name==='faces'){
+        assert.ok(frozenData(x));
+        assert.deepEqual(tokens(src.slice(x.start,x.end)),tokens("Object.freeze(['left','right','top','bottom','front','back'])"));
+        continue;
+      }
       if(tables.includes(id.name))continue; // already checked in wizardBoundary
       if(variants){
         if(id.name==='types'){
@@ -204,6 +210,12 @@ for(const [i,n] of names.entries()){
  audit(src,i);
  const checks=n==='../ui/variants-r2'?['return kinds.add("alias");','return types.pop();',
    'const table=Object.freeze({values:[]});','const memo=Object.freeze(new Set());']:[];
+ if(n==='../geometry/panel-shell-r29'){
+   for(const fake of ["['left','right','top','bottom','front','back']","Object.freeze(['left'])","Object.freeze([globalThis.face])"]){
+     const altered=src.replace("Object.freeze(['left','right','top','bottom','front','back'])",fake);
+     assert.notEqual(src,altered);assert.throws(()=>audit(altered,i));injected++;
+   }
+ }
  if(n==='../ui/wizard-draft')checks.push('return formats;', 'return formats.kind.pop();',
    'return Object.entries(formats);','return structuredClone;', 'return document.body;');
  if(n==='../ui/wizard-quality')checks.push('return keys;', 'return keys.sort();',

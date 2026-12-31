@@ -9,7 +9,7 @@ test('shipped languages, coverage and read-only metadata',()=>{
  assert.equal(r.schema,'iris.locale/1');
  assert.deepEqual(Array.from(r.languages,x=>x.name),['Русский','English']);
  assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.keys)&&Object.isFrozen(r.languages)&&r.languages.every(Object.isFrozen));
- assert.equal(r.keys.length,29);
+ assert.equal(r.keys.length,72);
  for(const {id} of r.languages){
    assert.equal(r.report(id).missing.length,0);
    assert.equal(r.report(id).unknown.length,0);
@@ -22,6 +22,10 @@ test('shipped languages, coverage and read-only metadata',()=>{
    for(const m of src.matchAll(/(?:data-term28="|\.term\('|Locales28\.text\([^,]+,'|term\(')([a-z]+\.[a-zA-Z0-9]+)/g))keys.add(m[1]);
    if(f==='tools/chooser.html')for(const m of src.matchAll(/'(action\.[a-z]+)'/g))keys.add(m[1]);
  }
+ const panel=read('src/ui/panel-design-r29.inc.js');
+ const geometry=require('../src/geometry/panel-shell-r29.cjs');
+ for(const f of [...geometry.faces,'ring','rebate','flush','custom','inherited','range','scope','invalid','fit','deep','pending'])keys.add('wall.'+f);
+ for(const m of panel.matchAll(/(?:\bL\('|btn\('[A-Za-z]+',')([a-z]+)'/g))keys.add('wall.'+m[1]);
  assert.deepEqual([...keys].sort(),[...r.keys].sort());
 });
 test('selection and formatting are presentation only',()=>{
