@@ -181,7 +181,27 @@
       "guide.fields": "Поля",
       "guide.all": "Все",
       "guide.mixed": "Поле и просвет",
-      "guide.gaps": "Просветы"
+      "guide.gaps": "Просветы",
+      "row.open": "Распределить…",
+      "row.title": "Равные поля и просветы",
+      "row.axis": "Ряд",
+      "row.h": "По горизонтали",
+      "row.v": "По вертикали",
+      "row.lock": "Закрепить",
+      "row.none": "Без якоря",
+      "row.line": "Сохраняется общая ось ряда. Если оси нет, ряд пройдёт через центр детали. Якорь фиксирует обе координаты.",
+      "row.order": "Порядок по положению. При совпадении — сверху вниз или слева направо.",
+      "row.fail": "Ряд не помещается с монтажными отступами.",
+      "row.req": "Нужен центр",
+      "row.fixed": "Закреплено",
+      "row.same": "Головки уже распределены.",
+      "row.bad": "Проверьте края, соседние головки и зазоры до трубы.",
+      "row.apply": "Применить",
+      "row.cancel": "Отмена",
+      "row.stale": "Проект изменился. Откройте команду заново.",
+      "row.before": "Пунктир — исходные положения. Координаты на детали",
+      "row.gap": "Каждый интервал",
+      "row.unfit": "Применение недоступно"
     }
   },
   {
@@ -366,7 +386,27 @@
       "guide.fields": "Margins",
       "guide.all": "All",
       "guide.mixed": "Margin and gap",
-      "guide.gaps": "Gaps"
+      "guide.gaps": "Gaps",
+      "row.open": "Distribute…",
+      "row.title": "Equal margins and gaps",
+      "row.axis": "Row",
+      "row.h": "Horizontal",
+      "row.v": "Vertical",
+      "row.lock": "Anchor",
+      "row.none": "No anchor",
+      "row.line": "Keeps the common row axis or centres a staggered row on the panel. An anchor locks both coordinates.",
+      "row.order": "Sorted by position. Ties follow top to bottom or left to right.",
+      "row.fail": "The row will not fit with mounting clearances.",
+      "row.req": "Required centre",
+      "row.fixed": "Locked",
+      "row.same": "The drivers are already evenly spaced.",
+      "row.bad": "Check panel edges, neighbouring drivers and tube clearance.",
+      "row.apply": "Apply",
+      "row.cancel": "Cancel",
+      "row.stale": "Project changed. Reopen this command.",
+      "row.before": "Dashed outlines show original positions. Panel coordinates",
+      "row.gap": "Each interval",
+      "row.unfit": "Cannot apply"
     }
   }
 ]

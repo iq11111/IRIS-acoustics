@@ -40,6 +40,13 @@ const DrawingDrag34=(()=>{
    const svg=root.querySelector('svg'),status=root.lastElementChild,ghost=svg.lastElementChild;
    const marks=document.createElementNS(svg.namespaceURI,'g');
    marks.style.pointerEvents='none';marks.setAttribute('data-gaps36','');svg.append(marks);
+   if(holes.length>1){
+     const button=document.createElement('button');
+     button.id='distribute37';button.type='button';button.textContent=Distribute37.label();
+     button.style.cssText='border:1px solid #147779;border-radius:8px;background:white;color:#0b5559;font-weight:600;padding:6px 10px;margin:0 8px 5px 0;min-height:34px';
+     button.onclick=()=>{if(!cancel)Distribute37.open(p,a,holes,svg)};
+     root.querySelector('strong').before(button)
+   }
    function paint(parts){
      const s=svg.getScreenCTM().a;
      if(!(s>0))return;
