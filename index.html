@@ -110,7 +110,35 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media(min-width:601px){.mobile-build{display:none}}
 @media(max-width:360px){.copy{padding:16px}.actions{gap:7px}.actions a{font-size:13px}.intro h1{font-size:26px}.brand-copy svg{width:113px}.wrap{width:calc(100% - 24px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+.grid.apps{margin-top:20px}
+@media(max-width:1240px){.grid.apps{margin-top:13px}}
+@media(max-width:1060px){.grid.apps{margin-top:18px}}
+@media(min-width:601px) and (max-width:740px){.grid.apps{margin-top:12px}}
+.audio-card{--tint:#fff5d9;--wash:#ffdf88;--tone:#70470c;--edge:#e6ba52}
+.audio-card .file{display:grid;gap:4px;white-space:normal}
+.audio-card .description{margin:0;font-size:14px;line-height:1.4}
+.audio-card p+p{margin-top:9px}
+.audio-guide{font-size:14px;font-weight:600;text-underline-offset:3px;align-self:flex-start}
+.audio-card .bytes{font-size:13px;color:var(--tone);font-weight:600;overflow-wrap:anywhere}
+.audio-cta{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:4px;padding:8px 6px;min-height:44px;border:0;border-radius:9px;background:#f7cf76;color:var(--ink);font:inherit;font-size:14px;font-weight:620;text-decoration:none;text-align:center}
+.audio-cta svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a.audio-cta:hover{background:#ffdf91}
+.audio-card code{display:block;overflow-wrap:anywhere;font-size:12px;margin-top:6px;user-select:all}
+.audio-card summary{cursor:pointer;color:var(--teal);font-size:13px}
+.cad-card{--tint:#e4f3fb;--wash:#a9d7ef;--tone:#16587b;--edge:#73b2d4}
+.cad-card .copy{gap:10px}
+.cad-byline,.cad-tool p{font-size:14px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.cad-byline{margin-top:-6px}
+.cad-tool{display:grid;gap:5px}
+.cad-tool+.cad-tool{border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.cad-tool h3{margin:0;font-size:16px;line-height:1.25;letter-spacing:-.025em}
+.cad-tool small{font-size:13px;font-weight:500;color:var(--muted)}
+.cad-tool .actions{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cad-tool .actions a{font-size:13px;gap:4px}
+.cad-tool .cad-open{color:white;background:var(--teal)}
+.cad-tool .cad-open:hover{background:#005b5a}
+.cad-tool .actions svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@media(min-width:1061px) and (max-width:1150px){.cad-tool .actions svg{display:none}}</style>
 </head>
 <body>
 <header>
@@ -288,6 +316,113 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
    </div>
   </article>
  </section>
+ <section class="grid apps" aria-label="Приложения / Apps">
+  <article class="audio-card" aria-labelledby="audio-title">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <ellipse cx="120" cy="127" rx="88" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M18 83h204M46 35h148M120 17v106"/>
+    <path class="white" d="M54 86v-8a66 66 0 0 1 132 0v8h-8v-8a58 58 0 0 0-116 0v8Z"/>
+    <path class="face" d="M71 32a68 68 0 0 1 98 0l-8 8a57 57 0 0 0-82 0Z"/>
+    <path stroke="#cb8500" stroke-width="4" d="M85 83v5m10-17v27m10-39v50m10-33v16m10-26v35m10-46v58m10-39v21m10-15v8"/>
+    <g id="audio-ear">
+     <g transform="rotate(-14 62 95)">
+      <rect fill="var(--edge)" x="39" y="80" width="24" height="34" rx="11"/>
+      <rect fill="var(--wash)" x="48" y="72" width="22" height="49" rx="10"/>
+      <rect fill="var(--paper)" x="62" y="69" width="13" height="55" rx="6"/>
+      <path d="M55 84v13"/>
+      <circle fill="currentColor" cx="55" cy="104" r="1.5"/>
+     </g>
+    </g>
+    <use href="#audio-ear" transform="translate(240 0) scale(-1 1)"/>
+   </svg></div>
+   <div class="copy">
+    <h2 id="audio-title">IRIS Audio</h2>
+    <div class="description">
+     <p lang="ru">Эквалайзер и фильтры для совместимых плееров и выходов. Фаза и деэссер работают только во встроенном WAV-плеере.</p>
+     <p lang="en">EQ and filters for compatible players and outputs. Phase and de-essing work only in the built-in WAV player.</p>
+     <p lang="ru">Коррекция комнаты по замеру в одной точке даёт ориентировочный результат.</p>
+     <p lang="en">Room correction gives an estimate based on one listening position.</p>
+    </div>
+    <a class="audio-guide" lang="ru" href="./iris-audio.html#ru">Инструкция и ограничения</a>
+    <a class="audio-guide" lang="en" href="./iris-audio.html#en">Quick start and limitations</a>
+    <div class="file" id="audio-status">
+     <span>Android 9+ · 0.6.0 Beta</span>
+     <span class="bytes" data-bytes="229876"><span lang="ru" title="229876 байт">APK · 229,88 КБ</span><span lang="en" title="229876 bytes">APK · 229.88 KB</span></span>
+    </div>
+    <a class="audio-cta" href="./downloads/IRIS-Audio-Android-0.6.0.apk" download="IRIS-Audio-Android-0.6.0.apk" aria-describedby="audio-status">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+     <span lang="ru">Скачать на Android</span><span lang="en">Download for Android</span>
+    </a>
+    <details><summary>SHA-256</summary><code>0b3a045eca59c08f7afbdeec9a799eef831de90acb2bc90093a7ea9c5f407a0e</code></details>
+   </div>
+  </article>
+  <article class="cad-card" aria-labelledby="cad-title">
+   <div class="art"><svg viewBox="0 0 240 146" aria-hidden="true">
+    <defs>
+     <pattern id="cad-mesh" patternUnits="userSpaceOnUse" width="10" height="17.32">
+      <path stroke-width="1.15" d="M5 0l5 2.89v5.77l-5 2.89-5-2.89V2.89ZM5 11.55v5.77"/>
+     </pattern>
+     <g id="cad-cell" stroke-width="1.65">
+      <path fill="var(--wash)" d="M-10 0v49a10 5 0 0 0 20 0V0"/>
+      <ellipse fill="white" rx="10" ry="5"/>
+      <ellipse fill="var(--edge)" rx="4" ry="2"/>
+      <path d="M-5 9v24"/>
+     </g>
+    </defs>
+    <ellipse cx="123" cy="123" rx="105" ry="5" fill="currentColor" stroke="none" opacity=".12"/>
+    <path class="guide" d="M9 24h223M9 119h223M76 10v124M172 11v120"/>
+    <path class="side" d="M106 49l56-24 57 24v49l-57 25-56-25Z"/>
+    <path class="white" d="M107 49l55-24 56 24-56 25Z"/>
+    <use href="#cad-cell" x="162" y="31"/><use href="#cad-cell" x="141" y="40"/>
+    <use href="#cad-cell" x="183" y="40"/><use href="#cad-cell" x="162" y="49"/>
+    <use href="#cad-cell" x="204" y="49"/><use href="#cad-cell" x="183" y="58"/>
+    <use href="#cad-cell" x="141" y="58"/><use href="#cad-cell" x="162" y="67"/>
+    <path class="face" d="M106 49l56 25v49l-56-25Z"/>
+    <path class="white" d="M162 74l57-25v49l-57 25Z"/>
+    <path class="accent" stroke-width="3" d="M194 72l-10 16 12-5-9 17"/>
+    <circle class="side" cx="78" cy="78" r="48"/>
+    <circle class="white" cx="74" cy="74" r="48"/>
+    <circle fill="url(#cad-mesh)" cx="74" cy="74" r="38"/>
+    <g fill="var(--tone)" stroke="none">
+     <circle cx="74" cy="31" r="2.3"/><circle cx="74" cy="117" r="2.3"/>
+     <circle cx="31" cy="74" r="2.3"/><circle cx="117" cy="74" r="2.3"/>
+    </g>
+   </svg></div>
+   <div class="copy">
+    <h2 id="cad-title">BreezeCAD</h2>
+    <p class="cad-byline"><span lang="ru">от создателей</span><span lang="en">by the creators of</span> <a href="https://breezecad.ru/" target="_blank" rel="noopener noreferrer">breezecad.ru</a></p>
+    <section class="cad-tool" aria-labelledby="grille-name">
+     <h3 id="grille-name">GrilleConfig</h3>
+     <small data-bytes="232761">v1.6.3 · <span lang="ru" title="232761 байт">232,76 КБ</span><span lang="en" title="232761 bytes">232.76 KB</span></small>
+     <p><span lang="ru">Размеры и перфорация решётки сабвуфера.</span><span lang="en">Size a subwoofer grille and lay out its perforations.</span></p>
+     <div class="actions">
+      <a class="cad-open" href="./apps/breezecad/grille-configurator-v1.6.3.html" target="_blank" rel="noopener noreferrer" id="grille-open" aria-labelledby="grille-open grille-name">
+       <span lang="ru">Открыть</span><span lang="en">Open</span>
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
+      </a>
+      <a class="download" href="./apps/breezecad/grille-configurator-v1.6.3.html" download="grille-configurator-v1.6.3.html" id="grille-save" aria-labelledby="grille-save grille-name">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+       <span lang="ru">Скачать</span><span lang="en">Download</span>
+      </a>
+     </div>
+    </section>
+    <section class="cad-tool" aria-labelledby="lto-name">
+     <h3 id="lto-name">LTO Enclosure Studio</h3>
+     <small data-bytes="1126067">v1.4.3 · <span lang="ru" title="1126067 байт">1,13 МБ</span><span lang="en" title="1126067 bytes">1.13 MB</span></small>
+     <p><span lang="ru">Корпус батареи и схема соединения ячеек LTO.</span><span lang="en">Plan an LTO battery enclosure and cell wiring.</span></p>
+     <div class="actions">
+      <a class="cad-open" href="./apps/breezecad/ltoenclosurestudio-v1.4.3.html" target="_blank" rel="noopener noreferrer" id="lto-open" aria-labelledby="lto-open lto-name">
+       <span lang="ru">Открыть</span><span lang="en">Open</span>
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
+      </a>
+      <a class="download" href="./apps/breezecad/ltoenclosurestudio-v1.4.3.html" download="ltoenclosurestudio-v1.4.3.html" id="lto-save" aria-labelledby="lto-save lto-name">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+       <span lang="ru">Скачать</span><span lang="en">Download</span>
+      </a>
+     </div>
+    </section>
+   </div>
+  </article> </section>
  <section class="facts">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6v13h20M5 13h3l3-10 3 14 2-9 2 5h4"/></svg>
   <div>

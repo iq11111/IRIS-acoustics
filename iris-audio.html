@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IRIS Audio · Android 9+ · 0.6.0 Beta</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f6;color:#172e41;font:16px/1.48 system-ui,sans-serif}
+main{margin:clamp(10px,4vw,40px) auto;padding:0 12px;max-width:760px}
+section{background:white;border:1px solid #cadbe2;border-radius:18px;padding:clamp(16px,4vw,35px);scroll-margin-top:15px}
+#en:not(:target),#en:target~#ru{display:none}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:#006969;text-underline-offset:3px}
+h1{font-size:clamp(27px,5vw,35px);margin:22px 0 4px;letter-spacing:-.035em}
+b{color:#724807;background:#fff3d4;display:inline-block;font-size:14px;padding:4px 10px;border-radius:7px}
+h2{font-size:18px;margin:20px 0 4px}p{margin:5px 0 10px}
+aside{margin:16px 0;padding:12px 15px;border-left:4px solid #edb449;background:#fff9ec}
+footer{margin:16px 0 0;padding:14px;border-top:1px solid #ccdae2;font-size:14px}
+code{display:block;font-size:13px;overflow-wrap:anywhere;margin-top:5px}
+</style>
+</head>
+<body>
+<main>
+<section id="en" lang="en">
+<nav><a href="./#en">← Back to IRIS</a><a href="#ru" lang="ru">Русский</a></nav>
+<h1>IRIS Audio</h1><b>Android 9+ · 0.6.0 Beta</b>
+<h2>Before installing</h2>
+<p>Check the APK against the SHA-256 below. Open it with the Android installer. The main 0.4.0 release uses a different signing key. An in-place update will fail. Record your settings first, as uninstalling erases local data. Test 0.5.0 can stay installed. Keep its DSP off while using this version.</p>
+<h2>EQ and filters</h2>
+<p>Turn the volume down and disable other equalizers. Select the output, start playback and compare with DSP on and off. Some apps, device firmware and direct USB paths bypass system effects.</p>
+<h2>Phase and de-esser</h2>
+<p>These work only in the built-in player. Switch off system DSP. Select a mono or stereo 16-bit PCM WAV at 44.1 or 48 kHz. Start playback and change one setting at a time.</p>
+<h2>Room correction</h2>
+<p>Use speakers, never headphones. Stop other audio and turn off processing. Put the microphone at the listening position. Start at low volume with the −42 dBFS sweep and grant microphone access for the measurement. Check the output if the test fails. Review the suggested cuts before applying them.</p>
+<aside>This is a relative estimate at one position without individual microphone calibration. The full panel still needs testing on a physical phone. The external signal path has not been measured.</aside>
+</section>
+<section id="ru">
+<nav><a href="./#ru">← Вернуться к IRIS</a><a href="#en" lang="en">English</a></nav>
+<h1>IRIS Audio</h1><b>Android 9+ · 0.6.0 Beta</b>
+<h2>Перед установкой</h2>
+<p>Сверьте SHA-256 файла со значением ниже и откройте APK штатным установщиком Android. У основной версии 0.4.0 другая подпись. Установить обновление поверх неё не получится. Сначала запишите настройки, поскольку при удалении теряются локальные данные. Test 0.5.0 можно оставить, но выключите в ней DSP.</p>
+<h2>Эквалайзер и фильтры</h2>
+<p>Убавьте громкость и отключите другие эквалайзеры. Выберите выход, включите музыку и сравните звук с DSP и без него. Некоторые плееры, прошивки и прямые USB‑выходы обходят системную обработку.</p>
+<h2>Фаза и деэссер</h2>
+<p>Работают только во встроенном плеере. Выключите системный DSP. Выберите моно или стерео WAV PCM 16 бит, 44,1 или 48 кГц. Нажмите «Старт» и меняйте по одному параметру.</p>
+<h2>Коррекция комнаты</h2>
+<p>Используйте колонки, снимите наушники. Остановите музыку и выключите обработку. Установите микрофон в точке прослушивания. Начните с малой громкости и сигнала −42 дБFS. Разрешите доступ к микрофону для замера. При ошибке проверьте выход. Перед применением посмотрите, какие пики предлагает ослабить мастер.</p>
+<aside>Это ориентировочная оценка в одной точке без индивидуальной калибровки микрофона. Полная панель ещё требует проверки на физическом телефоне. Внешний звуковой тракт не измерен.</aside>
+</section>
+<footer>APK · app.iris.audio · SHA-256<code>0b3a045eca59c08f7afbdeec9a799eef831de90acb2bc90093a7ea9c5f407a0e</code></footer>
+</main>
+</body>
+</html>
+
